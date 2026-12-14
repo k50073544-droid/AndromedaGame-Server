@@ -177,14 +177,28 @@
     var r = el.getBoundingClientRect();
     if (r.width < 38 || r.height < 16 || r.top < 5 || r.top > vh - 22 || r.right < 8 || r.left > vw - 8) return null;
     if (r.width > vw * 0.93 && r.height > vh * 0.8) return null;
-    var cs = getComputedStyle(el);
-    if (cs.visibility !== 'visible' || +cs.opacity < 0.35 || cs.pointerEvents === 'none') return null;
-    var surf = alphaOf(cs.backgroundColor) >= 0.1 || (cs.backgroundImage && cs.backgroundImage !== 'none') ||
+    var cs = getComputedStyle(el), w = r.width, rs = cs;
+    if (cs.visibility !== 'visible' || +cs.opacity < 0.35) return null;
+    var pe = cs.pointerEvents === 'none';
+    var bfOf = function (c) { return (c.backdropFilter && c.backdropFilter !== 'none') || (c.webkitBackdropFilter && c.webkitBackdropFilter !== 'none'); };
+    var vis = alphaOf(cs.backgroundColor) >= 0.05 || (cs.backgroundImage && cs.backgroundImage !== 'none') || bfOf(cs);
+    var surf = vis ||
       (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' && alphaOf(cs.borderTopColor) > 0.1) ||
       (cs.boxShadow && cs.boxShadow !== 'none');
+    /* стеклянное оформление: «стекло» часто нарисовано псевдоэлементом ::before/::after */
+    if (!surf && w >= 80 && r.height >= 24) {
+      for (var pi = 0; pi < 2 && !surf; pi++) {
+        var pc = getComputedStyle(el, pi ? '::after' : '::before');
+        if (pc.content !== 'none' && pc.content !== 'normal' && (pc.position === 'absolute' || pc.position === 'fixed') &&
+          (alphaOf(pc.backgroundColor) >= 0.05 || (pc.backgroundImage && pc.backgroundImage !== 'none') || bfOf(pc)) &&
+          parseFloat(pc.width) >= w * 0.6) { surf = true; vis = true; rs = pc; }
+      }
+    }
     if (!surf) return null;
-    var w = r.width;
-    return { r: r, rL: Math.min(radiusOf(cs.borderTopLeftRadius, w), w / 2, r.height / 2, 26), rR: Math.min(radiusOf(cs.borderTopRightRadius, w), w / 2, r.height / 2, 26) };
+    if (pe && !vis) return null;                    /* чисто декоративные слои без заливки пропускаем */
+    var hit = el;
+    if (pe) { hit = el.parentElement; while (hit && getComputedStyle(hit).pointerEvents === 'none') hit = hit.parentElement; if (!hit) hit = el; }
+    return { r: r, hit: hit, rL: Math.min(radiusOf(rs.borderTopLeftRadius, w), w / 2, r.height / 2, 26), rR: Math.min(radiusOf(rs.borderTopRightRadius, w), w / 2, r.height / 2, 26) };
   }
   function computeOff(L) {
     for (var i = 0; i < L.n; i++) {
@@ -198,7 +212,7 @@
   function mkLedge(el, q) {
     var r = q.r, nn = Math.max(2, Math.ceil(r.width / CW));
     var L = {
-      el: el, x0: r.left, x1: r.right, top: r.top, w: r.width, n: nn, cw: r.width / nn, rL: q.rL, rR: q.rR,
+      el: el, hit: q.hit || el, x0: r.left, x1: r.right, top: r.top, w: r.width, n: nn, cw: r.width / nn, rL: q.rL, rR: q.rR,
       h: new Float32Array(nn), off: new Float32Array(nn), vis: new Uint8Array(nn), depth: 0, seen: passNo,
       total: 0, act: false, hide: false, visAt: 0, cap: 8
     };
@@ -284,7 +298,7 @@
     }
   }
   function updVis(L) {
-    var el = L.el, ng = Math.ceil(L.n / 8), changed = false;
+    var el = L.hit, ng = Math.ceil(L.n / 8), changed = false;
     for (var g = 0; g < ng; g++) {
       var c0 = g * 8, c1 = Math.min(L.n, c0 + 8), cm = (c0 + c1) >> 1;
       var x = L.x0 + (cm + 0.5) * L.cw, y = L.top + L.off[cm] + 3, v = 0;
@@ -492,7 +506,7 @@
     frame++;
     /* автоподстройка под слабое устройство */
     ema = ema * 0.94 + dt * 1000 * 0.06;
-    if (ema > 27) { slowT += dt; fastT = 0; if (slowT > 2 && Q > 0.35) { Q = Math.max(0.35, Q * 0.82); slowT = 0; if (Q < 0.6) resize(); } }
+    if (ema > 27) { slowT += dt; fastT = 0; if (slowT > 3 && Q > 0.35) { Q = Math.max(0.35, Q * 0.82); slowT = 0; if (Q < 0.6) resize(); } }
     else if (ema < 19) { fastT += dt; slowT = 0; if (fastT > 8 && Q < 1) { Q = Math.min(1, Q * 1.1); fastT = 0; } }
     else { slowT = 0; fastT = 0; }
 
@@ -524,7 +538,7 @@
     var gain = LV[level - 1].gain;
 
     cf.setTransform(dpr, 0, 0, dpr, 0, 0); cf.clearRect(0, 0, vw, vh);
-    puffLeft = 10; var fancy = Q >= 0.6, swirl = tWind * 0.6;
+    puffLeft = 10; var fancy = Q >= 0.45, swirl = tWind * 0.6;
     for (var i = n - 1; i >= 0; i--) {
       var kind = K[i], x = X[i], y = Y[i], r = R[i], a;
       PH[i] += dt * FR[i];
