@@ -24,14 +24,15 @@
   var BRUSH_IDS = BRUSHES.map(function (b) { return b[0]; });
   var ANIM = { neon: 1, stars: 1, glitter: 1, snow: 1 };
   var PALETTE = ['#ffffff', '#67e8f9', '#38bdf8', '#818cf8', '#c084fc', '#f472b6', '#fb7185', '#f97316', '#facc15', '#4ade80', '#2dd4bf', '#111827'];
-  var DEF = { on: true, alive_b: 40, day_b: 60, alive_a: 200, day_a: 400, inf_a: true, pts: 500, txt: 40, text_b: true, life: 30, gap: 250 };
+  var DEF = { on: true, alive_b: 40, day_b: 60, alive_a: 200, day_a: 400, inf_a: true, pts: 500, txt: 40, text_b: true, life: 30, gap: 250, cb_on: true, cb_b: 5, cb_a: 30 };
 
   var cfg = Object.assign({}, DEF);
   var st = {                         /* настройки инструмента игрока */
     brush: LS.g('br_brush') || 'neon', color: LS.g('br_color') || '#67e8f9', size: +LS.g('br_size') || 6,
-    font: LS.g('br_font') || 'Pacifico', fx: LS.g('br_fx') || 'n', text: '', tool: 'draw'     /* draw | text | erase | hand */
+    cb: LS.g('br_cb') || '', font: LS.g('br_font') || 'Pacifico', fx: LS.g('br_fx') || 'n', text: '', tool: 'draw'     /* draw | text | erase | hand */
   };
-  if (BRUSH_IDS.indexOf(st.brush) < 0) st.brush = 'neon';
+  if (BRUSH_IDS.indexOf(st.brush) < 0 && st.brush !== 'custom') st.brush = 'neon';
+  if (st.brush === 'custom' && !st.cb) st.brush = 'neon';
   var show = LS.g('br_show') !== '0';                    /* показывать чужие рисунки */
   var active = false;                                    /* панель кисти открыта */
 
@@ -72,12 +73,47 @@
     var p = r.pts || [], P = new Float32Array(p.length);
     for (var i = 0; i < p.length; i++) P[i] = p[i] / 4;
     return {
-      id: r.id, uid: r.user_id, name: r.username || '', k: r.kind || 's', b: r.brush || 'marker', c: r.color || '#ffffff',
+      id: r.id, bid: r.brush_id || null, uid: r.user_id, name: r.username || '', k: r.kind || 's', b: r.brush || 'marker', c: r.color || '#ffffff',
       w: +r.width || 4, P: P, at: r.anchor_type || null, aid: r.anchor_id || null, as: +r.anchor_size || 0,
       txt: r.txt || '', font: r.font || '', fx: r.fx || '', sd: r.seed | 0, ts: r.created_at ? Date.parse(r.created_at) : Date.now(),
       cache: null, bb: null, ph: Math.random() * 6.28
     };
   }
+  /* ---------- свои кисти-штампы ---------- */
+  var CB = new Map(), cbReq = new Set(), myCB = [], cbLoaded = false;
+  function addBrush(r) {
+    if (!r || !r.id) return null; var b = CB.get(r.id);
+    if (b) return b;
+    b = { id: r.id, name: r.name || '', uid: r.user_id, tint: !!r.tint, img: r.img, el: new Image(), ready: false, tints: {}, nt: 0 };
+    b.el.onload = function () { b.ready = true; invalidateBid(b.id); renderStrip(); preview(); };
+    b.el.src = r.img; CB.set(b.id, b); return b;
+  }
+  function invalidateBid(id) { S.forEach(function (s) { if (s.bid === id) { s.cache = null; } }); if (tmp && tmp.bid === id) tmp.cache = null; dirty = true; ensureLoop(); }
+  function tinted(b, col) {
+    var t = b.tints[col]; if (t) return t;
+    if (b.nt > 10) { b.tints = {}; b.nt = 0; }
+    var c = document.createElement('canvas'); c.width = b.el.naturalWidth || 64; c.height = b.el.naturalHeight || 64;
+    var g = c.getContext('2d'); g.drawImage(b.el, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+    b.tints[col] = c; b.nt++; return c;
+  }
+  async function needBrushes() {
+    var ids = [];
+    S.forEach(function (s) { if (s.bid && !CB.has(s.bid) && !cbReq.has(s.bid) && ids.indexOf(s.bid) < 0) ids.push(s.bid); });
+    for (var i = 0; i < ids.length; i += 30) {
+      var part = ids.slice(i, i + 30); part.forEach(function (x) { cbReq.add(x); });
+      try { var r = await SB().from('cosmos_brushes').select('*').in('id', part); if (r && r.data) r.data.forEach(addBrush); else part.forEach(function (x) { cbReq.delete(x); }); } catch (e) { part.forEach(function (x) { cbReq.delete(x); }); }
+    }
+  }
+  async function loadMine() {
+    var u = me(); if (!u || cbLoaded) return;
+    try {
+      var r = await SB().from('cosmos_brushes').select('*').eq('user_id', u).order('created_at', { ascending: true });
+      if (r && r.data) { cbLoaded = true; r.data.forEach(addBrush); }
+    } catch (e) {}
+    syncMine(); renderStrip();
+  }
+  function syncMine() { var u = me(); myCB = []; CB.forEach(function (b) { if (b.uid === u) myCB.push(b); }); if (st.brush === 'custom' && !CB.has(st.cb)) { st.brush = 'neon'; } }
+  function cbLimit() { return isAdmin() ? cfg.cb_a : cfg.cb_b; }
   function addStroke(s) { S.set(s.id, s); dirty = true; ensureLoop(); }
   function delStroke(id) { var s = S.get(id); if (s && s.cache) s.cache = null; if (S.delete(id)) { dirty = true; } }
 
@@ -103,7 +139,7 @@
     } catch (e) { return; }
     S.forEach(function (s, id) { if (!s.tmp) S.delete(id); });
     rows.forEach(function (r) { S.set(r.id, fromRow(r)); if (r.created_at > lastCreated) lastCreated = r.created_at; });
-    loaded = true; dirty = true; ensureLoop(); refreshUI(); loadFontsFor();
+    loaded = true; dirty = true; ensureLoop(); refreshUI(); loadFontsFor(); needBrushes();
   }
   async function poll() {
     pollN++;
@@ -119,13 +155,13 @@
           S.forEach(function (s, id) { if (!s.tmp && !have.has(id)) delStroke(id); });
         }
       }
-      loadFontsFor(); refreshUI();
+      loadFontsFor(); needBrushes(); refreshUI();
     } catch (e) {}
   }
   function startNet() {
     try {
       rt = SB().channel('brush-rt').on('postgres_changes', { event: '*', schema: 'public', table: 'cosmos_strokes' }, function (p) {
-        if (p.eventType === 'INSERT' && p.new && !S.has(p.new.id) && !isMyPending(p.new)) { addStroke(fromRow(p.new)); if (p.new.created_at > lastCreated) lastCreated = p.new.created_at; loadFontsFor(); refreshUI(); }
+        if (p.eventType === 'INSERT' && p.new && !S.has(p.new.id) && !isMyPending(p.new)) { addStroke(fromRow(p.new)); if (p.new.created_at > lastCreated) lastCreated = p.new.created_at; loadFontsFor(); needBrushes(); refreshUI(); }
         else if (p.eventType === 'DELETE' && p.old && p.old.id) { delStroke(p.old.id); refreshUI(); }
       }).subscribe();
     } catch (e) {}
@@ -346,6 +382,11 @@
         star(c, X, Y, R, 0, 4, 0.2); c.fillStyle = rgba(tone, 0.97); c.fill();
       });
     },
+    custom: function (c, s) {
+      var b = CB.get(s.bid); if (!b || !b.ready) return;
+      var im = b.tint ? tinted(b, s.c) : b.el, iw = im.width || b.el.naturalWidth || 1, ih = im.height || b.el.naturalHeight || 1, size = s.w * 3, k = size / Math.max(iw, ih), dw = iw * k, dh = ih * k;
+      walk(s.P, Math.max(2, size * 0.5), function (x, y) { c.drawImage(im, x - dw / 2, y - dh / 2, dw, dh); });
+    },
     hearts: function (c, s) {
       var col = hex2rgb(s.c), r = rng(s.sd), w = s.w;
       walk(s.P, w * 2.5 + 4, function (x, y) {
@@ -492,7 +533,7 @@
     dirty = true; ensureLoop();
   }
   function mk(o) {
-    return Object.assign({ id: 'tmp' + (++mineTmp), uid: me(), name: '', k: 's', b: st.brush, c: st.color, w: st.size, sd: newSeed(), txt: '', font: '', fx: '', ts: Date.now(), cache: null, bb: null, ph: Math.random() * 6.28 }, o);
+    return Object.assign({ id: 'tmp' + (++mineTmp), uid: me(), name: '', k: 's', b: st.brush, bid: st.brush === 'custom' ? st.cb : null, c: st.color, w: st.size, sd: newSeed(), txt: '', font: '', fx: '', ts: Date.now(), cache: null, bb: null, ph: Math.random() * 6.28 }, o);
   }
   function moveStroke(e) {
     var d = drawing; if (!d || e.pointerId !== d.pid) return;
@@ -521,7 +562,7 @@
     if (u.day >= lim.day) { toast('🖌️ Лимит за 24 часа: ' + lim.day); return false; }
     s.tmp = true; s.name = (typeof currentProfile !== 'undefined' && currentProfile) ? currentProfile.username : '';
     addStroke(s);
-    var body = { k: s.k, b: s.b, c: s.c, w: Math.round(s.w * 10) / 10, p: ints(s.P), sd: s.sd };
+    var body = { k: s.k, b: s.b, bid: s.bid || undefined, c: s.c, w: Math.round(s.w * 10) / 10, p: ints(s.P), sd: s.sd };
     if (s.at) body.a = { t: s.at, id: s.aid, s: Math.round(s.as * 10) / 10 };
     if (s.k === 't') { body.t = s.txt; body.f = s.font; body.x = s.fx; }
     var res;
@@ -529,7 +570,7 @@
     var d = res && res.data;
     if (!d || !d.ok) {
       delStroke(s.id);
-      var er = d && d.err, m = { limit: 'Лимит рисунков исчерпан', day: 'Лимит за 24 часа исчерпан', role: 'Рисовать могут бустеры', off: 'Кисть сейчас выключена', rate: 'Не так быстро 🙂', anchor: 'Эта планета уже исчезла', ban: 'Рисовать нельзя', auth: 'Войди в аккаунт' }[er];
+      var er = d && d.err, m = { limit: 'Лимит рисунков исчерпан', day: 'Лимит за 24 часа исчерпан', role: 'Рисовать могут бустеры', off: 'Кисть сейчас выключена', rate: 'Не так быстро 🙂', anchor: 'Эта планета уже исчезла', cb: 'Эта кисть недоступна', ban: 'Рисовать нельзя', auth: 'Войди в аккаунт' }[er];
       toast('🖌️ ' + (m || 'Не удалось сохранить рисунок (нужно выполнить SQL для кисти?)'));
       return false;
     }
@@ -630,9 +671,12 @@
     if (document.getElementById('brush-css')) return;
     var s = document.createElement('style'); s.id = 'brush-css';
     s.textContent =
-      '#brush-fab{position:fixed;bottom:22px;left:82px;z-index:100;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(103,232,249,.55);cursor:pointer;display:none;align-items:center;justify-content:center;color:#ecfeff;font-size:22px;padding:0;' +
+      '#brush-fab.br-solo{position:fixed;bottom:22px;left:82px;z-index:100;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(103,232,249,.55);cursor:pointer;display:none;align-items:center;justify-content:center;color:#ecfeff;font-size:22px;padding:0;' +
       'background:radial-gradient(circle at 34% 26%,rgba(103,232,249,.45),rgba(30,41,90,.75) 70%);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.45),0 0 14px rgba(103,232,249,.25);-webkit-tap-highlight-color:transparent;transition:transform .15s}' +
-      '#brush-fab:active{transform:scale(.92)}#brush-fab.on{box-shadow:0 0 0 3px rgba(103,232,249,.35),0 0 22px rgba(103,232,249,.6)}' +
+      '#brush-fab.br-solo:active{transform:scale(.92)}#brush-fab.br-solo.on{box-shadow:0 0 0 3px rgba(103,232,249,.35),0 0 22px rgba(103,232,249,.6)}' +
+      '#bottom-left .hd-orb.hd-brush{color:#ecfeff;background:radial-gradient(circle at 34% 26%,#a5f3fc 0%,#22d3ee 26%,#0e7490 58%,#083344 86%,#04141d 100%);box-shadow:0 0 0 1px rgba(165,243,252,.4),0 6px 16px rgba(0,0,0,.5),0 0 18px rgba(34,211,238,.45),inset 0 -7px 12px rgba(139,92,246,.28),inset 0 4px 8px rgba(255,255,255,.2)}' +
+      '#bottom-left .hd-orb.hd-brush .hd-ic{width:23px;height:23px;stroke-width:2;filter:drop-shadow(0 1px 3px rgba(0,40,60,.6))}#bottom-left .hd-orb.hd-brush.on{box-shadow:0 0 0 2px #fff,0 0 22px rgba(103,232,249,.85),inset 0 4px 8px rgba(255,255,255,.2)}' +
+      'html.lg-on:not(.god-theme) #bottom-left .hd-orb.hd-brush::before{background-color:rgba(34,211,238,calc(var(--lg-ca,.2) + .12))}' +
       '#brush-dock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:110;width:min(560px,calc(100vw - 16px));display:none;flex-direction:column;gap:7px;padding:9px 10px;border-radius:18px;' +
       'background:rgba(10,14,34,.78);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 36px rgba(0,0,0,.55);color:#e2e8f0;font:12px "Exo 2",system-ui,sans-serif;touch-action:manipulation}' +
       '#brush-dock.on{display:flex}#brush-dock .br-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}' +
@@ -646,6 +690,11 @@
       '.br-t.on{border-color:rgba(103,232,249,.8);background:rgba(103,232,249,.22)}.br-t.x{margin-left:auto}' +
       '#br-text,#br-font,#br-fx{height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 8px;font:inherit;min-width:0}' +
       '#br-text{flex:1 1 140px}#br-font option,#br-fx option{background:#0b1030;color:#fff}.br-q{font-size:10px;color:#94a3b8;margin-left:4px;white-space:nowrap}' +
+      '.br-b i img{width:22px;height:22px;object-fit:contain;display:block}.br-b{position:relative}.br-b .br-x{display:none;position:absolute;top:-3px;right:-3px;width:16px;height:16px;line-height:15px;text-align:center;border-radius:50%;background:#ef4444;color:#fff;font-size:12px}.br-b.on .br-x{display:block}' +
+      '#br-up{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font:13px "Exo 2",system-ui,sans-serif;color:#e2e8f0}' +
+      '.br-upbox{width:min(300px,calc(100vw - 32px));display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;background:rgba(10,14,34,.95);border:1px solid rgba(255,255,255,.18);box-shadow:0 14px 44px rgba(0,0,0,.6)}' +
+      '.br-uph{font-weight:700;font-size:15px}#br-upc{align-self:center;width:160px;height:160px;border-radius:12px;background:repeating-conic-gradient(#1e293b 0 25%,#0f172a 0 50%) 0 0/20px 20px}' +
+      '#br-upn{height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 10px;font:inherit}.br-upbox label{display:flex;gap:8px;align-items:center;cursor:pointer}.br-uprow{display:flex;gap:8px}.br-uprow button{flex:1;color:#fff;cursor:pointer}' +
       '.br-prev{height:26px;flex:1;min-width:70px;border-radius:8px;background:rgba(0,0,0,.35)}' +
       '#brush-set{display:flex;flex-direction:column;gap:8px;padding-top:10px;margin-top:2px;border-top:1px solid var(--glass-border,rgba(255,255,255,.12))}' +
       '#brush-set .bs-h{font-size:10px;color:var(--text-dim,#94a3b8);letter-spacing:.4px}';
@@ -654,23 +703,26 @@
   function refreshUI() {
     if (fab) fab.style.display = canDraw() ? 'flex' : 'none';
     if (!dock) return;
+    var nb = document.getElementById('br-new'), want = cbOn(); if (!!nb !== want && !refreshUI._r) { refreshUI._r = 1; renderStrip(); refreshUI._r = 0; return; }
     var q = document.getElementById('br-q');
     if (q) { var l = limitsFor(), u = usage(); q.textContent = '✏️ ' + u.alive + (l.alive < 1e8 ? '/' + l.alive : '') + ' · 24ч ' + u.day + (l.day < 1e8 ? '/' + l.day : ''); }
     var ts = document.getElementById('br-textrow'); if (ts) ts.style.display = st.tool === 'text' ? 'flex' : 'none';
     var tb = document.querySelectorAll('#brush-dock [data-tool]'); for (var i = 0; i < tb.length; i++) tb[i].classList.toggle('on', tb[i].dataset.tool === st.tool);
-    var bb = document.querySelectorAll('#brush-dock .br-b'); for (i = 0; i < bb.length; i++) bb[i].classList.toggle('on', bb[i].dataset.b === st.brush);
+    var bb = document.querySelectorAll('#brush-dock .br-b'); for (i = 0; i < bb.length; i++) bb[i].classList.toggle('on', bb[i].dataset.b === st.brush && (st.brush !== 'custom' || bb[i].dataset.cb === st.cb));
     var sw = document.querySelectorAll('#brush-dock .br-sw'); for (i = 0; i < sw.length; i++) sw[i].classList.toggle('on', sw[i].dataset.c === st.color);
     var cc = document.getElementById('br-color'); if (cc && cc.value !== st.color) cc.value = st.color;
     var brs = document.getElementById('br-brushes'); if (brs) brs.style.display = st.tool === 'text' ? 'none' : 'flex';
   }
   function buildDock() {
     if (dock) return; css();
-    fab = document.createElement('button'); fab.id = 'brush-fab'; fab.type = 'button'; fab.title = 'Кисть'; fab.setAttribute('aria-label', 'Кисть: рисовать в космосе');
-    fab.innerHTML = '🖌️'; fab.addEventListener('click', function () { setActive(!active); });
-    document.body.appendChild(fab);
+    fab = document.createElement('button'); fab.id = 'brush-fab'; fab.type = 'button'; fab.title = 'Кисть (B)'; fab.setAttribute('aria-label', 'Кисть: рисовать в космосе');
+    var bl = document.getElementById('bottom-left');
+    if (bl) { fab.className = 'hd-orb hd-brush'; fab.innerHTML = '<svg class="hd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8l-3-.1-.1-3z"/><path d="M8.9 14.7C6.3 14.7 5 16.4 5 18.3c0 1.4-.8 2.3-2 2.7 3.9 1.3 8.6.3 8.6-3.5 0-1.5-1.2-2.8-2.7-2.8z"/></svg>'; bl.appendChild(fab); }
+    else { fab.className = 'br-solo'; fab.innerHTML = '🖌️'; document.body.appendChild(fab); }
+    fab.addEventListener('click', function () { setActive(!active); });
     dock = document.createElement('div'); dock.id = 'brush-dock'; dock.setAttribute('role', 'toolbar'); dock.setAttribute('aria-label', 'Кисть');
     dock.innerHTML =
-      '<div class="br-row br-brushes" id="br-brushes">' + BRUSHES.map(function (b) { return '<button type="button" class="br-b" data-b="' + b[0] + '"><i>' + b[1] + '</i>' + b[2] + '</button>'; }).join('') + '</div>' +
+      '<div class="br-row br-brushes" id="br-brushes"></div>' +
       '<div class="br-row" id="br-textrow" style="display:none"><input id="br-text" type="text" maxlength="60" placeholder="Текст для космоса…"><select id="br-font">' +
       FONTS.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select><select id="br-fx"><option value="">Обычный</option><option value="n">Неон</option><option value="o">Контур</option></select></div>' +
       '<div class="br-row">' + PALETTE.map(function (c) { return '<button type="button" class="br-sw" data-c="' + c + '" style="background:' + c + '" aria-label="' + c + '"></button>'; }).join('') +
@@ -680,9 +732,12 @@
       '<button type="button" class="br-t" data-tool="erase" title="Ластик (свои рисунки)">🧽</button><button type="button" class="br-t" data-tool="hand" title="Двигать космос">✋</button>' +
       '<button type="button" class="br-t" id="br-undo" title="Отменить">↩</button><span class="br-q" id="br-q"></span><button type="button" class="br-t x" id="br-close" title="Закрыть">✕</button></div>';
     document.body.appendChild(dock);
+    renderStrip(); loadMine();
     dock.addEventListener('click', function (e) {
+      if (e.target.closest('.br-x')) { var xb = e.target.closest('button'); delBrush(xb && xb.dataset.cb); return; }
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.b) { st.brush = b.dataset.b; LS.s('br_brush', st.brush); if (st.tool !== 'draw' && st.tool !== 'text') st.tool = 'draw'; }
+      if (b.id === 'br-new') { openUpload(); return; }
+      if (b.dataset.b) { st.brush = b.dataset.b; if (st.brush === 'custom') { st.cb = b.dataset.cb; LS.s('br_cb', st.cb); } LS.s('br_brush', st.brush); if (st.tool !== 'draw' && st.tool !== 'text') st.tool = 'draw'; }
       else if (b.dataset.c) { st.color = b.dataset.c; LS.s('br_color', st.color); }
       else if (b.dataset.tool) { st.tool = b.dataset.tool; syncCap(); }
       else if (b.id === 'br-undo') undo();
@@ -696,6 +751,81 @@
     var fn = document.getElementById('br-font'); fn.value = st.font; fn.addEventListener('change', function () { st.font = fn.value; LS.s('br_font', st.font); loadFont(st.font); });
     var fx = document.getElementById('br-fx'); fx.value = st.fx; fx.addEventListener('change', function () { st.fx = fx.value; LS.s('br_fx', st.fx); });
     loadFont(st.font); refreshUI(); preview();
+  }
+  function renderStrip() {
+    var el = document.getElementById('br-brushes'); if (!el) return;
+    var h = BRUSHES.map(function (b) { return '<button type="button" class="br-b" data-b="' + b[0] + '"><i>' + b[1] + '</i>' + b[2] + '</button>'; }).join('');
+    h += myCB.map(function (b) { return '<button type="button" class="br-b" data-b="custom" data-cb="' + b.id + '"><i><img src="' + b.img + '" alt=""></i>' + esc(b.name.slice(0, 9)) + '<span class="br-x" title="Удалить кисть">×</span></button>'; }).join('');
+    if (cbOn()) h += '<button type="button" class="br-b" id="br-new"><i>➕</i>Своя</button>';
+    el.innerHTML = h; refreshUI();
+  }
+  function cbOn() { return canDraw() && (cfg.cb_on || isAdmin()); }
+  async function delBrush(id) {
+    if (!id || !confirm('Удалить эту кисть вместе со всеми рисунками, сделанными ею?')) return;
+    var r; try { r = await SB().rpc('brush_cb_del', { p_id: id }); } catch (e) {}
+    if (r && r.data === true) {
+      CB.delete(id); S.forEach(function (s, k) { if (s.bid === id) delStroke(k); }); if (st.cb === id) { st.brush = 'neon'; st.cb = ''; LS.s('br_brush', 'neon'); }
+      syncMine(); renderStrip(); preview(); toast('🗑️ Кисть удалена');
+    } else toast('❌ Не удалось удалить кисть');
+  }
+  /* загрузка своей картинки: уменьшаем, чистим фон, сохраняем как штамп */
+  function openUpload() {
+    if (!cbOn()) { toast('🖼️ Свои кисти сейчас отключены'); return; }
+    if (myCB.length >= cbLimit()) { toast('🖼️ Лимит своих кистей: ' + cbLimit() + '. Удали одну (×)'); return; }
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; if (f) uploadDialog(f); });
+    inp.click();
+  }
+  function uploadDialog(file) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onerror = function () { URL.revokeObjectURL(url); toast('🖼️ Не удалось открыть картинку'); };
+    im.onload = function () {
+      URL.revokeObjectURL(url);
+      var ov = document.createElement('div'); ov.id = 'br-up';
+      ov.innerHTML = '<div class="br-upbox"><div class="br-uph">🖼️ Новая кисть</div><canvas id="br-upc" width="160" height="160"></canvas>' +
+        '<input id="br-upn" type="text" maxlength="24" placeholder="Название кисти">' +
+        '<label><input type="checkbox" id="br-upbg" checked> Убрать светлый фон</label>' +
+        '<label><input type="checkbox" id="br-upt"> Красить в цвет кисти</label>' +
+        '<div class="br-uprow"><button type="button" id="br-upok" class="br-t">💾 Сохранить</button><button type="button" id="br-upno" class="br-t">Отмена</button></div></div>';
+      document.body.appendChild(ov);
+      var $ = function (id) { return document.getElementById(id); }, out = null;
+      $('br-upn').value = (file.name || 'Кисть').replace(/\.[^.]+$/, '').slice(0, 24);
+      var stop = function (e) { e.stopPropagation(); }; $('br-upn').addEventListener('keydown', stop); $('br-upn').addEventListener('keyup', stop);
+      var build = function () {
+        var bg = $('br-upbg').checked, tint = $('br-upt').checked, d;
+        for (var sz = 96; sz >= 40; sz -= 16) {
+          var k = sz / Math.max(im.naturalWidth, im.naturalHeight, 1), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+          var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+          if (bg) { var id = g.getImageData(0, 0, w, h), a = id.data; for (var i = 0; i < a.length; i += 4) { var l = (a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114) / 255, f = Math.min(1, Math.max(0, (l - 0.72) / 0.22)); a[i + 3] = Math.round(a[i + 3] * (1 - f)); } g.putImageData(id, 0, 0); }
+          d = c.toDataURL('image/png'); if (d.length <= 45000) break;
+        }
+        out = { img: d, tint: tint };
+        var pc = $('br-upc'), pg = pc.getContext('2d'); pg.clearRect(0, 0, 160, 160);
+        var t = new Image(); t.onload = function () {
+          var iw = t.naturalWidth, ih = t.naturalHeight, kk = 140 / Math.max(iw, ih), src = t;
+          if (tint) { var cc = document.createElement('canvas'); cc.width = iw; cc.height = ih; var cg = cc.getContext('2d'); cg.drawImage(t, 0, 0); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = st.color; cg.fillRect(0, 0, iw, ih); src = cc; }
+          pg.drawImage(src, 80 - iw * kk / 2, 80 - ih * kk / 2, iw * kk, ih * kk);
+        }; t.src = d;
+      };
+      $('br-upbg').addEventListener('change', build); $('br-upt').addEventListener('change', build); build();
+      var close = function () { ov.remove(); };
+      $('br-upno').addEventListener('click', close); ov.addEventListener('pointerdown', function (e) { if (e.target === ov) close(); });
+      $('br-upok').addEventListener('click', async function () {
+        var nm = $('br-upn').value.trim(); if (!nm) { toast('Назови кисть'); return; } if (!out || out.img.length > 60000) { toast('🖼️ Картинка слишком большая'); return; }
+        $('br-upok').disabled = true;
+        var r; try { r = await SB().rpc('brush_cb_add', { p: { name: nm, img: out.img, tint: out.tint } }); } catch (e) {}
+        var d = r && r.data;
+        if (d && d.ok) {
+          var b = addBrush({ id: d.id, name: nm, user_id: me(), tint: out.tint, img: out.img }); syncMine();
+          st.brush = 'custom'; st.cb = b.id; LS.s('br_brush', 'custom'); LS.s('br_cb', b.id); st.tool = 'draw'; syncCap(); renderStrip(); preview(); close(); toast('🖼️ Кисть «' + nm + '» готова!');
+        } else {
+          $('br-upok').disabled = false;
+          var m = { limit: 'Лимит своих кистей исчерпан', off: 'Свои кисти отключены', role: 'Рисовать могут бустеры', bad: 'Картинка не подошла' }[d && d.err];
+          toast('🖼️ ' + (m || 'Не удалось сохранить (нужно выполнить SQL для кистей?)'));
+        }
+      });
+    };
+    im.src = url;
   }
   function preview() {                                  /* маленький пример кисти в панели */
     var c = document.getElementById('br-prev'); if (!c) return; var g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
@@ -743,13 +873,16 @@
       '<div class="param-row"><span>Длина текста</span>' + num('bra-txt', 40, 200) + '</div>' +
       '<div class="param-row"><span>Текст бустерам</span><input type="checkbox" id="bra-textb"></div>' +
       '<div class="param-row"><span>Хранить дней (0 = вечно)</span>' + num('bra-life', 30, 3650) + '</div>' +
-      '<div class="param-row"><span>Пауза между штрихами (мс)</span>' + num('bra-gap', 250, 10000) + '</div></div></div>' +
+      '<div class="param-row"><span>Пауза между штрихами (мс)</span>' + num('bra-gap', 250, 10000) + '</div>' +
+      '<div class="param-row"><span>Свои кисти (картинки)</span><input type="checkbox" id="bra-cbon"></div></div></div>' +
       '<div class="params-grid"><div class="param-card"><div class="param-card-title">Booster</div>' +
       '<div class="param-row"><span>Рисунков всего</span>' + num('bra-alive-b', 40) + '</div>' +
-      '<div class="param-row"><span>За 24 часа</span>' + num('bra-day-b', 60) + '</div></div>' +
+      '<div class="param-row"><span>За 24 часа</span>' + num('bra-day-b', 60) + '</div>' +
+      '<div class="param-row"><span>Своих кистей</span>' + num('bra-cb-b', 5, 500) + '</div></div>' +
       '<div class="param-card"><div class="param-card-title">Admin</div>' +
       '<div class="param-row"><span>Рисунков всего</span>' + num('bra-alive-a', 200) + '</div>' +
       '<div class="param-row"><span>За 24 часа</span>' + num('bra-day-a', 400) + '</div>' +
+      '<div class="param-row"><span>Своих кистей</span>' + num('bra-cb-a', 30, 2000) + '</div>' +
       '<div class="param-row"><span>♾️ Бесконечно</span><input type="checkbox" id="bra-inf-a"></div></div></div>' +
       '<button class="btn primary" style="width:100%;margin-bottom:8px" id="bra-save">💾 Сохранить параметры кисти</button>' +
       '<div style="display:flex;gap:6px;margin-bottom:14px"><select id="bra-user" style="flex:1;min-width:0;background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);border-radius:8px;padding:7px 10px;color:var(--text-main);font-size:12px"><option value="">— пользователь —</option></select>' +
@@ -759,12 +892,13 @@
     var fill = function () {
       $('bra-on').checked = !!cfg.on; $('bra-pts').value = cfg.pts; $('bra-txt').value = cfg.txt; $('bra-textb').checked = !!cfg.text_b; $('bra-life').value = cfg.life; $('bra-gap').value = cfg.gap;
       $('bra-alive-b').value = cfg.alive_b; $('bra-day-b').value = cfg.day_b; $('bra-alive-a').value = cfg.alive_a; $('bra-day-a').value = cfg.day_a; $('bra-inf-a').checked = !!cfg.inf_a;
+      $('bra-cbon').checked = !!cfg.cb_on; $('bra-cb-b').value = cfg.cb_b; $('bra-cb-a').value = cfg.cb_a;
     };
     fill(); w._fill = fill;
     var gi = function (id, d) { var v = parseInt($(id).value); return isFinite(v) && v >= 0 ? v : d; };
     $('bra-save').addEventListener('click', async function () {
       var p = { on: $('bra-on').checked, pts: Math.max(10, gi('bra-pts', 500)), txt: Math.max(1, gi('bra-txt', 40)), text_b: $('bra-textb').checked, life: gi('bra-life', 30), gap: gi('bra-gap', 250),
-        alive_b: gi('bra-alive-b', 40), day_b: gi('bra-day-b', 60), alive_a: gi('bra-alive-a', 200), day_a: gi('bra-day-a', 400), inf_a: $('bra-inf-a').checked };
+        alive_b: gi('bra-alive-b', 40), day_b: gi('bra-day-b', 60), alive_a: gi('bra-alive-a', 200), day_a: gi('bra-day-a', 400), inf_a: $('bra-inf-a').checked, cb_on: $('bra-cbon').checked, cb_b: gi('bra-cb-b', 5), cb_a: gi('bra-cb-a', 30) };
       var r = await SB().rpc('brush_cfg_set', { p: p });
       if (r && r.data === true) { cfg = Object.assign({}, DEF, p); toast('✅ Параметры кисти сохранены'); refreshUI(); } else toast('❌ Не удалось сохранить (нужно выполнить SQL для кисти?)');
     });
@@ -797,7 +931,7 @@
     });
     var tries = 0;
     timerUI = setInterval(function () {
-      refreshUI(); buildSettings(); if (isAdmin()) buildAdmin();
+      refreshUI(); buildSettings(); if (isAdmin()) buildAdmin(); if (!cbLoaded && me()) loadMine();
       if (++tries > 600) clearInterval(timerUI);
     }, 1000);
     var go = async function () { if (!SB()) { setTimeout(go, 500); return; } await loadCfg(); await loadAll(); startNet(); ensureLoop(); };
@@ -805,7 +939,7 @@
   }
   window.BRUSH = {
     open: function () { setActive(true); }, close: function () { setActive(false); }, reload: loadAll,
-    _S: S, _cfg: function () { return cfg; }, _st: st, _frame: function () { dirty = true; ensureLoop(); }, _refresh: refreshUI, _loadCfg: loadCfg
+    _S: S, _cfg: function () { return cfg; }, _st: st, _frame: function () { dirty = true; ensureLoop(); }, _refresh: refreshUI, _loadCfg: loadCfg, _CB: CB
   };
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
 })();
