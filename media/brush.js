@@ -677,6 +677,11 @@
       '#bottom-left .hd-orb.hd-brush{color:#ecfeff;background:radial-gradient(circle at 34% 26%,#a5f3fc 0%,#22d3ee 26%,#0e7490 58%,#083344 86%,#04141d 100%);box-shadow:0 0 0 1px rgba(165,243,252,.4),0 6px 16px rgba(0,0,0,.5),0 0 18px rgba(34,211,238,.45),inset 0 -7px 12px rgba(139,92,246,.28),inset 0 4px 8px rgba(255,255,255,.2)}' +
       '#bottom-left .hd-orb.hd-brush .hd-ic{width:23px;height:23px;stroke-width:2;filter:drop-shadow(0 1px 3px rgba(0,40,60,.6))}#bottom-left .hd-orb.hd-brush.on{box-shadow:0 0 0 2px #fff,0 0 22px rgba(103,232,249,.85),inset 0 4px 8px rgba(255,255,255,.2)}' +
       'html.lg-on:not(.god-theme) #bottom-left .hd-orb.hd-brush::before{background-color:rgba(34,211,238,calc(var(--lg-ca,.2) + .12))}' +
+      '#br-menu{position:fixed;z-index:120;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:18px;min-width:220px;background:rgba(10,14,34,.88);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 36px rgba(0,0,0,.55);animation:brMenu .18s ease-out}' +
+      '@keyframes brMenu{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}' +
+      '#br-menu button{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:#e2e8f0;cursor:pointer;text-align:left;font:inherit;-webkit-tap-highlight-color:transparent}' +
+      '#br-menu button:hover{background:rgba(103,232,249,.14);border-color:rgba(103,232,249,.5)}#br-menu i{font-style:normal;font-size:24px}#br-menu span{display:flex;flex-direction:column;gap:1px}#br-menu b{font-size:13px}#br-menu em{font-style:normal;font-size:10.5px;color:#94a3b8}' +
+      '#add-content-btn.br-act{box-shadow:0 0 0 2px #fff,0 0 22px rgba(103,232,249,.85)!important}' +
       '#brush-dock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:110;width:min(560px,calc(100vw - 16px));display:none;flex-direction:column;gap:7px;padding:9px 10px;border-radius:18px;' +
       'background:rgba(10,14,34,.78);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 10px 36px rgba(0,0,0,.55);color:#e2e8f0;font:12px "Exo 2",system-ui,sans-serif;touch-action:manipulation}' +
       '#brush-dock.on{display:flex}#brush-dock .br-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}' +
@@ -701,7 +706,9 @@
     document.head.appendChild(s);
   }
   function refreshUI() {
-    if (fab) fab.style.display = canDraw() ? 'flex' : 'none';
+    var ab = document.getElementById('add-content-btn'), abOk = !!ab && ab.style.display !== 'none' && !ab.disabled;
+    if (ab) ab.classList.toggle('br-act', active && canDraw());
+    if (fab) fab.style.display = canDraw() && !abOk ? 'flex' : 'none';
     if (!dock) return;
     var nb = document.getElementById('br-new'), want = cbOn(); if (!!nb !== want && !refreshUI._r) { refreshUI._r = 1; renderStrip(); refreshUI._r = 0; return; }
     var q = document.getElementById('br-q');
@@ -835,7 +842,35 @@
     if (st.tool === 'text') { s = { k: 't', c: st.color, w: 24, P: new Float32Array([110, 26]), txt: (st.text || 'Текст').slice(0, 14), font: st.font, fx: st.fx }; }
     drawStroke(g, s);
   }
+  /* единая кнопка «+»: выбор — планета/декорация или рисование */
+  var menu = null, bypass = false;
+  function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+  function openMenu(btn) {
+    closeMenu(); css();
+    var r = btn.getBoundingClientRect();
+    menu = document.createElement('div'); menu.id = 'br-menu';
+    menu.style.left = Math.max(8, r.left) + 'px'; menu.style.bottom = (window.innerHeight - r.top + 10) + 'px';
+    menu.innerHTML = '<button type="button" data-a="add"><i>🪐</i><span><b>Добавить</b><em>планету или декорацию</em></span></button>' +
+      '<button type="button" data-a="draw"><i>🖌️</i><span><b>' + (active ? 'Закончить рисование' : 'Рисовать') + '</b><em>кисти, текст и свои штампы</em></span></button>';
+    document.body.appendChild(menu);
+    menu.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a; closeMenu();
+      if (a === 'draw') setActive(!active);
+      else if (a === 'add') { bypass = true; try { btn.click(); } finally { bypass = false; } }
+    });
+  }
+  function hookAdd() {
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('#add-content-btn');
+      if (menu && !(e.target.closest && e.target.closest('#br-menu')) && !btn) { closeMenu(); return; }
+      if (!btn || bypass || !canDraw()) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (menu) closeMenu(); else openMenu(btn);
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+  }
   function setActive(v) {
+    closeMenu();
     if (v && !canDraw()) { toast('🖌️ Рисовать могут бустеры'); return; }
     active = !!v; buildDock(); dock.classList.toggle('on', active); fab.classList.toggle('on', active);
     if (active) { st.tool = st.tool === 'hand' ? 'draw' : st.tool; } else { drawing = null; tmp = null; }
@@ -922,7 +957,7 @@
   /* ---------- API и запуск ---------- */
   var timerUI = 0;
   function init() {
-    mount(); css(); buildDock(); mountCap();
+    mount(); css(); buildDock(); mountCap(); hookAdd();
     window.addEventListener('resize', resize, { passive: true });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { dirty = true; ensureLoop(); } });
     document.addEventListener('keydown', function (e) {
