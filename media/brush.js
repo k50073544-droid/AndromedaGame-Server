@@ -458,13 +458,13 @@
     raf = 0; if (document.hidden || !cv) return;
     tick++; rebuilds = 0; anc.clear(); refreshSizes();
     var z = ZOOM(), cxm = CAMX(), cym = CAMY();
-    var sig = cxm + ',' + cym + ',' + z + ',' + vw + ',' + vh;
+    var sig = cxm + ',' + cym + ',' + z + ',' + vw + ',' + vh + ',' + themeKey();
     var moving = false, vis = [], i;
-    if (!show && !tmp) { if (lastSig !== 'hidden' || dirty) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); } lastSig = 'hidden'; dirty = false; return; }
+    if (!show && !tmp && !ovl()) { if (lastSig !== 'hidden' || dirty) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); } lastSig = 'hidden'; dirty = false; return; }
     /* какие штрихи сейчас видны и где стоят их опоры */
     animCnt = 0;
     S.forEach(function (s) {
-      var T = tf(s); if (!T) return;
+      if (!show) return; var T = tf(s); if (!T) return;
       var bb = bboxOf(s), x0 = T.tx + bb[0] * T.a, y0 = T.ty + bb[1] * T.a, x1 = T.tx + bb[2] * T.a, y1 = T.ty + bb[3] * T.a;
       if (x1 < -4 || y1 < -4 || x0 > vw + 4 || y0 > vh + 4) return;
       if ((x1 - x0) < 0.6 && (y1 - y0) < 0.6) return;
@@ -497,8 +497,156 @@
     if (tmp) {                                          /* штрих в процессе рисования — без кэша */
       var Tt = tf(tmp); if (Tt) { cx.setTransform(dpr * Tt.a, 0, 0, dpr * Tt.a, dpr * Tt.tx, dpr * Tt.ty); drawStroke(cx, tmp); }
     }
+    drawAreas();
     cx.setTransform(1, 0, 0, 1, 0, 0);
-    if (S.size || tmp) raf = requestAnimationFrame(frame);
+    if (S.size || tmp || ovl()) raf = requestAnimationFrame(frame);
+  }
+
+  /* ---------- области рисования: рисовать можно только внутри своей области (до 300×300, не больше 3 штук на человека) ---------- */
+  var AREA_N = 3, AREA_S = 300, AREA_MIN = 24;           /* лимиты по умолчанию; можно переопределить в brush_cfg: area_n, area_s */
+  var areas = [], areasUid = null, areaLocal = false, areaSel = null, areaPend = null;   /* areaPend — рамка, ждущая подтверждения ✓ */
+  function areaN() { return +cfg.area_n > 0 ? +cfg.area_n : AREA_N; }
+  function areaS() { return +cfg.area_s > 0 ? +cfg.area_s : AREA_S; }
+  function needArea() { return !isAdmin(); }              /* админы рисуют где угодно */
+  function ovl() { return active && needArea(); }
+  function akey() { return 'br_areas_' + areasUid; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function wpt(sx, sy) { return [sx / ZOOM() - CAMX(), sy / ZOOM() - CAMY()]; }
+  async function loadAreas() {
+    var u = me();
+    if (!u) { areasUid = null; areas = []; return; }
+    if (areasUid === u || !SB()) return;
+    areasUid = u; areas = [];
+    try {
+      var r = await SB().from('cosmos_brush_areas').select('*').eq('user_id', u).order('created_at', { ascending: true });
+      if (r && !r.error && r.data) { areaLocal = false; areas = r.data.map(function (a) { return { id: a.id, x: +a.x, y: +a.y, w: +a.w, h: +a.h }; }); }
+      else throw 0;
+    } catch (e) {                                          /* таблицы ещё нет (SQL не выполнен) — храним области в браузере */
+      areaLocal = true; try { areas = JSON.parse(LS.g(akey()) || '[]') || []; } catch (er) { areas = []; }
+    }
+    dirty = true; ensureLoop(); refreshUI();
+  }
+  function areaAt(wx, wy) {
+    for (var i = 0; i < areas.length; i++) { var a = areas[i]; if (wx >= a.x && wx <= a.x + a.w && wy >= a.y && wy <= a.y + a.h) return a; }
+    return null;
+  }
+  function clampTo(A, sx, sy) {                           /* точка экрана -> ближайшая точка внутри области */
+    var z = ZOOM(), x0 = (A.x + CAMX()) * z, y0 = (A.y + CAMY()) * z;
+    return [Math.max(x0, Math.min(x0 + A.w * z, sx)), Math.max(y0, Math.min(y0 + A.h * z, sy))];
+  }
+  function needAreaMsg() {
+    if (!areas.length) { st.tool = 'area'; syncCap(); refreshUI(); toast('▭ Сначала выбери область: коснись места или протяни рамку (до ' + areaS() + '×' + areaS() + ')'); }
+    else toast('▭ Рисовать можно только внутри своей области');
+  }
+  async function saveArea(a) {
+    if (areas.length >= areaN()) { toast('▭ Максимум областей: ' + areaN() + '. Удали одну (✕ в панели)'); return; }
+    if (areaLocal) {
+      areas.push({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x: a.x, y: a.y, w: a.w, h: a.h });
+      LS.s(akey(), JSON.stringify(areas));
+    } else {
+      var r; try { r = await SB().rpc('brush_area_add', { p: a }); } catch (e) { r = { error: e }; }
+      var d = r && r.data;
+      if (!d || !d.ok) { toast(d && d.err === 'limit' ? '▭ Максимум областей: ' + areaN() : d && d.err === 'size' ? '▭ Область слишком большая' : '❌ Не удалось сохранить область'); return; }
+      areas.push({ id: d.id, x: a.x, y: a.y, w: a.w, h: a.h });
+    }
+    toast('▭ Область сохранена — рисуй внутри неё'); st.tool = 'draw'; syncCap(); refreshUI(); dirty = true; ensureLoop();
+  }
+  function strokesIn(A) {                                 /* мои рисунки, целиком лежащие внутри области */
+    var u = me(), z = ZOOM(), out = [];
+    S.forEach(function (x) {
+      if (x.tmp || x.uid !== u) return;
+      var T = tf(x); if (!T) return; var P = x.P;
+      for (var i = 0; i < P.length; i += 2) {
+        var wx = (T.tx + P[i] * T.a) / z - CAMX(), wy = (T.ty + P[i + 1] * T.a) / z - CAMY();
+        if (wx < A.x - 2 || wx > A.x + A.w + 2 || wy < A.y - 2 || wy > A.y + A.h + 2) return;
+      }
+      out.push(x);
+    });
+    return out;
+  }
+  async function delArea(id) {
+    var i = areas.findIndex(function (a) { return String(a.id) === String(id); }); if (i < 0) return;
+    var A = areas[i], ss = strokesIn(A);
+    if (ss.length && !confirm('Удалить область ' + (i + 1) + ' вместе с твоими рисунками внутри (' + ss.length + ')?')) return;
+    areas.splice(i, 1); ss.forEach(function (x) { delStroke(x.id); }); dirty = true; ensureLoop(); refreshUI();
+    ss.forEach(function (x) { try { SB().rpc('brush_del', { p_id: x.id }); } catch (e) {} });
+    if (ss.length) toast('🧹 Область удалена, стёрто рисунков: ' + ss.length);
+    if (areaLocal) { LS.s(akey(), JSON.stringify(areas)); return; }
+    var r; try { r = await SB().rpc('brush_area_del', { p_id: String(id) }); } catch (e) { r = { error: e }; }
+    if (!r || r.error) { toast('❌ Не удалось удалить область'); areasUid = null; loadAreas(); }
+  }
+  function areaDown(e) {
+    if (areas.length >= areaN()) { toast('▭ Уже ' + areaN() + ' области — сначала удали одну (✕ в панели)'); return; }
+    var w = wpt(e.clientX, e.clientY); areaPend = null;
+    areaSel = { x0: w[0], y0: w[1], w: 0, h: 0, pid: e.pointerId, sx: e.clientX, sy: e.clientY, mv: 0 }; refreshUI(); dirty = true; ensureLoop();
+  }
+  function areaMove(e) {
+    if (!areaSel || e.pointerId !== areaSel.pid) return;
+    var w = wpt(e.clientX, e.clientY), m = areaS();
+    areaSel.mv = Math.max(areaSel.mv, Math.hypot(e.clientX - areaSel.sx, e.clientY - areaSel.sy));
+    areaSel.w = Math.max(-m, Math.min(m, w[0] - areaSel.x0)); areaSel.h = Math.max(-m, Math.min(m, w[1] - areaSel.y0)); dirty = true; ensureLoop();
+  }
+  function areaUp() {
+    var a = areaSel; areaSel = null; dirty = true; ensureLoop(); if (!a) return;
+    var w = Math.abs(a.w), h = Math.abs(a.h), z = ZOOM();
+    if (a.mv < 10) {                                      /* тап: квадрат максимального размера вокруг точки (удобно на телефоне) */
+      var q = Math.floor(Math.min(areaS(), (vw - 24) / z, (vh - 24) / z));
+      areaPend = { x: r1(a.x0 - q / 2), y: r1(a.y0 - q / 2), w: q, h: q };
+    } else if (w < AREA_MIN || h < AREA_MIN) { toast('▭ Протяни рамку побольше или просто коснись места (до ' + areaS() + '×' + areaS() + ')'); refreshUI(); return; }
+    else areaPend = { x: r1(Math.min(a.x0, a.x0 + a.w)), y: r1(Math.min(a.y0, a.y0 + a.h)), w: r1(w), h: r1(h) };
+    refreshUI(); dirty = true; ensureLoop();
+  }
+  function areaOk() { var a = areaPend; areaPend = null; refreshUI(); dirty = true; if (a) saveArea(a); }
+  function areaNo() { areaPend = null; refreshUI(); dirty = true; ensureLoop(); }
+  function themeKey() { var c = document.documentElement.classList; return c.contains('god-theme') ? 4 : c.contains('lg-on') ? 1 : c.contains('ny-on') ? 2 : 0; }
+  function rrect(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function areaBox(c, x, y, w, h, label, mode, th) {      /* одна рамка в стиле текущего оформления; mode: 0 готовая, 1 тянется, 2 ждёт подтверждения */
+    var hot = mode > 0;
+    c.save(); c.setLineDash([]); c.lineWidth = 1.5;
+    if (th === 1) {                                        /* Liquid Glass: матовое стекло */
+      rrect(c, x, y, w, h, 18); c.fillStyle = hot ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.07)'; c.fill();
+      c.strokeStyle = hot ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.5)'; c.lineWidth = hot ? 2 : 1.4; c.stroke();
+      rrect(c, x + 3, y + 3, w - 6, h - 6, 15); c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1; c.stroke();
+    } else if (th === 2) {                                 /* Новый год: золотая рамка с гирляндой */
+      c.fillStyle = hot ? 'rgba(255,210,122,.11)' : 'rgba(255,210,122,.06)'; c.fillRect(x, y, w, h);
+      c.strokeStyle = hot ? '#ffe6a3' : 'rgba(255,210,122,.8)'; c.lineWidth = hot ? 2 : 1.4; c.strokeRect(x, y, w, h);
+      var cols = ['#ff4d6a', '#ffd166', '#6cc4ff', '#34d399'], per = 2 * (w + h), n = Math.max(8, Math.round(per / 26)), k;
+      for (k = 0; k < n; k++) {
+        var d = per * k / n, px, py;
+        if (d < w) { px = x + d; py = y; } else if (d < w + h) { px = x + w; py = y + d - w; } else if (d < 2 * w + h) { px = x + w - (d - w - h); py = y + h; } else { px = x; py = y + h - (d - 2 * w - h); }
+        c.fillStyle = cols[k % 4]; c.shadowColor = cols[k % 4]; c.shadowBlur = 6; c.beginPath(); c.arc(px, py, 2.6, 0, 6.2832); c.fill();
+      }
+      c.shadowBlur = 0;
+    } else if (th === 4) {                                 /* тема бога: тонкая белая линия и риски в углах */
+      c.fillStyle = hot ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.035)'; c.fillRect(x, y, w, h);
+      c.strokeStyle = hot ? '#fff' : 'rgba(255,255,255,.55)'; c.lineWidth = 1; c.strokeRect(x, y, w, h);
+      c.lineWidth = 2; c.strokeStyle = '#fff'; var t = Math.min(14, w / 4, h / 4);
+      [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(function (q) { c.beginPath(); c.moveTo(q[0] + q[2] * t, q[1]); c.lineTo(q[0], q[1]); c.lineTo(q[0], q[1] + q[3] * t); c.stroke(); });
+    } else {                                               /* Космос: голубой пунктир с уголками */
+      c.fillStyle = hot ? 'rgba(103,232,249,.10)' : 'rgba(103,232,249,.05)'; c.fillRect(x, y, w, h);
+      c.setLineDash([7, 5]); c.strokeStyle = hot ? '#e0fbff' : 'rgba(103,232,249,.8)'; c.strokeRect(x, y, w, h); c.setLineDash([]);
+      c.lineWidth = 2.4; c.strokeStyle = '#67e8f9'; var t2 = Math.min(12, w / 4, h / 4);
+      [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(function (q) { c.beginPath(); c.moveTo(q[0] + q[2] * t2, q[1]); c.lineTo(q[0], q[1]); c.lineTo(q[0], q[1] + q[3] * t2); c.stroke(); });
+    }
+    if (label) {                                           /* подпись-«таблетка» */
+      c.font = '600 11px "Exo 2",sans-serif'; var tw = c.measureText(label).width + 14, lx = x + 6, ly = y + 6;
+      var bg = th === 1 ? 'rgba(40,40,48,.55)' : th === 2 ? 'rgba(20,10,30,.7)' : th === 4 ? 'rgba(0,0,0,.75)' : 'rgba(4,10,30,.7)';
+      rrect(c, lx, ly, tw, 18, 9); c.fillStyle = bg; c.fill();
+      c.fillStyle = th === 2 ? '#ffe6a3' : th === 1 || th === 4 ? '#fff' : '#a5f3fc'; c.textBaseline = 'middle'; c.fillText(label, lx + 7, ly + 9.5);
+    }
+    c.restore();
+  }
+  function drawAreas() {                                  /* рамки областей поверх рисунков, пока открыта панель */
+    if (!ovl()) return;
+    var z = ZOOM(), th = themeKey();
+    cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    areas.forEach(function (a, i) { areaBox(cx, (a.x + CAMX()) * z, (a.y + CAMY()) * z, a.w * z, a.h * z, '▭ ' + (i + 1), 0, th); });
+    if (areaPend) areaBox(cx, (areaPend.x + CAMX()) * z, (areaPend.y + CAMY()) * z, areaPend.w * z, areaPend.h * z, Math.round(areaPend.w) + '×' + Math.round(areaPend.h) + ' — сохранить?', 2, th);
+    if (areaSel && areaSel.mv >= 10) {
+      var sx = Math.min(areaSel.x0, areaSel.x0 + areaSel.w), sy = Math.min(areaSel.y0, areaSel.y0 + areaSel.h), aw = Math.abs(areaSel.w), ah = Math.abs(areaSel.h);
+      areaBox(cx, (sx + CAMX()) * z, (sy + CAMY()) * z, aw * z, ah * z, Math.round(aw) + '×' + Math.round(ah) + ' из ' + areaS(), 1, th);
+    }
+    cx.restore();
   }
 
   /* ---------- рисование ---------- */
@@ -525,10 +673,12 @@
   }
   function startStroke(e) {
     if (!canDraw()) { toast('🖌️ Рисовать могут бустеры'); return; }
-    var anchor = pickAnchor(e.clientX, e.clientY);
-    drawing = { anchor: anchor, pts: [], pid: e.pointerId, last: null, len: 0 };
-    var p = toLocal(e.clientX, e.clientY);
-    drawing.pts.push(p[0], p[1]); drawing.last = [e.clientX, e.clientY];
+    var A = null, px = e.clientX, py = e.clientY;
+    if (needArea()) { var w0 = wpt(px, py); A = areaAt(w0[0], w0[1]); if (!A) { needAreaMsg(); return; } }
+    var anchor = pickAnchor(px, py);
+    drawing = { anchor: anchor, pts: [], pid: e.pointerId, last: null, len: 0, area: A };
+    var p = toLocal(px, py);
+    drawing.pts.push(p[0], p[1]); drawing.last = [px, py];
     tmp = mk({ P: new Float32Array(drawing.pts), at: anchor ? anchor.t : null, aid: anchor ? anchor.id : null, as: anchor ? anchor.s : 0, tmp: true });
     dirty = true; ensureLoop();
   }
@@ -540,10 +690,12 @@
     var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (!evs || !evs.length) evs = [e];
     var minD = 1.6;
     for (var i = 0; i < evs.length; i++) {
-      var ev = evs[i], dx = ev.clientX - d.last[0], dy = ev.clientY - d.last[1];
+      var ev = evs[i], ex = ev.clientX, ey = ev.clientY;
+      if (d.area) { var cl = clampTo(d.area, ex, ey); ex = cl[0]; ey = cl[1]; }   /* линия не выходит за рамку области */
+      var dx = ex - d.last[0], dy = ey - d.last[1];
       if (dx * dx + dy * dy < minD * minD) continue;
       if (d.pts.length / 2 >= cfg.pts * 3) break;
-      var p = toLocal(ev.clientX, ev.clientY); d.pts.push(p[0], p[1]); d.last = [ev.clientX, ev.clientY];
+      var p = toLocal(ex, ey); d.pts.push(p[0], p[1]); d.last = [ex, ey];
     }
     tmp.P = new Float32Array(d.pts); tmp.bb = null; dirty = true;
   }
@@ -593,10 +745,20 @@
     var t = (st.text || '').trim().slice(0, cfg.txt);
     if (!t) { toast('🔤 Сначала напиши текст в панели'); var inp = document.getElementById('br-text'); if (inp) inp.focus(); return; }
     if (!cfg.text_b && !isAdmin()) { toast('🔤 Текст сейчас отключён'); return; }
+    var A = null;
+    if (needArea()) { var w0 = wpt(e.clientX, e.clientY); A = areaAt(w0[0], w0[1]); if (!A) { needAreaMsg(); return; } }
     var anchor = pickAnchor(e.clientX, e.clientY); drawing = { anchor: anchor };
     var p = toLocal(e.clientX, e.clientY); drawing = null;
     loadFont(st.font);
     var s = mk({ k: 't', P: new Float32Array([p[0], p[1]]), txt: t, font: st.font, fx: st.fx, w: Math.max(10, Math.min(120, st.size * 3.2)), at: anchor ? anchor.t : null, aid: anchor ? anchor.id : null, as: anchor ? anchor.s : 0 });
+    if (A) {                                             /* надпись целиком должна поместиться в область */
+      mc.font = textFont(s); var tw = mc.measureText(s.txt).width / 2, hh = s.w * 0.8, z = ZOOM(), bad = false;
+      [[-tw, -hh], [tw, -hh], [-tw, hh], [tw, hh]].forEach(function (c) {
+        var lx = p[0] + c[0], ly = p[1] + c[1], wx = anchor ? (anchor.cx + lx * z) / z - CAMX() : lx, wy = anchor ? (anchor.cy + ly * z) / z - CAMY() : ly;
+        if (wx < A.x - 1 || wx > A.x + A.w + 1 || wy < A.y - 1 || wy > A.y + A.h + 1) bad = true;
+      });
+      if (bad) { toast('🔤 Надпись не влезает в область — сделай её меньше или поставь ближе к центру'); return; }
+    }
     commit(s);
   }
 
@@ -705,13 +867,15 @@
       if (st.tool === 'draw') startStroke(e);
       else if (st.tool === 'text') placeText(e);
       else if (st.tool === 'erase') { erasing = true; gone.clear(); eraseAt(e.clientX, e.clientY); }
+      else if (st.tool === 'area') areaDown(e);
     });
     cap.addEventListener('pointermove', function (e) {
       if (st.tool === 'draw') moveStroke(e);
+      else if (st.tool === 'area') areaMove(e);
       else if (st.tool === 'erase' && erasing) eraseAt(e.clientX, e.clientY);
     });
-    var up = function (e) { if (st.tool === 'draw') endStroke(e); erasing = false; };
-    cap.addEventListener('pointerup', up); cap.addEventListener('pointercancel', function (e) { if (drawing) { drawing = null; tmp = null; dirty = true; } erasing = false; });
+    var up = function (e) { if (st.tool === 'draw') endStroke(e); else if (st.tool === 'area') areaUp(); erasing = false; };
+    cap.addEventListener('pointerup', up); cap.addEventListener('pointercancel', function (e) { if (drawing) { drawing = null; tmp = null; dirty = true; } areaSel = null; erasing = false; });
     cap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     cap.addEventListener('wheel', function (e) {          /* колесо не должно «застревать» на слое рисования */
       cap.style.pointerEvents = 'none'; var t = document.elementFromPoint(e.clientX, e.clientY); cap.style.pointerEvents = '';
@@ -755,6 +919,9 @@
       '.br-t.on{border-color:rgba(103,232,249,.8);background:rgba(103,232,249,.22)}.br-t.x{margin-left:auto}' +
       '#br-text,#br-font,#br-fx{height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 8px;font:inherit;min-width:0}' +
       '#br-text{flex:1 1 140px}#br-font option,#br-fx option{background:#0b1030;color:#fff}.br-q{font-size:10px;color:#94a3b8;margin-left:4px;white-space:nowrap}' +
+      '.br-ar{display:inline-flex;align-items:center;gap:2px;font-size:11px;padding:2px 3px 2px 8px;border-radius:10px;border:1px dashed rgba(103,232,249,.6);color:#ecfeff}.br-ar button{border:0;background:none;color:inherit;cursor:pointer;font-size:11px;padding:2px 5px;border-radius:50%;opacity:.75}.br-ar button:hover{opacity:1;background:rgba(255,255,255,.14)}#brush-dock .br-t.ok{border-color:#4ade80;color:#bbf7d0}' +
+      'html.lg-on .br-ar{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff}html.god-theme .br-ar{border:1px solid #fff;color:#fff}' +
+      '@media (pointer:coarse){.br-ar{padding:3px 4px 3px 10px;font-size:12px}.br-ar button{min-width:30px;min-height:30px;font-size:13px}#br-arearow .br-t{min-width:44px;min-height:40px}}' +
       '.br-b i img{width:22px;height:22px;object-fit:contain;display:block}.br-b{position:relative}.br-b .br-x{display:none;position:absolute;top:-3px;right:-3px;width:16px;height:16px;line-height:15px;text-align:center;border-radius:50%;background:#ef4444;color:#fff;font-size:12px}.br-b.on .br-x{display:block}' +
       '#br-up{position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font:13px "Exo 2",system-ui,sans-serif;color:#e2e8f0}' +
       '.br-upbox{width:min(300px,calc(100vw - 32px));display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;background:rgba(10,14,34,.95);border:1px solid rgba(255,255,255,.18);box-shadow:0 14px 44px rgba(0,0,0,.6)}' +
@@ -775,6 +942,17 @@
     var nb = document.getElementById('br-new'), want = cbOn(); if (!!nb !== want && !refreshUI._r) { refreshUI._r = 1; renderStrip(); refreshUI._r = 0; return; }
     var q = document.getElementById('br-q');
     if (q) { var l = limitsFor(), u = usage(); q.textContent = '✏️ ' + u.alive + (l.alive < 1e8 ? '/' + l.alive : '') + ' · 24ч ' + u.day + (l.day < 1e8 ? '/' + l.day : ''); }
+    var ar = document.getElementById('br-arearow'), na = needArea();
+    if (ar) {
+      var sg = na ? areas.map(function (a) { return a.id + a.w + a.h; }).join() + '|' + areaN() + '|' + (areaPend ? areaPend.w + 'x' + areaPend.h : '') : '';
+      ar.style.display = na ? 'flex' : 'none';
+      if (ar._sg !== sg) {
+        ar._sg = sg;
+        ar.innerHTML = na ? (areaPend ? '<span class="br-q" style="margin:0">▭ ' + Math.round(areaPend.w) + '×' + Math.round(areaPend.h) + ' — сохранить область?</span><button type="button" class="br-t ok" data-arok="1" aria-label="Сохранить область">✓</button><button type="button" class="br-t" data-arno="1" aria-label="Отмена">✕</button><span style="flex-basis:100%;height:0"></span>' : '') + '<span class="br-q" style="margin:0">▭ Области ' + areas.length + '/' + areaN() + '</span>' + areas.map(function (a, i) { return '<span class="br-ar">' + (i + 1) + ' · ' + Math.round(a.w) + '×' + Math.round(a.h) + '<button type="button" data-arx="' + esc(a.id) + '" title="Удалить область (рисунки останутся)" aria-label="Удалить область ' + (i + 1) + '">✕</button></span>'; }).join('') + (areas.length < areaN() && !areaPend ? '<span class="br-q">нажми ▭: коснись места или протяни рамку</span>' : '') : '';
+      }
+    }
+    if (!na && st.tool === 'area') { st.tool = 'draw'; syncCap(); }
+    var abt = dock.querySelector('[data-tool="area"]'); if (abt) abt.style.display = na ? '' : 'none';
     var ts = document.getElementById('br-textrow'); if (ts) ts.style.display = st.tool === 'text' ? 'flex' : 'none';
     var tb = document.querySelectorAll('#brush-dock [data-tool]'); for (var i = 0; i < tb.length; i++) tb[i].classList.toggle('on', tb[i].dataset.tool === st.tool);
     var bb = document.querySelectorAll('#brush-dock .br-b'); for (i = 0; i < bb.length; i++) bb[i].classList.toggle('on', bb[i].dataset.b === st.brush && (st.brush !== 'custom' || bb[i].dataset.cb === st.cb));
@@ -797,18 +975,22 @@
       '<div class="br-row">' + PALETTE.map(function (c) { return '<button type="button" class="br-sw" data-c="' + c + '" style="background:' + c + '" aria-label="' + c + '"></button>'; }).join('') +
       '<input type="color" id="br-color" aria-label="Свой цвет"></div>' +
       '<div class="br-row"><span>✏️</span><input id="br-size" type="range" min="2" max="40" step="1" aria-label="Толщина"><canvas class="br-prev" id="br-prev" width="220" height="52"></canvas></div>' +
+      '<div class="br-row" id="br-arearow" style="display:none"></div>' +
       '<div class="br-row"><button type="button" class="br-t" data-tool="draw" title="Рисовать">🖌️</button><button type="button" class="br-t" data-tool="text" title="Текст">🔤</button>' +
-      '<button type="button" class="br-t" data-tool="erase" title="Ластик (свои рисунки)">🧽</button><button type="button" class="br-t" data-tool="hand" title="Двигать космос">✋</button>' +
+      '<button type="button" class="br-t" data-tool="erase" title="Ластик (свои рисунки)">🧽</button><button type="button" class="br-t" data-tool="hand" title="Двигать космос">✋</button><button type="button" class="br-t" data-tool="area" title="Выбрать область рисования">▭</button>' +
       '<button type="button" class="br-t" id="br-undo" title="Отменить">↩</button><span class="br-q" id="br-q"></span><button type="button" class="br-t x" id="br-close" title="Закрыть">✕</button></div>';
     document.body.appendChild(dock);
     renderStrip(); loadMine();
     dock.addEventListener('click', function (e) {
       if (e.target.closest('.br-x')) { var xb = e.target.closest('button'); delBrush(xb && xb.dataset.cb); return; }
       var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.arx) { delArea(b.dataset.arx); return; }
+      if (b.dataset.arok) { areaOk(); return; }
+      if (b.dataset.arno) { areaNo(); return; }
       if (b.id === 'br-new') { openUpload(); return; }
       if (b.dataset.b) { st.brush = b.dataset.b; if (st.brush === 'custom') { st.cb = b.dataset.cb; LS.s('br_cb', st.cb); } LS.s('br_brush', st.brush); if (st.tool !== 'draw' && st.tool !== 'text') st.tool = 'draw'; }
       else if (b.dataset.c) { st.color = b.dataset.c; LS.s('br_color', st.color); }
-      else if (b.dataset.tool) { st.tool = b.dataset.tool; syncCap(); }
+      else if (b.dataset.tool) { st.tool = b.dataset.tool; if (st.tool !== 'area') areaPend = null; syncCap(); }
       else if (b.id === 'br-undo') undo();
       else if (b.id === 'br-close') setActive(false);
       refreshUI(); preview();
@@ -935,7 +1117,7 @@
     closeMenu();
     if (v && !canDraw()) { toast('🖌️ Рисовать могут бустеры'); return; }
     active = !!v; buildDock(); dock.classList.toggle('on', active); fab.classList.toggle('on', active);
-    if (active) { st.tool = st.tool === 'hand' ? 'draw' : st.tool; } else { drawing = null; tmp = null; }
+    if (active) { st.tool = st.tool === 'hand' ? 'draw' : st.tool; } else { drawing = null; tmp = null; areaPend = null; areaSel = null; }
     syncCap(); refreshUI(); preview(); dirty = true; ensureLoop();
   }
 
@@ -1030,13 +1212,14 @@
     });
     var tries = 0;
     timerUI = setInterval(function () {
-      refreshUI(); buildSettings(); mountPanelBtn(); if (isAdmin()) buildAdmin(); if (!cbLoaded && me()) loadMine();
+      refreshUI(); buildSettings(); mountPanelBtn(); loadAreas(); if (isAdmin()) buildAdmin(); if (!cbLoaded && me()) loadMine();
       if (++tries > 600) clearInterval(timerUI);
     }, 1000);
     var go = async function () { if (!SB()) { setTimeout(go, 500); return; } await loadCfg(); await loadAll(); startNet(); ensureLoop(); };
     go();
   }
   window.BRUSH = {
+    _areas: function () { return areas; }, _loadAreas: loadAreas, areaSize: areaS,
     foreign: foreignOn, cleanItem: cleanItem, cleanMine: cleanMine,
     open: function () { setActive(true); }, close: function () { setActive(false); }, reload: loadAll,
     _S: S, _cfg: function () { return cfg; }, _st: st, _frame: function () { dirty = true; ensureLoop(); }, _refresh: refreshUI, _loadCfg: loadCfg, _CB: CB
