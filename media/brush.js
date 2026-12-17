@@ -505,10 +505,21 @@
   /* ---------- области рисования: рисовать можно только внутри своей области (до 300×300, не больше 3 штук на человека) ---------- */
   var AREA_N = 3, AREA_S = 300, AREA_MIN = 24;           /* лимиты по умолчанию; можно переопределить в brush_cfg: area_n, area_s */
   var areas = [], areasUid = null, areaLocal = false, areaSel = null, areaPend = null;   /* areaPend — рамка, ждущая подтверждения ✓ */
-  function areaN() { return +cfg.area_n > 0 ? +cfg.area_n : AREA_N; }
-  function areaS() { return +cfg.area_s > 0 ? +cfg.area_s : AREA_S; }
-  function needArea() { return !isAdmin(); }              /* админы рисуют где угодно */
-  function ovl() { return active && needArea(); }
+  var ADEF = { on: true, s_b: 300, n_b: 3, s_a: 300, n_a: 3, adm: false };   /* настройки областей (админка → Параметры → Кисть) */
+  var acfg = Object.assign({}, ADEF);
+  function areaN() { var v = +(isAdmin() ? acfg.n_a : acfg.n_b); return v > 0 ? v : AREA_N; }
+  function areaS() { var v = +(isAdmin() ? acfg.s_a : acfg.s_b); return v > 0 ? v : AREA_S; }
+  function showAreaUI() { return !!acfg.on; }              /* функция областей включена */
+  function needArea() { return !!acfg.on && (!isAdmin() || !!acfg.adm); }   /* рисовать можно только внутри области */
+  function ovl() { return active && showAreaUI(); }
+  async function loadAreaCfg() {
+    try {
+      var r = await SB().from('brush_area_cfg').select('cfg').eq('id', 1).maybeSingle();
+      if (r && r.data && r.data.cfg) acfg = Object.assign({}, ADEF, r.data.cfg);
+    } catch (e) {}
+    var aw = document.getElementById('brush-admin'); if (aw && aw._fill) aw._fill();
+    dirty = true; ensureLoop(); refreshUI();
+  }
   function akey() { return 'br_areas_' + areasUid; }
   function r1(v) { return Math.round(v * 10) / 10; }
   function wpt(sx, sy) { return [sx / ZOOM() - CAMX(), sy / ZOOM() - CAMY()]; }
@@ -942,7 +953,7 @@
     var nb = document.getElementById('br-new'), want = cbOn(); if (!!nb !== want && !refreshUI._r) { refreshUI._r = 1; renderStrip(); refreshUI._r = 0; return; }
     var q = document.getElementById('br-q');
     if (q) { var l = limitsFor(), u = usage(); q.textContent = '✏️ ' + u.alive + (l.alive < 1e8 ? '/' + l.alive : '') + ' · 24ч ' + u.day + (l.day < 1e8 ? '/' + l.day : ''); }
-    var ar = document.getElementById('br-arearow'), na = needArea();
+    var ar = document.getElementById('br-arearow'), na = showAreaUI();
     if (ar) {
       var sg = na ? areas.map(function (a) { return a.id + a.w + a.h; }).join() + '|' + areaN() + '|' + (areaPend ? areaPend.w + 'x' + areaPend.h : '') : '';
       ar.style.display = na ? 'flex' : 'none';
@@ -1165,6 +1176,14 @@
       '<div class="param-row"><span>Своих кистей</span>' + num('bra-cb-a', 30, 2000) + '</div>' +
       '<div class="param-row"><span>♾️ Бесконечно</span><input type="checkbox" id="bra-inf-a"></div></div></div>' +
       '<button class="btn primary" style="width:100%;margin-bottom:8px" id="bra-save">💾 Сохранить параметры кисти</button>' +
+      '<div class="params-grid"><div class="param-card"><div class="param-card-title">▭ Области рисования</div>' +
+      '<div class="param-row"><span>Рисовать только в области</span><input type="checkbox" id="bra-ar-on"></div>' +
+      '<div class="param-row"><span>Booster: сторона области</span>' + num('bra-ar-sb', 300, 5000) + '</div>' +
+      '<div class="param-row"><span>Booster: областей на человека</span>' + num('bra-ar-nb', 3, 50) + '</div>' +
+      '<div class="param-row"><span>Admin: сторона области</span>' + num('bra-ar-sa', 300, 5000) + '</div>' +
+      '<div class="param-row"><span>Admin: областей</span>' + num('bra-ar-na', 3, 50) + '</div>' +
+      '<div class="param-row"><span>Админам тоже только в области</span><input type="checkbox" id="bra-ar-adm"></div></div></div>' +
+      '<button class="btn primary" style="width:100%;margin-bottom:8px" id="bra-ar-save">💾 Сохранить области</button>' +
       '<div style="display:flex;gap:6px;margin-bottom:14px"><select id="bra-user" style="flex:1;min-width:0;background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);border-radius:8px;padding:7px 10px;color:var(--text-main);font-size:12px"><option value="">— пользователь —</option></select>' +
       '<button class="btn small danger" id="bra-clear-u">🧹 Его рисунки</button><button class="btn small danger" id="bra-clear-all">🗑️ Все</button></div>';
     tab.appendChild(w);
@@ -1173,9 +1192,17 @@
       $('bra-on').checked = !!cfg.on; $('bra-pts').value = cfg.pts; $('bra-txt').value = cfg.txt; $('bra-textb').checked = !!cfg.text_b; $('bra-life').value = cfg.life; $('bra-gap').value = cfg.gap;
       $('bra-alive-b').value = cfg.alive_b; $('bra-day-b').value = cfg.day_b; $('bra-alive-a').value = cfg.alive_a; $('bra-day-a').value = cfg.day_a; $('bra-inf-a').checked = !!cfg.inf_a;
       $('bra-cbon').checked = !!cfg.cb_on; $('bra-cb-b').value = cfg.cb_b; $('bra-cb-a').value = cfg.cb_a;
+      $('bra-ar-on').checked = !!acfg.on; $('bra-ar-sb').value = acfg.s_b; $('bra-ar-nb').value = acfg.n_b; $('bra-ar-sa').value = acfg.s_a; $('bra-ar-na').value = acfg.n_a; $('bra-ar-adm').checked = !!acfg.adm;
     };
     fill(); w._fill = fill;
     var gi = function (id, d) { var v = parseInt($(id).value); return isFinite(v) && v >= 0 ? v : d; };
+    $('bra-ar-save').addEventListener('click', async function () {
+      var g = function (id, d, mn) { var v = parseInt($(id).value); return isFinite(v) && v >= mn ? v : d; };
+      var p = { on: $('bra-ar-on').checked, s_b: g('bra-ar-sb', 300, 50), n_b: g('bra-ar-nb', 3, 1), s_a: g('bra-ar-sa', 300, 50), n_a: g('bra-ar-na', 3, 1), adm: $('bra-ar-adm').checked };
+      var r; try { r = await SB().rpc('brush_area_cfg_set', { p: p }); } catch (e) { r = { error: e }; }
+      if (r && r.data === true) { acfg = Object.assign({}, ADEF, p); toast('✅ Области сохранены'); dirty = true; ensureLoop(); refreshUI(); }
+      else toast('❌ Не удалось сохранить (выполни brush_areas.sql в Supabase)');
+    });
     $('bra-save').addEventListener('click', async function () {
       var p = { on: $('bra-on').checked, pts: Math.max(10, gi('bra-pts', 500)), txt: Math.max(1, gi('bra-txt', 40)), text_b: $('bra-textb').checked, life: gi('bra-life', 30), gap: gi('bra-gap', 250),
         alive_b: gi('bra-alive-b', 40), day_b: gi('bra-day-b', 60), alive_a: gi('bra-alive-a', 200), day_a: gi('bra-day-a', 400), inf_a: $('bra-inf-a').checked, cb_on: $('bra-cbon').checked, cb_b: gi('bra-cb-b', 5), cb_a: gi('bra-cb-a', 30) };
@@ -1215,11 +1242,11 @@
       refreshUI(); buildSettings(); mountPanelBtn(); loadAreas(); if (isAdmin()) buildAdmin(); if (!cbLoaded && me()) loadMine();
       if (++tries > 600) clearInterval(timerUI);
     }, 1000);
-    var go = async function () { if (!SB()) { setTimeout(go, 500); return; } await loadCfg(); await loadAll(); startNet(); ensureLoop(); };
+    var go = async function () { if (!SB()) { setTimeout(go, 500); return; } await loadCfg(); loadAreaCfg(); await loadAll(); startNet(); ensureLoop(); };
     go();
   }
   window.BRUSH = {
-    _areas: function () { return areas; }, _loadAreas: loadAreas, areaSize: areaS,
+    _areas: function () { return areas; }, _acfg: function () { return acfg; }, _loadAreaCfg: loadAreaCfg, _loadAreas: loadAreas, areaSize: areaS,
     foreign: foreignOn, cleanItem: cleanItem, cleanMine: cleanMine,
     open: function () { setActive(true); }, close: function () { setActive(false); }, reload: loadAll,
     _S: S, _cfg: function () { return cfg; }, _st: st, _frame: function () { dirty = true; ensureLoop(); }, _refresh: refreshUI, _loadCfg: loadCfg, _CB: CB
