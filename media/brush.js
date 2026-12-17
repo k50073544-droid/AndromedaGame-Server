@@ -631,6 +631,66 @@
     try { await SB().rpc('brush_del', { p_id: last.id }); } catch (e) {}
   }
 
+  /* ---------- владелец чистит свои планеты и декорации от чужих рисунков ---------- */
+  function mineSet() {
+    var u = me(), m = {}; if (!u) return m;
+    try { planetsCache.forEach(function (p) { if (p.user_id === u) m['p' + p.id] = 1; }); } catch (e) {}
+    try { decosCache.forEach(function (p) { if (p.user_id === u) m['d' + p.id] = 1; }); } catch (e) {}
+    return m;
+  }
+  function atOf(t) { return t === 'planet' ? 'p' : t === 'deco' ? 'd' : t; }
+  function foreignOn(t, id) {                         /* сколько чужих рисунков на этой планете/декорации */
+    var at = atOf(t), u = me(), n = 0;
+    S.forEach(function (x) { if (!x.tmp && x.at === at && String(x.aid) === String(id) && x.uid !== u) n++; });
+    return n;
+  }
+  function foreignMine() {                            /* сколько чужих рисунков на всех моих планетах и декорациях */
+    var m = mineSet(), u = me(), n = 0;
+    S.forEach(function (x) { if (!x.tmp && x.at && x.uid !== u && m[x.at + x.aid]) n++; });
+    return n;
+  }
+  async function runClean(at, id) {                   /* at/id = null -> все мои планеты и декорации */
+    var u = me(), m = at ? null : mineSet(), ids = [];
+    S.forEach(function (x) {
+      if (x.tmp || !x.at || x.uid === u) return;
+      if (at ? (x.at === at && String(x.aid) === String(id)) : m[x.at + x.aid]) ids.push(x.id);
+    });
+    ids.forEach(delStroke); refreshUI();
+    var r; try { r = await SB().rpc('brush_owner_clear', { p_type: at, p_id: id == null ? null : String(id) }); } catch (e) { r = { error: e }; }
+    if (!r || r.error || typeof r.data !== 'number') { toast('❌ Не удалось стереть (нужно выполнить SQL brush_owner_clear?)'); await loadAll(); return false; }
+    toast('🧹 Стёрто чужих рисунков: ' + r.data); return true;
+  }
+  async function cleanItem(t, id) {
+    var n = foreignOn(t, id); if (!n) { toast('🧹 Чужих рисунков здесь нет'); return false; }
+    if (!confirm('Стереть чужие рисунки (' + n + ') с этого объекта? Твои рисунки останутся.')) return false;
+    return runClean(atOf(t), id);
+  }
+  async function cleanMine() {
+    var n = foreignMine(); if (!n) { toast('🧹 Чужих рисунков на твоих планетах нет'); return; }
+    if (!confirm('Стереть чужие рисунки (' + n + ') со всех твоих планет и декораций? Твои рисунки останутся.')) return;
+    await runClean(null, null);
+  }
+  function mountPanelBtn() {                          /* кнопка в плавающей панели планеты/декорации */
+    var p = document.getElementById('item-float-panel'); if (!p || document.getElementById('ifp-clear-btn')) return !!p;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.id = 'ifp-clear-btn'; b.style.display = 'none';
+    b.textContent = '🧹 Чужие рисунки';
+    b.addEventListener('click', async function () {
+      var it; try { it = floatPanelItem; } catch (e) {} if (!it || !it.id) return;
+      if (await cleanItem(it.type, it.id)) { try { closeFloatPanel(); } catch (e) {} } else upd();
+    });
+    var last = p.lastElementChild; if (last) p.insertBefore(b, last); else p.appendChild(b);
+    function upd() {
+      var it; try { it = floatPanelItem; } catch (e) {}
+      var ok = !!(it && it.id) && p.classList.contains('visible') && me() && foreignOn(it.type, it.id) > 0;
+      if (ok) { var n = foreignOn(it.type, it.id); b.textContent = '🧹 Чужие рисунки (' + n + ')'; }
+      b.style.display = ok ? '' : 'none';
+    }
+    new MutationObserver(upd).observe(p, { attributes: true, attributeFilter: ['class'] });
+    var orig = window.showFloatPanel;                  /* панель могут открыть повторно для другого объекта — класс не меняется */
+    if (typeof orig === 'function' && !orig._br) { window.showFloatPanel = function () { var r = orig.apply(this, arguments); try { upd(); } catch (e) {} return r; }; window.showFloatPanel._br = 1; }
+    return true;
+  }
+
   /* ---------- слой ввода ---------- */
   function mountCap() {
     if (cap) return;
@@ -706,6 +766,8 @@
     document.head.appendChild(s);
   }
   function refreshUI() {
+    var ca = document.getElementById('br-clean-all');
+    if (ca) { var cn = me() ? foreignMine() : 0; ca.style.display = me() ? '' : 'none'; ca.style.opacity = cn ? '' : '.55'; ca.textContent = '🧹 Убрать чужие рисунки' + (cn ? ' (' + cn + ')' : ''); }
     var ab = document.getElementById('add-content-btn'), abOk = !!ab && ab.style.display !== 'none' && !ab.disabled;
     if (ab) ab.classList.toggle('br-act', active && canDraw());
     if (fab) fab.style.display = canDraw() && !abOk ? 'flex' : 'none';
@@ -882,9 +944,10 @@
     if (document.getElementById('brush-set')) return true;
     var pop = document.getElementById('settings-popup'); if (!pop) return false; css();
     var w = document.createElement('div'); w.id = 'brush-set';
-    w.innerHTML = '<div class="bs-h">🖌️ РИСУНКИ В КОСМОСЕ</div><label class="sn-sw" style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:12px;width:100%;margin:0;padding:0"><input type="checkbox" id="br-show" style="position:absolute;opacity:0;pointer-events:none"><i></i><span>Показывать рисунки</span></label>';
+    w.innerHTML = '<div class="bs-h">🖌️ РИСУНКИ В КОСМОСЕ</div><label class="sn-sw" style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:12px;width:100%;margin:0;padding:0"><input type="checkbox" id="br-show" style="position:absolute;opacity:0;pointer-events:none"><i></i><span>Показывать рисунки</span></label><button type="button" class="btn small" id="br-clean-all" title="Стереть чужие рисунки со всех твоих планет и декораций" style="display:none;width:100%">🧹 Убрать чужие рисунки</button>';
     var after = document.getElementById('snow-set') || document.getElementById('ui-style');
     if (after && after.parentNode === pop) after.insertAdjacentElement('afterend', w); else pop.appendChild(w);
+    w.querySelector('#br-clean-all').addEventListener('click', cleanMine);
     var ck = w.querySelector('#br-show'); ck.checked = show;
     ck.addEventListener('change', function () { show = ck.checked; LS.s('br_show', show ? '1' : '0'); dirty = true; ensureLoop(); });
     if (!document.getElementById('snow-css')) {            /* если снега нет — нужны стили переключателя */
@@ -958,6 +1021,7 @@
   var timerUI = 0;
   function init() {
     mount(); css(); buildDock(); mountCap(); hookAdd();
+    mountPanelBtn();
     window.addEventListener('resize', resize, { passive: true });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { dirty = true; ensureLoop(); } });
     document.addEventListener('keydown', function (e) {
@@ -966,13 +1030,14 @@
     });
     var tries = 0;
     timerUI = setInterval(function () {
-      refreshUI(); buildSettings(); if (isAdmin()) buildAdmin(); if (!cbLoaded && me()) loadMine();
+      refreshUI(); buildSettings(); mountPanelBtn(); if (isAdmin()) buildAdmin(); if (!cbLoaded && me()) loadMine();
       if (++tries > 600) clearInterval(timerUI);
     }, 1000);
     var go = async function () { if (!SB()) { setTimeout(go, 500); return; } await loadCfg(); await loadAll(); startNet(); ensureLoop(); };
     go();
   }
   window.BRUSH = {
+    foreign: foreignOn, cleanItem: cleanItem, cleanMine: cleanMine,
     open: function () { setActive(true); }, close: function () { setActive(false); }, reload: loadAll,
     _S: S, _cfg: function () { return cfg; }, _st: st, _frame: function () { dirty = true; ensureLoop(); }, _refresh: refreshUI, _loadCfg: loadCfg, _CB: CB
   };
