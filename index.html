@@ -4,8 +4,18 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Yeseva+One&display=swap">
+<link rel="stylesheet" href="media/newyear.css?v=1">
 <title>TheAndrameda Universe</title>
-<script>try{var h=document.documentElement,ls=localStorage;if(ls.getItem('ui_style')==='glass')h.classList.add('lg-on');var t=ls.getItem('ui_glass_t');if(t!==null)h.style.setProperty('--lg-t',(Math.max(0,Math.min(100,+t))/100).toFixed(2));var a=ls.getItem('ui_anim');var K={slow:1.6,fast:.6,off:1};if(a&&K[a])h.style.setProperty('--ak',K[a]);if(a==='off')h.classList.add('fx-off');}catch(e){}</script>
+<script>
+/* 🎄 НОВОГОДНЕЕ ОФОРМЛЕНИЕ — одна настройка на весь сайт (файлы media/newyear.css и media/newyear.js):
+   'auto'   — с 1 декабря по 14 января «Новый год» включён у всех, кто сам ещё не выбирал вид интерфейса,
+              потом выключается сам (кто выбрал «Космос» или «Liquid Glass» — остаётся на своём);
+   'manual' — «Новый год» есть в ⚙️ Настройках, но включают его только сами игроки;
+   'off'    — оформления нет совсем, пункт в настройках скрыт. */
+window.NY_MODE='auto';
+</script>
+<script>try{var h=document.documentElement,nm=window.NY_MODE,nd=new Date();if(nm==='off')h.classList.add('ny-off');else if(nm==='auto'&&(nd.getMonth()===11||(nd.getMonth()===0&&nd.getDate()<=14)))h.classList.add('ny-on');var ls=localStorage,us=ls.getItem('ui_style');if(us==='glass'){h.classList.add('lg-on');h.classList.remove('ny-on');}else if(us==='cosmos')h.classList.remove('ny-on');else if(us==='newyear'&&nm!=='off')h.classList.add('ny-on');var t=ls.getItem('ui_glass_t');if(t!==null)h.style.setProperty('--lg-t',(Math.max(0,Math.min(100,+t))/100).toFixed(2));var a=ls.getItem('ui_anim');var K={slow:1.6,fast:.6,off:1};if(a&&K[a])h.style.setProperty('--ak',K[a]);if(a==='off')h.classList.add('fx-off');}catch(e){}</script>
 <link id="site-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪐</text></svg>">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -2126,7 +2136,7 @@ html.god-theme .ed-save{background:rgba(0,0,0,.96)}
   <h4>⚙️ Настройки</h4>
   <div id="ui-style" data-v="cosmos" data-ak="norm">
     <div class="us-h">Вид интерфейса</div>
-    <div class="us-seg" id="us-v" role="radiogroup" aria-label="Вид интерфейса"><i class="us-th"></i><button type="button" data-v="cosmos" role="radio" onclick="HUD.style('cosmos')">🌌 Космос</button><button type="button" data-v="glass" role="radio" onclick="HUD.style('glass')">💧 Liquid Glass</button></div>
+    <div class="us-seg" id="us-v" role="radiogroup" aria-label="Вид интерфейса"><i class="us-th"></i><button type="button" data-v="cosmos" role="radio" onclick="HUD.style('cosmos')"><span>🌌</span> Космос</button><button type="button" data-v="glass" role="radio" onclick="HUD.style('glass')"><span>💧</span> Liquid Glass</button><button type="button" data-v="newyear" role="radio" onclick="HUD.style('newyear')"><span>🎄</span> Новый год</button></div>
     <div class="us-row us-glass"><label for="us-t">💧 Прозрачность стекла</label><b id="us-tv">55%</b></div>
     <input class="us-rng us-glass" type="range" id="us-t" min="0" max="100" step="1" value="55" oninput="HUD.glassT(this.value)" aria-label="Прозрачность стекла">
     <div class="us-h">Скорость анимаций</div>
@@ -5447,6 +5457,7 @@ function izvSvg(mini){
   // колокольчик
   s+='<g class="iz-bell" style="transform-origin:'+X(-0.74)+'px '+Y(-0.2)+'px"><circle cx="'+X(-0.74)+'" cy="'+Y(-0.12)+'" r="'+R(0.08)+'" fill="#f2b632" stroke="'+O+'" stroke-width="1.6"/>'
     +'<path d="M'+Pt(-0.78,-0.1)+' L'+Pt(-0.7,-0.1)+'" stroke="#8a5a10" stroke-width="1.3"/><circle cx="'+X(-0.72)+'" cy="'+Y(-0.16)+'" r="'+R(0.02)+'" fill="#fff6c9"/></g>';
+  s+=(window.NY_HAT||'');
   s+='</g>';
   if(!mini){
     // прилавок и лапки
@@ -15138,14 +15149,14 @@ body:has(.modal-overlay[style*="flex"],#ml-win.on,#sk-win.on,#radio-win.on,#sett
 #settings-popup.open~#news-tab-btn{opacity:0;pointer-events:none}
 </style>
 <script>
-/* ===== вид интерфейса: Космос / Liquid Glass ===== */
+/* ===== вид интерфейса: Космос / Liquid Glass / Новый год ===== */
 window.HUD=(function(){
   const R=document.documentElement,KEY='ui_style';
   const TILT='#bottom-left .hd-orb,.hd-pad,#comm-btn';
   const on=()=>R.classList.contains('lg-on')&&!R.classList.contains('god-theme');
   const rm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
   let pendV=null,pendT=0,akT=0;
-  function cur(){return pendV||(R.classList.contains('lg-on')?'glass':'cosmos');}
+  function cur(){return pendV||(R.classList.contains('lg-on')?'glass':R.classList.contains('ny-on')?'newyear':'cosmos');}
   const AKnow=()=>{const v=parseFloat(getComputedStyle(R).getPropertyValue('--ak'));return isFinite(v)&&v>0?v:1;};
   const live=()=>!R.classList.contains('fx-off')&&!rm();
   const shown=id=>{const w=document.getElementById(id);return !!(w&&w.offsetParent);};
@@ -15169,10 +15180,10 @@ window.HUD=(function(){
   /* смена вида: ползунок «Космос / Liquid Glass» сначала спокойно доезжает до места, и только когда он встал —
      меняется оформление. Раньше тема включалась сразу, первый кадр стекла на телефоне тяжёлый — и анимация ползунка «пропадала» */
   function style(v){
-    v=v==='glass'?'glass':'cosmos';if(v===cur()){sync();return;}
+    v=v==='glass'||v==='newyear'?v:'cosmos';if(v==='newyear'&&R.classList.contains('ny-off'))v='cosmos';if(v===cur()){sync();return;}
     try{localStorage.setItem(KEY,v);}catch(e){}
     clearTimeout(pendT);
-    const apply=()=>{pendV=null;R.classList.toggle('lg-on',v==='glass');sync();};
+    const apply=()=>{pendV=null;R.classList.toggle('lg-on',v==='glass');R.classList.toggle('ny-on',v==='newyear');sync();};
     if(live()&&shown('us-v')){pendV=v;sync();squish('us-v');pendT=setTimeout(apply,Math.round(460*AKnow()));}
     else{apply();squish('us-v');}
   }
@@ -16105,6 +16116,7 @@ window.freshProfileThrottled=function(){
 })();
 </script>
 <script src="media/snow.js?v=4" defer></script>
+<script src="media/newyear.js?v=1" defer></script>
 <script src="media/brush.js?v=4" defer></script>
 </body>
 </html>
