@@ -2,7 +2,7 @@
   'use strict';
   var W = window;
   if (W.__fb) return;
-  var LV = [1, 0.85, 0.7, 0.58, 0.48];
+  var LV = [1, 1, 1, 0.85, 0.72];
   var fb = W.__fb = {
     ver: 1, level: 0, scale: 1, max: LV.length - 1,
     realDpr: +W.devicePixelRatio || 1, hz: 60, fps: 60,
@@ -45,7 +45,10 @@
     if (ts - t00 < 2500) return;
     if (skip > 0) { skip--; return; }
     var tgt = Math.min(fb.hz, 60);
-    if (fps < tgt * 0.92) {
+    var nx = fb.level + 1;
+    if (!fb.uses) while (nx < fb.max && LV[nx] === fb.scale) nx++;
+    var resDrop = LV[Math.min(fb.max, nx)] < fb.scale;
+    if (fps < tgt * (resDrop ? 0.82 : 0.92)) {
       good = 0; bad++;
       var worst = fps < tgt * 0.6;
       if ((bad >= 2 || worst) && fb.level < fb.max && !fb.frozen && ts - lastChange > 1500) {
@@ -55,7 +58,7 @@
         } else noGain = 0;
         if (upTo === fb.level && ts - upAt < 15000) fb.floor = fb.level;
         before = fps;
-        apply(fb.level + (fps < tgt * 0.4 ? 2 : 1));
+        apply(fps < tgt * 0.4 ? nx + 1 : nx);
         lastChange = ts; skip = 1; bad = 0;
       }
     } else {
@@ -64,7 +67,9 @@
         good++;
         if (good >= 7 && ts - lastChange > 9000) {
           upTo = fb.level; upAt = ts;
-          apply(fb.level - 1);
+          var pv = fb.level - 1;
+          if (!fb.uses) while (pv > 0 && LV[pv] === fb.scale) pv--;
+          apply(pv);
           lastChange = ts; skip = 1; good = 0; before = 0;
         }
       } else good = 0;
