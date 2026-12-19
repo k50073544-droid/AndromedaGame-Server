@@ -370,13 +370,14 @@ const TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0)||matchMedia
 const T=48,R=2,TR=T*R,CAPF=0.22;
 let W=0,H=0,DPR=1,ZOOM=1.2,ROT=false;
 /* ---------- горизонтальная игра: на телефоне в портрете сцену поворачиваем боком ---------- */
-let dprCap=TOUCH?1.5:2;
+// Масштаб растрового кэша не должен пульсировать вместе с камерой.
+let roomZoom=ZOOM,dprCap=TOUCH?1.1:2;
 function resize(){
   const iw=innerWidth,ih=innerHeight;ROT=TOUCH&&ih>iw;
   if(ROT){W=ih;H=iw;stage.style.width=W+'px';stage.style.height=H+'px';stage.style.transform='translate(0px,'+ih+'px) rotate(-90deg)';}
   else{W=iw;H=ih;stage.style.width=W+'px';stage.style.height=H+'px';stage.style.transform='none';}
   DPR=Math.min(dprCap,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
-  ZOOM=Math.max(0.8,Math.min(1.8,Math.min(W/(T*10.5),H/(T*6.4))));if(window.__zoomOv)ZOOM=window.__zoomOv;
+  ZOOM=Math.max(0.8,Math.min(1.8,Math.min(W/(T*10.5),H/(T*6.4))));if(window.__zoomOv)ZOOM=window.__zoomOv;roomZoom=ZOOM;
 }
 function toLocal(cx,cy){return ROT?[innerHeight-cy,cx]:[cx,cy];}
 addEventListener('resize',resize);resize();
@@ -2854,7 +2855,7 @@ function updFogLayer(t){
   if(!fogA||ADM.nofog||ADM.bright)return false;
   {const x0=Math.max(0,Math.floor((cam.x-W/2/ZOOM)/T)-1),x1=Math.min(M.w-1,Math.ceil((cam.x+W/2/ZOOM)/T)+1),y0=Math.max(0,Math.floor((cam.y-H/2/ZOOM)/T)-1),y1=Math.min(M.h-1,Math.ceil((cam.y+H/2/ZOOM)/T)+1);
    let any=false;for(let y=y0;y<=y1&&!any;y++)for(let x=x0;x<=x1;x++)if(fogA[y*M.w+x]>0.003){any=true;break;}if(!any)return false;}
-  const mw=M.w*T,mh=M.h*T,vw=W/ZOOM+T*3,vh=H/ZOOM+T*3,cw=Math.ceil(vw*FWS),ch=Math.ceil(vh*FWS);
+  const mw=M.w*T,mh=M.h*T,vw=W/(roomZoom*0.84)+T*3,vh=H/(roomZoom*0.84)+T*3,cw=Math.ceil(vw*FWS),ch=Math.ceil(vh*FWS);
   if(fogW.width!==cw||fogW.height!==ch){fogW.width=cw;fogW.height=ch;fogTick=0;}
   if(!smokeC){smokeC=mkSmoke();}
   if(!fogPat)fogPat=fogWG.createPattern(smokeC,'repeat');
@@ -3442,10 +3443,10 @@ function adminNextRoom(){if(mode!=='run'||state!=='play')return;const R=RUN.room
   runTick();runTick();freeNear(P.x,P.y);}
 /* ---------- статичный слой комнаты: только свои клетки, узор пола по локальным координатам ---------- */
 function roomStatic(R){
-  const sk=Math.max(0.3,Math.min(TOUCH?1.7:2.5,ZOOM*DPR)),key=sk.toFixed(3)+'|'+(R._stV||0);
+  const sk=Math.max(0.3,Math.min(TOUCH?1.4:2.5,roomZoom*DPR)),key=sk.toFixed(3)+'|'+(R._stV||0);
   if(R._st&&R._stK===key)return R._st;
   const bb=roomBoxL(R),c0=Math.max(0,R.off+bb.x0-1),c1=Math.min(M.w-1,R.off+bb.x1+1),rA=Math.max(0,R.oy+bb.y0-1),rB=Math.min(M.h-1,R.oy+bb.y1+1);
-  const cols=c1-c0+1;let sk2=sk;{const ar=cols*(rB-rA+1)*T*T*sk*sk,cap=TOUCH?6e6:9e6;if(ar>cap)sk2=sk*Math.sqrt(cap/ar);}
+  const cols=c1-c0+1;let sk2=sk;{const ar=cols*(rB-rA+1)*T*T*sk*sk,cap=TOUCH?3e6:9e6;if(ar>cap)sk2=sk*Math.sqrt(cap/ar);}
   const cw=Math.ceil(cols*T*sk2),ch=Math.ceil((rB-rA+1)*T*sk2);
   const cv2=mkC(cw,ch),g=cv2.getContext('2d'),sv=g0;g.setTransform(sk2,0,0,sk2,-c0*T*sk2,-rA*T*sk2);g0=g;
   drawTilesR(g,R,c0,c1,rA,rB);
@@ -3460,6 +3461,10 @@ function roomStatic(R){
 function drawRunStatic(vx,vy,vx2,vy2){
   for(const R of M.rooms){
     if(Math.abs(R.n-RUN.cur)>2){R._st=null;continue;}
+    // Не создавать большие холсты для комнат, ещё не попавших в кадр.
+    const box=roomBoxL(R);
+    if((R.off+box.x1+2)*T<vx||(R.off+box.x0-1)*T>vx2||
+       (R.oy+box.y1+2)*T<vy||(R.oy+box.y0-1)*T>vy2)continue;
     const S=roomStatic(R),sk=S.sk,wx0=(R.off+S.lc0)*T,wy0=(R.oy+S.lr0)*T,wx1=wx0+S.cols*T,wy1=wy0+S.rows*T;
     const ix0=Math.max(wx0,vx),ix1=Math.min(wx1,vx2),iy0=Math.max(wy0,vy),iy1=Math.min(wy1,vy2);
     if(ix1<=ix0||iy1<=iy0)continue;
@@ -5584,7 +5589,7 @@ const chaseScore={
   chase2b:{beat:1.76,end:1.76+136*BEAT,level:0.82}
 };
 const CH={st:'idle',t:0,lock:false,cam:null,trail:[],cum:[],sB:0,boss:null,cracks:[],hole:null,bombs:[],marks:[],title:0,goT:0,grace:0,bombT:3,which:1,wallB:null,flags:{},flash:0,lpx:0,lpy:0,vx:0,vy:0};
-function chReset(){Object.assign(CH,{approach:false,st:'idle',t:0,lock:false,cam:null,trail:[],cum:[],sB:0,boss:null,cracks:[],hole:null,bombs:[],marks:[],title:0,goT:0,grace:0,bombT:3,which:1,wallB:null,flags:{},flash:0,R:null,pre:0,bars:0,tease:null});
+function chReset(){Object.assign(CH,{approach:false,dead:false,st:'idle',t:0,lock:false,cam:null,trail:[],cum:[],sB:0,boss:null,cracks:[],hole:null,bombs:[],marks:[],title:0,goT:0,grace:0,bombT:3,which:1,wallB:null,flags:{},flash:0,R:null,pre:0,bars:0,tease:null});
   document.body.classList.remove('cine');}
 function bossPlan(){RUN.boss=bossPlanK(0);}
 function chaseType(n){const B=RUN.boss;if(!B)return null;if(n===B.c)return'chase_intro';if(n>B.c&&n<=B.c+B.k1)return'chase';if(n===B.post)return'chase_post';if(B.two&&n>B.post&&n<=B.end2)return'chase';return null;}
@@ -5718,25 +5723,68 @@ function musGet(n){let a=MUS.el[n];if(a)return a;a=new Audio();a.preload='auto';
   a.addEventListener('error',()=>{if(++i<L.length){a.src=L[i];try{a.load();}catch(e){}}});a.src=L[0];try{a.load();}catch(e){}MUS.el[n]=a;return a;}
 function musFade(a,to,sec,then){clearInterval(a._fi);const from=a.volume,t0=performance.now();
   a._fi=setInterval(()=>{const u=Math.min(1,(performance.now()-t0)/Math.max(1,sec*1000));try{a.volume=Math.max(0,Math.min(1,from+(to-from)*u));}catch(e){}if(u>=1){clearInterval(a._fi);if(then)then();}},40);}
+// Повторять play на жесте пользователя, если браузер заблокировал автозапуск.
+// Не запускать старую сцену из запоздавшего события loadedmetadata.
+function musStart(c){
+  if(c!==MUS.cur||document.hidden||c.pending)return;
+  c.pending=true;
+  c.retryAt=performance.now()+1200;
+  const fail=err=>{
+    c.pending=false;
+    if(err?.name==='NotAllowedError')c.blocked=true;
+  };
+  try{
+    Promise.resolve(c.a.play()).then(()=>{c.pending=c.blocked=false;},fail);
+  }catch(err){fail(err);}
+}
+function recoverChase(gesture=false){
+  if(document.hidden||state!=='play'||mode!=='run'||CH.dead)return;
+  if(!CH.approach&&CH.st!=='cut'&&!chRunning())return;
+  const c=MUS.cur;
+  if(!c||!chaseScore[c.n]||c.pending)return;
+  if(!c.ready){
+    if(c.a.error&&!c.reloaded){c.reloaded=true;c.a.load();}
+    return;
+  }
+  const a=c.a;
+  if(!a.paused&&!a.ended)return;
+  if(!gesture&&(c.blocked||performance.now()<c.retryAt))return;
+  if(a.error){
+    if(c.reloaded)return;
+    c.reloaded=true;c.ready=false;
+    a.addEventListener('loadedmetadata',()=>{if(MUS.cur===c){c.ready=true;recoverChase();}},{once:true});
+    a.load();
+  }
+  if(CH.st==='cut')musSeek(CH.mus0+CH.t);
+  else if(chRunning()){
+    const start=CH.which===1?DROP1:0;
+    if(a.ended||a.currentTime<start||a.currentTime>=chaseScore[c.n].end)
+      musSeek(start+CH.t%LOOPL);
+  }
+  musStart(c);
+}
+for(const ev of ['pointerdown','touchend','keydown'])
+  addEventListener(ev,()=>recoverChase(true),{capture:true,passive:true});
 function musPlay(n,at,fade,volume=MUS.vol){
   for(const k in MUS.el){const b=MUS.el[k];if(k!==n&&!b.paused)musFade(b,0,0.3,()=>b.pause());}
   const a=musGet(n),t0=performance.now();
   volume*=chaseScore[n]?.level??1;
   const cue=MUS.cur={n,a,volume};MUS.hid=false;clearInterval(a._fi);
-  const go=()=>{if(MUS.cur!==cue)return;try{a.currentTime=(at||0)+(performance.now()-t0)/1000;}catch(e){}
-    try{a.volume=fade?0:volume;}catch(e){}const p=a.play();if(p&&p.catch)p.catch(()=>{});if(fade)musFade(a,volume,fade);};
+  const go=()=>{if(MUS.cur!==cue)return;try{a.currentTime=cue.seek??((at||0)+(performance.now()-t0)/1000);}catch(e){}
+    try{a.volume=fade?0:volume;}catch(e){}cue.ready=true;if(document.hidden)MUS.hid=true;else musStart(cue);if(fade)musFade(a,volume,fade);};
   if(a.readyState>=1)go();else a.addEventListener('loadedmetadata',go,{once:true});}
 function musStop(sec){for(const k in MUS.el){const a=MUS.el[k];if(!a.paused){if(sec)musFade(a,0,sec,()=>a.pause());else{clearInterval(a._fi);a.pause();}}}MUS.cur=null;}
 function musClock(){const c=MUS.cur;if(!c||c.a.paused||c.a.readyState<2)return null;return c.a.currentTime;}
-function musSeek(t){const c=MUS.cur;if(!c)return;try{c.a.currentTime=t;}catch(e){}}
+function musSeek(t){const c=MUS.cur;if(!c)return;if(!c.ready){c.seek=t;return;}try{c.a.currentTime=t;}catch(e){}}
 /* пока погоня идёт, музыка крутится по кругу (32 такта), а не доигрывает до конца */
 function musLoop(){const c=MUS.cur;if(!c||c.a.paused||c.n==='scary')return;const t=c.a.currentTime;
   const score=chaseScore[c.n];
   if(score&&!c.a.seeking&&t>=score.end-0.025)c.a.currentTime=t-LOOPL;}
-document.addEventListener('visibilitychange',()=>{const c=MUS.cur;if(!c)return;if(document.hidden){if(!c.a.paused){c.a.pause();MUS.hid=true;}}else if(MUS.hid){MUS.hid=false;const p=c.a.play();if(p&&p.catch)p.catch(()=>{});}});
+document.addEventListener('visibilitychange',()=>{const c=MUS.cur;if(!c)return;if(document.hidden){if(!c.a.paused){c.a.pause();MUS.hid=true;}}else if(MUS.hid){MUS.hid=false;musStart(c);}});
 
 /* ---------- главный цикл погони ---------- */
 function chUpdate(dt){const B=RUN.boss;if(!B)return;
+  recoverChase();
   CH.flash=Math.max(0,CH.flash-dt*2.2);if(CH.goT>0)CH.goT=Math.max(0,CH.goT-dt);if(CH.title>0&&CH.title<9)CH.title+=dt;
   if(CH.st==='idle'){
     if(RUN.cur>=B.c-4&&!CH.pre){CH.pre=1;morArt();musGet('chase1');}
@@ -5811,7 +5859,11 @@ function addCrack(i){const h=CH.hole,n=3+i;
     for(let s=1;s<=6;s++){const aa=a+(s%2?1:-1)*(0.18+Math.random()*0.72);x+=Math.cos(aa)*L/6;y+=Math.sin(aa)*L/6*0.8;pts.push([x,y]);}
     CH.cracks.push({born:CH.t,pts,w:2.4-k*0.12+i*0.44});}
   for(let k=0;k<14;k++){const a=Math.random()*Math.PI*2,s=40+Math.random()*90;MON.fx.push({k:'smoke',x:h.x,y:h.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:0.5,r:3+Math.random()*4,c:'120,70,200'});}}
-function chaseGo(){CH.title=0;CH.st='run';CH.t=0;CH.which=1;CH.lock=false;CH.cam=null;document.body.classList.remove('cine');
+function chaseGo(){
+  const c=MUS.cur;
+  if(!c||c.n!=='chase1')musPlay('chase1',DROP1,0.12);
+  else if(c.a.paused||Math.abs(c.a.currentTime-DROP1)>0.25)musSeek(DROP1);
+  CH.title=0;CH.st='run';CH.t=0;CH.which=1;CH.lock=false;CH.cam=null;document.body.classList.remove('cine');
   const bs=CH.boss;trInit(bs.x,bs.y+T*0.9);trPush(P.x,P.y);CH.lpx=P.x;CH.lpy=P.y;CH.vx=0;CH.vy=0;
   CH.bombT=4.5;CH.grace=0.5;CH.goT=1.4;shake=Math.max(shake,10);if(CH.hole)CH.hole.fade=1;}
 /* ---------- погоня ---------- */
@@ -6719,7 +6771,7 @@ const MART={jobs:[],c:{}};
 function martReq(key,mk){if(MART.c[key]||MART.jobs.some(j=>j.key===key))return;MART.jobs.push({key,mk,it:null});}
 function martStep(ms){const t0=performance.now();while(MART.jobs.length&&performance.now()-t0<ms){const j=MART.jobs[0];if(!j.it)j.it=j.mk();const r=j.it.next();if(r.done){MART.c[j.key]=r.value;MART.jobs.shift();}}}
 function martGet(key){return MART.c[key]||null;}
-(function martLoop(){try{const busy=typeof chRunning==='function'&&chRunning();martStep(busy?1.5:(TOUCH?5:8));}catch(e){console.error(e);MART.jobs.shift();}requestAnimationFrame(martLoop);})();
+(function martLoop(){try{const busy=typeof chRunning==='function'&&chRunning();martStep(TOUCH?(busy?0.65:2):(busy?1.5:8));}catch(e){console.error(e);MART.jobs.shift();}requestAnimationFrame(martLoop);})();
 /* дымка: клуб дыма с рваными краями */
 function* mPuff(N,col,sd){const c=mkC(N,N),g=c.getContext('2d'),id=g.createImageData(N,N),d=id.data;
   for(let j=0;j<N;j++){for(let i=0;i<N;i++){const u=(i+0.5)/N*2-1,v=(j+0.5)/N*2-1,r=Math.hypot(u,v),w=mW(u*1.7+sd,v*1.7,sd|0,2.2);
@@ -8932,7 +8984,9 @@ $('overBtn').addEventListener('click',()=>{ac();if(mode==='tut'){startRun();}els
 /* ================= цикл ================= */
 let last=performance.now(),izDone=false,perfN=0,perfS=0,FPS=60,frameNo=0;
 function loop(now){const raw=(now-last)/1000,dt=Math.min(0.05,raw);last=now;frameNo++;
-  if(state==='play'&&izDone&&raw<0.5){perfN++;perfS+=raw;if(perfS>2.5){FPS=Math.round(perfN/perfS);if(FPS<40&&dprCap>1){dprCap=Math.max(1,dprCap-0.25);resize();}perfN=0;perfS=0;}}
+  if(state==='play'&&izDone&&raw<0.5){perfN++;perfS+=raw;if(perfS>2.5){FPS=Math.round(perfN/perfS);const floor=TOUCH?0.85:1;
+    if(FPS<40&&dprCap>floor){dprCap=Math.max(floor,dprCap-0.25);resize();}
+    perfN=0;perfS=0;}}
   if(!izDone)izDone=izWarm(state==='play'?2:6);
   if(state==='play'||state==='end'||(state==='code'&&mode==='run'))update(dt);
   else if(state==='dead'){tNow+=dt;try{monIdle(dt);}catch(e){console.error(e);}}
@@ -8971,7 +9025,7 @@ if(TOUCH){$('joy').style.display='block';$('act').style.display='flex';$('actCap
 $('admBtn').innerHTML='<img alt="" draggable="false" src="'+icon('gear')+'">';
 renderInv();
 function runInfo(){const R=RUN.rooms[RUN.cur];if(!R)return'';return RUN.cur+' · '+(RNAME[R.type]||R.type)+(R.dark?' · темно':'')+' · выход: '+(R.exitDoor?R.exitDoor.st:'-')+' · ящиков: '+R.furn.filter(f=>f.search).length+' · сундуков: '+R.furn.filter(f=>f.k==='chest').length+' · предметы: '+(R.items.map(i=>i.id).join(',')||'—')+' · звёзд: '+R.stars.length+' · окно '+RUN.a+'–'+RUN.b;}
-window.__D2D={get CODE(){return CODE;},submitCode,closeCode,blocked:(x,y,r)=>blocked(x,y,r),hitsRect,doorAt,held,hasItem,get FPS(){return FPS;},setZoom:z=>{window.__zoomOv=z;ZOOM=z;},cam,adminNext:()=>adminNextRoom(),runInfo,RUN,get startRun(){return startRun;},icon,art:{drawFurn,drawStar,drawCrowbar,drawKey,F,leafPanels:(...a)=>leafPanels(...a)},drawIz:drawIzvilina,P,inv,ADM,get M(){return M;},get state(){return state;},get mode(){return mode;},get tut(){return tut;},get ROT(){return ROT;},get dims(){return [W,H,ZOOM,DPR,cam.x,cam.y];},doAction,target,addItem,startTutorial,startRoom,selSlot,toggleInv,toggleAdm,visPoly};
+window.__D2D={get CODE(){return CODE;},submitCode,closeCode,blocked:(x,y,r)=>blocked(x,y,r),hitsRect,doorAt,held,hasItem,get FPS(){return FPS;},setZoom:z=>{window.__zoomOv=z;roomZoom=ZOOM=z;},cam,adminNext:()=>adminNextRoom(),runInfo,RUN,get startRun(){return startRun;},icon,art:{drawFurn,drawStar,drawCrowbar,drawKey,F,leafPanels:(...a)=>leafPanels(...a)},drawIz:drawIzvilina,P,inv,ADM,get M(){return M;},get state(){return state;},get mode(){return mode;},get tut(){return tut;},get ROT(){return ROT;},get dims(){return [W,H,ZOOM,DPR,cam.x,cam.y];},doAction,target,addItem,startTutorial,startRoom,selSlot,toggleInv,toggleAdm,visPoly};
 /* ================= админ-панель: монстры, погоня, новые комнаты ================= */
 const ADM_TYPES=[['suites','Анфилада'],['antelib','Преддверие 049'],['long','Длинный'],['snake','Змейка'],['wing','Крыло с номерами'],['staff','Служебный'],['biglib','Библиотека 050'],['shape_l','Г-зал'],['shape_t','Т-зал'],['shape_u','П-зал'],['shape_h','Н-зал'],['shape_e','Гребёнка'],['shape_x','Крест'],['ring','Кольцо'],['ballroom','Бальный'],['banquet','Банкет'],['greenhouse','Оранжерея'],['clockroom','Часовая'],['maze','Лабиринт'],['treasure','Сокровищница']];
 function monAdmHtml(b){const B=RUN.boss;
