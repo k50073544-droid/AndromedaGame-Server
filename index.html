@@ -6477,7 +6477,16 @@ window.loadStarsTickets=async function(){
 function openUser(id){closeGamesTablet();setTimeout(()=>openProfileModal(id),450);}
 
 setTimeout(()=>{if(document.querySelector('.pl-nick[data-uid]'))styleMapNicks();},2500);
-window.LAVKA={open,tab:setTab,item,buy,equip,equipSet,closeSheet,exCalc,exSet,exchange,ticketsTop,catFilter:k=>{L.catFilter=k;renderCat();},setPrice,setStatus,
+// Preview a drop with the same renderer as the shop, without changing equipment.
+function rewardCard(item,player){
+  const guest=player.guest;
+  const p=guest?{id:'',username:player.name,level:1}:me();
+  const base=guest||L.uid!==p.id?{}:myLook();
+  const look=lookOf(item);
+  for(const key of PK)if(!look[key])look[key]=base[key];
+  return cardHtml(look,p,68);
+}
+window.LAVKA={rewardCard,open,tab:setTab,item,buy,equip,equipSet,closeSheet,exCalc,exSet,exchange,ticketsTop,catFilter:k=>{L.catFilter=k;renderCat();},setPrice,setStatus,
   del,grant,seasonEd,seasonSave,seasonDel,
   edit,edSet,edUse,edPart,edCopy,edD,edF,upload,save,applyProfile,headerTickets,fromProfile,myProfile,login,leave,say,poke,openUser,
   colSet,colDel,colAdd,colPreset,savePaint,goPaint,styleMapNicks,frameHtml,avatarSized,me,thumb:thumbHtml,_L:L,_izv:izvSvg};
@@ -16118,7 +16127,8 @@ window.freshProfileThrottled=function(){
 <script src="media/snow.js?v=4" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
 <script src="media/brush.js?v=8" defer></script>
-<link rel="stylesheet" href="media/nytree.css?v=5">
-<script src="media/nytree.js?v=5" defer></script>
+<link rel="stylesheet" href="media/nytree.css?v=6">
+<script src="media/nyloot.js?v=1" defer></script>
+<script src="media/nytree.js?v=6" defer></script>
 </body>
 </html>

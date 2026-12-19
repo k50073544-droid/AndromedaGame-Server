@@ -19,6 +19,10 @@ begin
     -- Never publish another player's guest identifier in the shared scene.
     ('public.ny_state(boolean,uuid)',
      $src$'u', t.user_id, $src$, ''),
+    -- Resolve the winning shop item by ID, even if names collide or are edited.
+    ('public.ny_apply(uuid,boolean,jsonb,jsonb,boolean)',
+     $src$jsonb_build_object('name', rw ->> 'name', 'dupe',$src$,
+     $src$jsonb_build_object('item', rw ->> 'item', 'name', rw ->> 'name', 'dupe',$src$),
     -- Serialize concurrent drinks and purchases for the same player.
     ('public.ny_drink(bigint,boolean,uuid)',
      'if exists (select 1 from public.ny_boost',

@@ -116,7 +116,7 @@ body:has(#nyt-tray.on) #ny-count {visibility:hidden}
 }
 #nyt-box .nb-dots {position:absolute;inset:0;pointer-events:none;background:radial-gradient(#00065855 19%,transparent 23%) 0 0/14px 14px;mask-image:radial-gradient(ellipse at center,transparent 36%,black 97%)}
 #nyt-box #nb-glow {top:50%;pointer-events:none;opacity:.38;background:radial-gradient(closest-side,#fff,transparent)}
-#nyt-box #nb-heading,#nyt-box #nb-cap,#nyt-box #nb-rw :is(.rt,.rn),#nyt-box #nb-mg .mg-t {
+#nyt-box #nb-heading,#nyt-box #nb-cap,#nyt-box #nb-rw .rt,#nyt-box #nb-mg .mg-t {
   color:white;text-align:center;text-transform:uppercase;
   font:1000 italic clamp(23px,5.6vmin,56px)/1.07 var(--arcade);
   letter-spacing:-.03em;paint-order:stroke fill;-webkit-text-stroke:.13em var(--ink);
@@ -194,12 +194,7 @@ body:has(#nyt-tray.on) #ny-count {visibility:hidden}
 #nyt-box.launched .nb-beam {animation:nb-flare .45s ease-out both}
 #nyt-box.launched :is(.nb-shadow,#nb-heading,#nb-cap),#nyt-box.revealed #nb-stage {display:none}
 #nyt-box #nb-rw {width:min(510px,95vw);top:50%;max-height:97dvh;overflow:auto;scrollbar-width:none}
-#nyt-box #nb-rw .rc {border:0;box-shadow:none;background:none;backdrop-filter:none}
 #nyt-box #nb-rw .rt {font-size:clamp(22px,6vmin,44px);margin:8px 0 22px;transform:rotate(-3deg)}
-#nyt-box #nb-rw .ri {height:min(32vh,52vw,248px);filter:drop-shadow(0 .08em 0 #161138)}
-#nyt-box #nb-rw .ri svg {width:100%;height:100%;overflow:visible}
-#nyt-box #nb-rw .rn {font-size:clamp(25px,5vmin,38px);margin:20px 0 12px}
-#nyt-box #nb-rw .rd {color:#fff;text-shadow:0 2px 3px #0e083e;font:800 15px/1.26 var(--arcade)}
 #nyt-box.on .btns .nyt-btn,#nyt-box.on #nb-x {
   border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 4px #fff6,inset 0 -5px #0002;
   background:linear-gradient(#ffeb56,#ffac0d);color:#281839;font:1000 italic 17px/1.15 var(--arcade);
@@ -209,7 +204,7 @@ body:has(#nyt-tray.on) #ny-count {visibility:hidden}
 #nyt-box #nb-mg .mg-t {font-size:clamp(26px,6vmin,48px);margin:auto 0 18px}
 #nyt-box #nb-mg .mg-grid {gap:12px}
 #nyt-box #nb-mg .mg-c {background:linear-gradient(145deg,#172e78,#10072fe8);border-radius:14px;box-shadow:0 4px #150836}
-#nyt-box #nb-mg .mg-c:last-child {grid-column:1/-1;background:linear-gradient(130deg,#251051,#b642bd)}
+#nyt-box #nb-mg .mg-c:last-child {background:linear-gradient(130deg,#251051,#b642bd)}
 @keyframes nb-sun {to{transform:rotate(360deg)}}
 @keyframes nb-float {50%{transform:translateY(-.12em) rotateY(13deg) rotateZ(5deg)}}
 @keyframes nb-shadow {50%{opacity:.55;scale:.76}}
@@ -236,4 +231,144 @@ body:has(#nyt-tray.on) #ny-count {visibility:hidden}
   #nyt-box #nb-heading {top:4%}
   #nyt-box #nb-cap {bottom:2%}
   #nyt-box #nb-cap small {display:none}
+}
+
+/* A meteor opens a ring in the sky. All particles belong to this short-lived layer. */
+.wf-portal,.wf-wave {position:fixed;left:0;top:0;z-index:3;pointer-events:none}
+.wf-portal i,.wf-wave {
+  width:min(94vmin,710px);aspect-ratio:1;border-radius:50%;translate:-50% -50%;
+  border:3px solid #e1fff9;box-shadow:0 0 24px #75faff,inset 0 0 46px #38dfff;
+}
+.wf-portal i {
+  position:absolute;animation:wf-open 3.25s both;
+  background:radial-gradient(closest-side,#0f0b37bb 35%,#2754b59c 70%,#2efcff40 90%,#fff5),
+    repeating-conic-gradient(#93fff22e 0 1deg,transparent 1.5deg 12deg)
+}
+.wf-portal i:nth-child(2) {border:5px dotted #ffe797;animation-delay:.2s;scale:.91;background:none}
+.wf-portal i:nth-child(3) {border:2px solid #fff9b9;scale:1.04;background:none;animation-delay:.07s}
+.wf-portal b {position:absolute;width:3px;height:24vmin;background:linear-gradient(transparent,#fff);rotate:var(--spin);transform-origin:top;animation:wf-meteor 1s var(--delay) 2 both}
+.wf-wave {animation:wf-wave 1.23s ease-out both}
+.wf-eye-spark {transform-box:fill-box;transform-origin:center;animation:wf-wink 2s infinite alternate}
+#nyt-layer .flying .nyt-flame {scale:1.6 3.5;filter:drop-shadow(0 6px 6px #00d9ff)}
+@keyframes wf-wink {to{transform:scale(.75) rotate(13deg);filter:drop-shadow(0 0 4px #ffbd23)}}
+@keyframes wf-open {
+  0% {transform:scale(.03) rotate(-160deg);opacity:0}
+  24% {opacity:.85}
+  56% {transform:scale(1) rotate(30deg);opacity:.64}
+  100% {transform:scale(1.3) rotate(190deg);opacity:0}
+}
+@keyframes wf-wave {from {scale:.2;background:#fff9b7;opacity:1}to {scale:1.45;opacity:0}}
+@keyframes wf-meteor {0%{transform:translateY(0) scaleY(.1);opacity:0}32%{opacity:1}100%{transform:translateY(var(--dist)) scaleY(.6);opacity:0}}
+
+/* The larger chest has gold armour, a second pair of bands and a raised crown. */
+#nyt-box.mega #nb-stage {font-size:min(24.6vw,16.9vh,177px)}
+#nyt-box.mega .nb-face {border-color:#511141;box-shadow:inset 0 0 0 .047em #fffca8,inset 0 0 0 .1em #ffa400,inset 0 0 .27em .15em #460781}
+#nyt-box.mega .nb-solid .nb-face:not(.roof,.base)>i {
+  width:.19em;background:linear-gradient(90deg,#ff9827,#fff384,#ffb600);
+  box-shadow:-.68em 0 #ffce25,.68em 0 #ffce25,-.73em 0 #fff8ac,.73em 0 #fff9b0;
+}
+#nyt-box.mega .nb-bin .front {
+  background:repeating-linear-gradient(45deg,transparent 0 .19em,#fff2 .19em .225em),
+  repeating-linear-gradient(-45deg,transparent 0 .19em,#fff2 .19em .225em),
+  linear-gradient(#cc25fd,#7713c7 48%,#340485);
+}
+#nyt-box.mega .nb-lid .front {background:linear-gradient(#ff46a4,#c20b6c)}
+#nyt-box .nb-crest {width:2.29em;height:1.76em;position:absolute;transform:translate3d(-50%,-61%,1.04em);filter:drop-shadow(0 .08em 0 #310a5d)}
+#nyt-box.mega .nb-bow {scale:1.16;translate:0 -.06em}
+#nyt-box.mega .nb-shadow {background:radial-gradient(closest-side,#ffe662 5%,#f87bff60 66%,transparent)}
+#nyt-box .nb-light {position:absolute;inset:0;pointer-events:none;opacity:0}
+#nyt-box.mega:not(.revealed) .nb-light,#nyt-box.supernova .nb-light {
+  opacity:1;background:radial-gradient(closest-side,#fff 12%,#ffd74299 50%,transparent 90%),
+   linear-gradient(90deg,transparent 10%,#ffe8ab21 30%,transparent 38%,#fff3 50%,transparent 62%,#ffe8ab21 70%,transparent 90%);
+  animation:nb-charge 1.8s infinite alternate;
+}
+#nyt-box.supernova .nb-light {animation:nb-charge .23s infinite alternate;background:linear-gradient(90deg,#13032480,transparent 20%,var(--rc) 43%,white 49% 51%,var(--rc) 57%,transparent 80%,#13032480)}
+#nyt-box.supernova .nb-turn {scale:1.08}
+#nyt-box.on[data-tier="0"] {--sky:#126be0;--horizon:#041f78;--hot:#83fcff}
+#nyt-box.on[data-tier="1"] {--sky:#0364cf;--horizon:#072474;--hot:#58ffe4}
+#nyt-box.on[data-tier="2"] {--sky:#8521dd;--horizon:#351392;--hot:#ffacf4}
+#nyt-box.on[data-tier="3"] {--sky:#f87013;--horizon:#900f51;--hot:#fff790}
+#nyt-box.revealed {background:radial-gradient(ellipse at 50% 44%,var(--hot),var(--sky) 50%,var(--horizon) 107%)}
+#nyt-box.revealed #nb-rays {background:repeating-conic-gradient(#fff4 0 9deg,transparent 10deg 20deg);animation-duration:20s}
+#nyt-box.revealed[data-tier="3"] #nb-rays {animation-duration:11s}
+#nyt-box.revealed #nb-glow {opacity:.23!important}
+#nyt-box.revealed .nb-snow {opacity:.54}
+#nyt-box #nb-rw.on {opacity:1;transform:translate(-50%,-50%);animation:none;max-height:100dvh;width:100%;overflow:auto;overscroll-behavior:contain}
+.loot-reveal {
+  margin:auto;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  box-sizing:border-box;padding:24px 12px;width:min(100%,560px);color:white;
+  font:800 15px/1.26 var(--arcade);
+}
+.loot-band {
+  position:relative;display:inline-block;background:linear-gradient(100deg,#191644d9,#14113ede);
+  border-left:5px solid var(--rc);border-right:5px solid var(--rc);
+  font:900 italic clamp(12px,2.4vmin,18px) var(--arcade);
+  letter-spacing:.075em;text-transform:uppercase;transform:skewX(-9deg);padding:6px 16px;
+  animation:loot-band .45s cubic-bezier(.2,1.4,.4,1) both;
+}
+#nyt-box #nb-rw .rt {position:relative;z-index:1;margin:14px 0 0;font-size:clamp(27px,7.8vmin,50px);color:white;animation:loot-name .48s cubic-bezier(.16,1.35,.24,1) both}
+.loot-scene {position:relative;display:grid;place-items:center;isolation:isolate;width:100%;height:min(43dvh,85vw,388px);pointer-events:none}
+.loot-scene>i {
+  position:absolute;height:74%;aspect-ratio:1;border-radius:50%;border:5px solid #fffa;
+  animation:loot-shock .86s .35s ease-out both;
+}
+.loot-scene>i:nth-child(2) {animation-delay:.51s;border-width:2px}
+#nyt-box.on[data-tier="0"] .loot-scene>i:nth-child(2){display:none}
+#nyt-box.on[data-tier="3"] .loot-scene>i {box-shadow:0 0 20px white,inset 0 0 34px #fff5ac}
+.loot-art {position:absolute;height:116%;aspect-ratio:1}
+.loot-art canvas,.loot-art>svg {width:100%;height:100%;display:block}
+.loot-art.loot-look {
+  height:auto;aspect-ratio:auto;width:min(88%,320px);animation:loot-flip .84s cubic-bezier(.17,1.13,.37,1) both;
+}
+#nyt-box .czp {
+  box-sizing:border-box;box-shadow:0 7px 0 #190d47,0 12px 30px #22074769,inset 0 0 26px #fff2;
+  min-height:min(28dvh,200px);border:4px solid #ffea81;border-radius:20px;overflow:hidden;
+}
+#nyt-box .czp-id {display:none}
+#nyt-box .czp-nick {max-width:95%;overflow:hidden}
+.loot-count {
+  position:relative;max-width:93%;overflow-wrap:anywhere;box-sizing:border-box;transform:rotate(-2deg);
+  padding:4px 14px 9px;min-width:120px;
+  font:1000 italic clamp(24px,6.8vmin,43px)/1.08 var(--arcade);
+  color:#ffe765;paint-order:stroke fill;-webkit-text-stroke:.13em var(--ink);
+  text-shadow:0 .105em 0 var(--ink),0 .16em .1em #10144475;
+  animation:loot-name .48s .26s cubic-bezier(.16,1.45,.24,1) both;
+}
+.loot-note,.loot-chance {max-width:370px;margin:6px auto 0;text-shadow:0 2px 3px #210e5b;animation:loot-in .36s .5s both}
+.loot-chance {font-size:12px;opacity:.86}
+#nyt-box .loot-reveal .btns {width:min(100%,400px);display:flex;gap:6px;margin-top:clamp(10px,2.7vh,26px)}
+#nyt-box .loot-reveal .btns button {padding:12px 7px;min-height:50px}
+#nyt-box .loot-reveal .btns .skip-all {font-size:14px;background:linear-gradient(#76f7ff,#0999eb)}
+#nyt-box #nb-mg .mg-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-flow:row dense}
+#nyt-box #nb-mg .mg-c {overflow-wrap:anywhere}
+#nyt-box #nb-mg :is(.mg-look,.mg-wide) {grid-column:1/-1}
+#nyt-box #nb-mg .mg-look .mi {height:118px}
+#nyt-box #nb-mg .mg-look .czp {transform-origin:top center;transform:scale(.57);min-height:190px}
+#nyt-box #nb-mg .mi canvas {width:74px;height:74px;margin-top:-7px}
+#nyt-box #nb-mg .bonus .mi canvas {width:58px;height:58px}
+@keyframes nb-charge {from{opacity:.42;scale:.82}to{opacity:1;scale:1.06}}
+@keyframes loot-shock {0%{opacity:0;scale:.15}35%{opacity:1}100%{opacity:0;scale:1.8}}
+@keyframes loot-flip {0%{transform:perspective(700px) rotateY(-240deg) translateY(120px) scale(.16);opacity:0}70%{transform:perspective(700px) rotateY(18deg) translateY(-10px) scale(1.06)}100%{transform:none}}
+@keyframes loot-band {from{translate:-60vw;opacity:0}}
+@keyframes loot-name {from{scale:.2;opacity:0;rotate:18deg}}
+@keyframes loot-in {from{translate:0 16px;opacity:0}}
+@media(max-height:500px) and (orientation:landscape) {
+  #nyt-box #nb-rw .loot-reveal {display:grid;max-width:730px;width:98%;grid-template-columns:45% 55%;padding:12px;justify-items:center}
+  #nyt-box #nb-rw .loot-scene {grid-row:1/7;height:min(83dvh,275px)}
+  #nyt-box #nb-rw .rt {font-size:24px}
+  .loot-count {font-size:23px}
+  #nyt-box .loot-reveal .btns .nyt-btn {min-height:40px;padding:8px;font-size:13px}
+}
+#nyt-cert.on {align-items:flex-start}
+#nyt-cert .ct-wrap {width:min(100%,432px);display:flex;flex-direction:column;align-items:stretch}
+.ct-poster canvas {width:min(100%,47dvh);height:auto;display:block;margin:auto;border-radius:16px;box-shadow:0 8px 40px #0006}
+.ct-tools {display:grid;gap:8px;padding:12px 5px 0;color:#fffbeb;font:700 14px/1.45 system-ui;text-align:center}
+.ct-tools details {padding:10px;border:1px solid #ffffff3d;border-radius:14px;background:#1f3469}
+.ct-tools summary {cursor:pointer;color:#ffe7a4}
+.ct-pair {display:flex;gap:6px;align-items:center}
+.ct-pair .nyt-btn.sm {font:800 13px/1.25 system-ui;flex:1;padding:12px 6px}
+.ct-private {display:block;margin-bottom:12px;font:900 23px monospace;user-select:all;letter-spacing:2px}
+.ct-result:empty {display:none}
+@media (prefers-reduced-motion:reduce) {
+  #nyt-box .loot-scene>i,.wf-portal,.wf-wave,.nyt-trl,.nyt-fl,.nyt-ring2 {display:none}
 }

@@ -191,15 +191,10 @@
     '#nyt-box .cap small{display:block;font:600 13px system-ui;color:#a9bde6;margin-top:3px}',
     '#nyt-box .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}',
     '#nyt-box .rw{position:absolute;left:50%;top:42%;width:min(310px,86vw);transform:translate(-50%,-50%) scale(.2);opacity:0;text-align:center;pointer-events:none}',
-    '#nyt-box .rw.on{animation:nytReveal .9s cubic-bezier(.2,1.3,.35,1) forwards;pointer-events:auto}',
-    '#nyt-box .rc{border-radius:26px;padding:22px 16px 18px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),rgba(7,14,36,.86);border:3px solid var(--rc,#ffd27a);box-shadow:0 0 50px var(--rc,#ffd27a),inset 0 0 30px rgba(255,255,255,.1);backdrop-filter:blur(4px)}',
-    '#nyt-box .rt{font:800 12px system-ui;letter-spacing:.18em;color:var(--rc,#ffd27a);text-transform:uppercase;margin-bottom:6px}',
-    '#nyt-box .ri{font-size:84px;line-height:1.1;filter:drop-shadow(0 0 18px var(--rc,#ffd27a));animation:nytBoxF 2.6s ease-in-out infinite}#nyt-box .ri svg{width:120px;height:140px}',
-    '#nyt-box .rn{font:800 24px/1.2 system-ui;color:#fff;margin:6px 0 2px}#nyt-box .rd{font:600 13px/1.4 system-ui;color:#c4d3f2}',
+    '#nyt-box .rw.on{pointer-events:auto}',
     '#nyt-box .btns{display:flex;gap:8px;margin-top:14px}#nyt-box .btns .nyt-btn{flex:1}',
     '#nyt-box .cl{position:absolute;left:14px;top:14px;z-index:3}',
     '@keyframes nytBoxF{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-12px) rotate(1deg)}}',
-    '@keyframes nytReveal{0%{transform:translate(-50%,-30%) scale(.2) rotate(-12deg);opacity:0}60%{transform:translate(-50%,-52%) scale(1.12) rotate(2deg);opacity:1}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}',
     '@keyframes nytFlash{0%{opacity:.95}100%{opacity:0}}',
     '@keyframes nytConf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}',
     '.nyt-conf{position:absolute;left:50%;top:44%;width:10px;height:14px;border-radius:2px;pointer-events:none;animation:nytConf 1.6s cubic-bezier(.1,.7,.3,1) forwards}',
@@ -267,17 +262,9 @@
     '.nyt-deco{background:linear-gradient(180deg,rgba(60,200,140,.16),rgba(255,255,255,.03))}',
     '.nyt-mega{text-align:center;border-style:solid;border-color:#ffd27a;background:radial-gradient(circle at 50% 0,rgba(255,214,90,.3),rgba(255,255,255,.04) 70%)}.mg-art{width:130px;height:130px;margin:-6px auto 0;animation:nytBoxF 3s ease-in-out infinite}.mg-art svg{width:100%;height:100%;overflow:visible}.nyt-mega.locked .mg-art{animation:none;opacity:.85}.nyt-mega h4:before{content:"✨ "}',
     '.nyt-tk{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:10px;border-radius:18px;background:linear-gradient(100deg,rgba(255,214,90,.28),rgba(255,120,150,.18));border:2px solid #ffd27a;position:relative;overflow:hidden}.nyt-tk.done{filter:saturate(.7)}.nyt-tk:before{content:"";position:absolute;left:-8px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:#0d2150}.nyt-tk:after{content:"";position:absolute;right:92px;top:0;bottom:0;border-left:2px dashed rgba(255,255,255,.35)}',
-    '.tk-ic{width:46px;height:46px;flex:0 0 auto}.tk-ic svg{width:100%;height:100%}.tk-tx{flex:1;min-width:0}.tk-tx b{display:block;font:800 14px system-ui}.tk-tx small{display:block;font:600 11px system-ui;color:#c3d3f5}.tk-st{font:800 11px system-ui;color:#ffe9a8}.tk-cd{text-align:center;padding:0 6px}.tk-cd small{display:block;font:700 9px system-ui;color:#c3d3f5;letter-spacing:.1em}.tk-cd b{font:800 13px ui-monospace,monospace;color:#fff}',
+    '.tk-ic{width:46px;height:46px;flex:0 0 auto}.tk-ic svg{width:100%;height:100%}.tk-tx{flex:1;min-width:0}.tk-tx b{display:block;font:800 14px system-ui}.tk-tx small{display:block;font:600 11px system-ui;color:#c3d3f5}.tk-st{font:800 11px system-ui;color:#ffe9a8}',
     '#nyt-cert{position:fixed;inset:0;z-index:700;display:none;align-items:center;justify-content:center;padding:14px;background:radial-gradient(circle at 50% 30%,#1b3f78,#030816 85%);overflow:auto}#nyt-cert.on{display:flex}',
-    '.ct-wrap{width:min(420px,100%);margin:auto}.ct-frame{position:relative;overflow:hidden;text-align:center;padding:18px 16px 16px;border-radius:26px;color:#fff;border:6px solid transparent;background:linear-gradient(180deg,#183a6e,#0a1a3e) padding-box,linear-gradient(135deg,#fff3b0,#f5b301,#fff3b0,#c77700,#ffe58a) border-box;box-shadow:0 0 50px rgba(255,214,90,.45),0 20px 60px rgba(0,0,0,.6);animation:nytRise .4s ease-out}',
-    '.ct-holo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.22) 45%,rgba(120,255,220,.18) 50%,rgba(255,150,230,.18) 55%,transparent 70%);background-size:250% 100%;animation:nytHolo 4s linear infinite}@keyframes nytHolo{from{background-position:200% 0}to{background-position:-100% 0}}',
-    '.ct-top{font:700 12px system-ui;letter-spacing:.06em;color:#bcd2ff}.ct-ttl{font:400 40px/1.1 ' + FNT + ';color:#ffe58a;text-shadow:0 3px 0 #9a5b00,0 0 24px rgba(255,214,90,.7);margin:6px 0 2px}.ct-sub{font:600 12.5px system-ui;color:#a9bde6;margin:8px 0 3px}',
-    '.ct-name{font:400 32px/1.15 ' + FNT + ';color:#fff;word-break:break-word}.ct-id{font:700 12px ui-monospace,monospace;color:#9fb4de}.ct-prize{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0;padding:10px;border-radius:16px;background:linear-gradient(100deg,rgba(255,214,90,.3),rgba(255,120,150,.2));border:2px solid #ffd27a}.ct-prize b{font:800 20px/1.2 system-ui;color:#fff}.ct-ic{width:48px;height:48px;flex:0 0 auto}.ct-ic svg{width:100%;height:100%}',
-    '.ct-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.ct-grid div{padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.08)}.ct-grid small{display:block;font:700 9.5px system-ui;letter-spacing:.12em;color:#9fb4de;margin-bottom:2px}.ct-grid b{font:800 13px system-ui}.ct-code{font:800 22px ui-monospace,monospace!important;letter-spacing:.08em;color:#ffe58a}',
-    '.ct-st{display:inline-block;padding:7px 16px;border-radius:999px;font:800 14px system-ui;background:rgba(245,158,11,.25);border:2px solid #f59e0b;color:#ffd27a}.ct-st.ok{background:rgba(34,197,94,.25);border-color:#22c55e;color:#86efac}',
-    '.ct-live{margin-top:12px;font:700 11px system-ui;color:#9ff5c4;letter-spacing:.03em}.ct-live b{color:#fff;font-variant-numeric:tabular-nums}.ct-live i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#34d399;margin-right:6px;animation:nytTw 1s ease-in-out infinite;box-shadow:0 0 8px #34d399}.ct-hint{font:600 11.5px/1.4 system-ui;color:#9fb4de;margin:10px 0}.ct-frame .btns{display:flex;gap:8px;justify-content:center}',
-    '#nyt-box .rt{font:400 20px ' + FNT + ';letter-spacing:.06em;text-transform:none}#nyt-box .ri svg{width:120px;height:120px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}#nyt-box .ri{height:130px;display:flex;align-items:center;justify-content:center}#nyt-box .rn{font:400 30px/1.15 ' + FNT + '}',
-    '.rc-code{margin:10px 0 2px;padding:9px;border-radius:14px;background:rgba(0,0,0,.35);border:2px dashed #ffd27a}.rc-code small{display:block;font:700 10px system-ui;letter-spacing:.12em;color:#c3d3f5}.rc-code b{display:block;font:800 24px ui-monospace,monospace;letter-spacing:.1em;color:#ffe58a}.rc-code span{display:block;font:600 11.5px system-ui;color:#c3d3f5;margin-top:2px}',
+    '.ct-wrap{margin:auto}',
     '.nyt-conf.st{border-radius:0;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%);width:15px;height:15px}.nyt-conf.ci{border-radius:50%;width:9px;height:9px}',
     '#nyt-box .mg-res{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:10px 12px;overflow:auto;z-index:2}#nyt-box .mg-res.on{display:flex}.mg-t{font:400 38px/1.1 ' + FNT + ';color:#ffe58a;text-shadow:0 3px 0 #9a5b00,0 0 24px rgba(255,214,90,.8);text-align:center;margin:auto 0 8px;animation:nytRise .5s}.mg-t small{display:block;font:600 14px system-ui;color:#c9d6f5;text-shadow:none}',
     '.mg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(480px,100%)}@media(max-width:420px){.mg-grid{grid-template-columns:repeat(2,1fr)}}',
@@ -466,18 +453,35 @@
     }
     fir += '<g id="nyt-face" class="hit">';
     for(const d of [-1,1]) {
-      fir += `<g transform="translate(${200+d*37} 290)">
-        <ellipse cx="${d*20}" cy="24" rx="23" ry="13" fill="url(#wf-rose)"/>
-        <path d="M-12 -26 Q0 -34 11 -28" fill="none" stroke="#013648" stroke-width="4" stroke-linecap="round"/>
+      fir += `<g transform="translate(${200+d*38} 290)">
+        <g transform="scale(${d} 1)">
+          <ellipse cx="22" cy="23" rx="26" ry="14" fill="url(#wf-rose)"/>
+          <path d="M-13 -25Q-1 -39 17 -31L25 -36L21 -28Q8 -32 -13 -25" fill="#023438"/>
+          <path d="M-9 -29Q3 -36 14 -33" stroke="#adffdf" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M19 11l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fffbc1"/>
+          <circle cx="30" cy="20" r="2" fill="#fff6ad"/><circle cx="24" cy="26" r="1.6" fill="white"/>
+        </g>
         <g class="nyt-eye">
-          <ellipse rx="20" ry="23" fill="white" stroke="#062837" stroke-width="3"/>
-          <g id="nyt-p${d<0?'l':'r'}"><ellipse rx="17" ry="20" fill="url(#wf-iris)"/>
-          <circle r="12" cy="-2" fill="#060f27"/><circle cx="-6" cy="-8" r="6" fill="white"/>
-          <circle cx="7" cy="5" r="2.8" fill="white"/><path d="M-7 11 Q-2 16 6 13" fill="none" stroke="#bffff6" stroke-width="2"/></g>
+          <g transform="scale(${d} 1)">
+            <path d="M-22 2Q-22 -24 3 -25Q22 -22 31 -30L26 -19L34 -20Q31 -12 23 -10Q23 19 2 23Q-18 25 -22 2" fill="#07213b"/>
+            <path d="M-16 -14Q1 -29 25 -23" stroke="#ffe494" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <ellipse rx="19" ry="21" fill="url(#wf-iris)" stroke="#042736" stroke-width="2"/>
+          <g id="nyt-p${d<0?'l':'r'}">
+            <ellipse rx="14" ry="17" cy="-1" fill="#100e3e"/>
+            <circle cy="1" r="16" fill="url(#wf-lamp)" opacity=".8"/>
+            <path class="wf-eye-spark" d="M0 -13 Q2 -2 11 0 Q2 2 0 14 Q-2 2 -11 0 Q-2 -2 0 -13" fill="#fff8b6" stroke="#ffc24a" stroke-width=".8"/>
+            <circle cx="-8" cy="-10" r="4.3" fill="white"/><circle cx="8" cy="-6" r="1.4" fill="white"/>
+            <circle cx="7" cy="7" r="2.2" fill="#fff"/>
+          </g>
+          <path d="M-13 9Q-2 24 13 10" fill="none" stroke="#64ffef" stroke-width="2.5" stroke-linecap="round"/>
         </g></g>`;
     }
-    return fir + `<g class="nyt-mo"><path d="M186 310 Q200 339 214 310" fill="#461234"/><ellipse cx="200" cy="322" rx="6" ry="4" fill="#ff8192"/></g>
-      <path d="M186 308 Q200 326 214 308" fill="none" stroke="#062638" stroke-width="4.5" stroke-linecap="round"/></g>`;
+    return fir + `<g class="nyt-mo"><path d="M185 307 Q198 339 215 307 Q202 317 185 307" fill="#321346"/>
+      <path d="M194 320Q201 314 207 320Q200 327 194 320" fill="#ff91b9"/></g>
+      <path d="M184 306 Q200 322 216 306" fill="none" stroke="#062638" stroke-width="4" stroke-linecap="round"/>
+      <path d="M200 247L203 255L211 258L203 261L200 269L197 261L189 258L197 255Z" fill="#fffcbd" stroke="#fdad26" stroke-width="1.5"/>
+      <circle cx="185" cy="255" r="2" fill="#ffeb94"/><circle cx="215" cy="255" r="2" fill="#ffeb94"/></g>`;
   }
   function treeSVG() {
     var h = '<svg id="nyt-svg" viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg">', i, j, t, k, r = rng(77), x, y;
@@ -558,13 +562,31 @@
     cam.y=VHc()/2-p.y-offset/CZ;
     try { clampCam(); updateAllPos(); } catch (_) {}
   }
+  function portal() {
+    el.portal?.remove();
+    const gate=document.createElement('div');
+    gate.className='wf-portal';gate.setAttribute('aria-hidden','true');
+    gate.innerHTML='<i></i><i></i><i></i>'+Array.from({length:36},(_,i)=>
+      '<b style="--spin:'+i*10+'deg;--delay:'+(i%7)*.084+'s;--dist:'+(32+i%5*11)+'vmin"></b>').join('');
+    document.body.appendChild(gate);
+    el.portal=gate;
+    setTimeout(()=>gate.remove(),3400);
+  }
+  function landing(x,y) {
+    const wave=document.createElement('div');
+    wave.className='wf-wave';
+    wave.style.left=x+'px';wave.style.top=y+'px';
+    document.body.appendChild(wave);
+    setTimeout(()=>wave.remove(),1300);
+    ring(x,y);burst(x,y,['✦','✧','❄'],28);SND.chime();SND.tap(1);
+  }
   function arrive() {
     if(!S.mounted || S.dep) return;
     if(S.dec) endDeco();
     closeSheet(); goTree();
     if(matchMedia('(prefers-reduced-motion: reduce)').matches) { say('hello'); return; }
     clearTimeout(S.helloT);
-    el.n.classList.add('flying');
+    portal(); el.n.classList.add('flying');
     el.bub.classList.remove('on');
     S.arr={t0:performance.now(),dur:3100};
     SND.riser(2.65);
@@ -588,7 +610,7 @@
     S.mounted = true; S.sig = ''; renderAll();
     if (!S.raf) S.raf = requestAnimationFrame(loop);
   }
-  function unmount() { el.dock?.remove(); S.arr=null; clearTimeout(S.helloT); clearTimeout(S.idleT); if (!S.mounted) return; S.mounted = false; S.dec = false; S.pend = null; var tr0 = $('nyt-tray'); if (tr0) tr0.classList.remove('on'); if (L && L.parentNode) L.parentNode.removeChild(L); L = null; el = {}; window.removeEventListener('pointermove', onLook); S.prevToys = null; }
+  function unmount() { el.dock?.remove(); el.portal?.remove(); S.arr=null; clearTimeout(S.helloT); clearTimeout(S.idleT); if (!S.mounted) return; S.mounted = false; S.dec = false; S.pend = null; var tr0 = $('nyt-tray'); if (tr0) tr0.classList.remove('on'); if (L && L.parentNode) L.parentNode.removeChild(L); L = null; el = {}; window.removeEventListener('pointermove', onLook); S.prevToys = null; }
 
   function ease(t) { return 1 - Math.pow(1 - t, 3); }
   function back(t) { var c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
@@ -608,7 +630,7 @@
       if(u>=1) {
         S.arr=null; el.n.classList.remove('flying');
         const x=sx*CZ, y=sy*CZ;
-        ring(x,y); burst(x,y,['✦','✨','❄️'],15); SND.chime();
+        landing(x,y);
         clearTimeout(S.helloT); S.helloT=setTimeout(()=>say('hello'),450);
       } else {
         const f=1-Math.pow(1-u,2.4);
@@ -617,6 +639,7 @@
         oy=h*(-.66*(1-f)+.17*Math.sin(2.7*Math.PI*u)*Math.sin(Math.PI*u));
         rot=-40*(1-f)+swing*17;
         k*=.12+.88*back(u);
+        if(el.portal)el.portal.style.transform='translate3d('+sx*CZ+'px,'+sy*CZ+'px,0)';
         if(tm-(S.arr.lt||0)>28) {
           S.arr.lt=tm;
           const a=rot*Math.PI/180;
@@ -749,12 +772,12 @@
     var c = center(); ring(c.x, c.y); burst(c.x, c.y, ['🎉', '✨', '⭐', '🎄', '💛', '🎁'], 30); SND.fanfare(true); setTimeout(function () { SND.sparkle(); burst(c.x, c.y - 120, ['🎆', '✨', '🎇'], 14); }, 700); setTimeout(function () { say('full', 7000); }, 300); squish();
   }
   /* ---------- наряжаем руками: лоток с игрушками, перетаскивание, повесить ---------- */
-  function whyNot() {
+  function whyNot(preview=false) {
     var c = cfg(), st = S.st, m = me(), N = slotsN(), price = +c.toy_price || 0, lim = +c.toy_limit || 0, free = st ? N - st.toy_n : 0;
     if (phase() !== 'active') return 'Наряжать ёлочку уже нельзя';
     if (free <= 0) return 'Все места заняты';
     if (m && lim && m.my_toys >= lim) return 'Ты повесил максимум игрушек (' + lim + ')';
-    if (!isTest() && m && (+(m.bal && m.bal.cur) || 0) < price) return 'Не хватает звёзд';
+    if (!preview && !isTest() && m && (+(m.bal && m.bal.cur) || 0) < price) return 'Нужно ещё '+fmt(price-(+m.bal?.cur||0))+' '+cs();
     return '';
   }
   function ensureTray() {
@@ -771,13 +794,13 @@
     var b = $('tr-bar'), pd = S.pend, price = +cfg().toy_price || 0, w = whyNot(), m = me();
     if (pd) b.innerHTML = '<span class="tr-ico">' + toyIcon(pd.design) + '</span><div class="tr-tx"><b>' + esc(TOYS[pd.design][0]) + '</b><small>место №' + (pd.slot + 1) + (w ? ' · ' + esc(w) : '') + '</small></div>'
       + '<button class="nyt-btn gold sm" ' + (w || S.busy ? 'disabled' : 'onclick="NYT.hang()"') + '>' + (S.busy ? '…' : 'Повесить · ' + fmt(price) + ' ' + cs()) + '</button><button class="nyt-btn red sm" onclick="NYT.unpend()">↩</button>';
-    else b.innerHTML = '<div class="tr-tx"><b>' + (w ? esc(w) : '👆 Перетащи игрушку на ёлочку') + '</b><small>' + (w ? 'Можно ещё посмотреть на ёлочку' : 'или выбери игрушку, а потом нажми на свободное место · ' + fmt(price) + ' ' + cs()) + '</small></div><button class="nyt-btn sm" onclick="NYT.decEnd()">Готово</button>';
+    else b.innerHTML = '<div class="tr-tx"><b>' + (w ? esc(w) : '👆 Перетащи игрушку на ёлочку') + '</b><small>' + (w ? 'Примерка бесплатна. Звёзды можно заработать в мини-играх' : 'или выбери игрушку, а потом нажми на свободное место · ' + fmt(price) + ' ' + cs()) + '</small></div><button class="nyt-btn sm" onclick="NYT.decEnd()">Готово</button>';
     [].forEach.call(t.querySelectorAll('.tr-it'), function (x) { x.classList.toggle('on', x.getAttribute('data-k') === (pd ? pd.design : S.design)); });
   }
   function startDeco(slot) {
     if(S.arr || S.dep) return;
     if (!me()) return openSheet('join');
-    if (whyNot()) { toast(whyNot()); return openSheet('info'); }
+    if (whyNot(true)) { toast(whyNot(true)); return openSheet('info'); }
     if (S.mounted === false) return; if (!S.st || phase() !== 'active') return toast('Наряжать ёлочку уже нельзя');
     S.dec = true; el.bub?.classList.remove('on'); closeSheet(); goTree(); ensureTray();
     if (el.n) el.n.classList.add('deco');
@@ -900,7 +923,7 @@
   function renderHud() {
     var h = $('nyt-hud'), tb = $('nyt-testbar'); if (!h) return;
     var st = S.st, ph = phase(), m = me(), show = false, pz = st ? (+(m && m.prizes) || +st.my_prizes || 0) : 0;
-    if (st) { if (ph === 'active' || ph === 'ended') show = true; else if (ph === 'gone' && ((st.full && !m?.gift_claimed) || (m && (m.boxes > 0 || m.mega > 0 || (m.potions || []).length || m.boost)) || pz > 0)) show = true; else if (st.test_ok) show = true; }
+    if (st) { if (ph === 'active' || ph === 'ended') show = true; else if (ph === 'gone' && ((st.full && !m?.gift_claimed) || (m && (m.boxes > 0 || m.mega > 0 || (m.potions || []).length || m.boost)) || pz > 0)) show = true; else if (st.test_ok || pz>0) show = true; }
     h.classList.toggle('on', show); if (tb) tb.classList.toggle('on', !!(st && st.test));
     if (!show) return;
     var p = overall(), C = 2 * Math.PI * 28, claim = !!(m && st.full && !m.gift_claimed && (st.test || (ts('gift_at') && now() >= ts('gift_at')))), boxes = m ? (m.boxes || 0) + (m.mega || 0) : 0;
@@ -916,7 +939,6 @@
     var b = $('nyt-bl'), m = me();
     if (b && m && m.boost) { var left = Date.parse(m.boost.until) - now(); if (left <= 0) load(); else b.textContent = dur(left); }
     var cd = $('nyt-cd'); if (cd) cd.textContent = cd.getAttribute('data-k') ? dur(ts(cd.getAttribute('data-k')) - now()) : '';
-    var ck = $('ct-clock'); if (ck) ck.textContent = new Date(now()).toLocaleString('ru-RU');
     if (m && m.boost && Date.parse(m.boost.until) <= now()) { m.boost = null; load(); }
   }
 
@@ -942,7 +964,8 @@
     S.snd=!S.snd; ls('snd',S.snd?'1':'0'); if(S.open) renderSheet(); if(S.snd) SND.chime();
   }
   function sceneKey(e) {
-    if(e.key!=='Escape' || S.certId) return;
+    if(e.key!=='Escape') return;
+    if(S.certId)return certClose();
     if(B) return boxClose();
     if(S.open) return closeSheet();
     if(S.dec) endDeco();
@@ -957,7 +980,8 @@
       return;
     }
     if(S.dec) endDeco();
-    S.tab=tab||'gifts';
+    const archive=!me() && S.st?.my_prizes && (!S.st.test_ok || phase()==='gone');
+    S.tab=archive?'prizes':(tab||'gifts');
     const panel=$('nyt-sheet');
     if(!$('nyt-card')) panel.innerHTML='<div class="nyt-card" id="nyt-card" role="dialog" aria-modal="true" onclick="event.stopPropagation()"></div>';
     S.open=true;
@@ -982,6 +1006,7 @@
     const title={star:'Общая звезда',gifts:'Под ёлкой',top:'Участники',prizes:'Мои призы',info:'Как играть',join:'Присоединиться'}[tab]||'Звёздная ёлка';
     let body='';
     if(!st) body=S.err?esc(errText(S.err)):'Загрузка…';
+    else if(phase()==='hidden' && pz && !st.test_ok)body=prizesTab();
     else if(phase()==='hidden') {
       body='<div class="nyt-sec">Ёлочка ещё в пути. '+(c.start_at?'Прилёт '+new Date(c.start_at).toLocaleString('ru-RU'):'Дата старта пока не задана.')+'</div>';
       if(st.test_ok) body+=btn('Открыть в тестовом режиме','NYT.test(true)','big gold');
@@ -1031,10 +1056,19 @@
   }
   async function guestStart() {
     if (S.busy) return; S.busy = true; renderSheet();
-    var ok = await ensureWho(); S.busy = false;
+    const requested=S.tab;
+    let ok=false;
+    try {
+      if(!logged() && typeof getGuestProfile==='function') {
+        const profile=await getGuestProfile();
+        if(profile?.id && !logged()){currentGuestData=profile;ok=true;}
+      } else ok=await ensureWho();
+    }catch(_){}finally{ S.busy=false; }
     if (!ok) { toast(ERR.ny_auth); return renderSheet(); }
-    if(S.tab==='join') {await load(); if(me()) return startDeco();}
-    await load(); renderSheet(); refreshBalance();
+    await load();refreshBalance();
+    if(S.open && S.tab===requested && requested==='join' && me())return startDeco();
+    if(!me())toast('Гостевой профиль не загрузился. Повтори попытку.');
+    renderSheet();
   }
   function accLogin() { closeSheet(); try { openModal('auth-modal'); } catch (e) {} }
   function topTab() {
@@ -1081,35 +1115,93 @@
 
   /* ---------- призы и сертификаты ---------- */
   async function loadPrizes() {
-    try { S.prizes = await rpc('ny_my_prizes'); } catch (e) { S.prizes = S.prizes || []; }
+    const owner=whoId(), seq=S.prSeq=(S.prSeq||0)+1;
+    const prizes=await rpc('ny_my_prizes').catch(()=>null);
+    if(owner!==whoId() || seq!==S.prSeq)return;
+    S.prizes=prizes || S.prizes || [];
     S.prLoaded = true; if (S.open && S.tab === 'prizes') renderSheet(); if (S.certId != null) certDraw();
   }
   function prDate(x) { try { return new Date(x).toLocaleString('ru-RU'); } catch (e) { return ''; } }
   function prizesTab() {
-    var a = S.prizes, h = '<div class="nyt-sec"><h4>Твои призы и сертификаты</h4><div class="nyt-note">Здесь лежит всё, что ты выбил и что выдаёт администратор. Нажми «Показать сертификат» — на экране будет живое время и код, это нельзя подделать скриншотом.</div></div>';
-    if (!a) { loadPrizes(); return h + '<div class="nyt-note">Загрузка…</div>'; }
+    var a = S.prizes, h = '<div class="nyt-sec"><h4>Твои призы и сертификаты</h4><div class="nyt-note">Нажми «Показать», чтобы сохранить карточку или отправить код приза администрации.</div></div>';
+    if (!a) { return h + '<div class="nyt-note">Загрузка…</div>'; }
     if (!a.length) return h + '<div class="nyt-note">Призов пока нет.</div>';
     a.forEach(function (p) {
       h += '<div class="nyt-tk ' + (p.status === 'done' ? 'done' : '') + '"><div class="tk-ic">' + rwIcon('manual') + '</div><div class="tk-tx"><b>' + esc(p.label) + '</b><small>' + prDate(p.at) + '</small><span class="tk-st">' + (p.status === 'done' ? '✅ Выдано' : '⏳ Ожидает выдачи') + '</span></div>'
-        + '<div class="tk-cd"><small>КОД</small><b>' + esc(p.code) + '</b></div>' + btn('Показать', 'NYT.cert(' + p.id + ')', 'sm gold') + '</div>';
+        + btn('Показать', 'NYT.cert(' + p.id + ')', 'sm gold') + '</div>';
     });
-    if (a.some(function (p) { return p.guest; })) h += '<div class="nyt-sec"><div class="nyt-note">👤 Ты играешь гостем: приз привязан к этому гостю. Не очищай данные браузера и сохрани код восстановления гостя. Даже если потеряешь доступ — назови администратору код сертификата, он найдёт приз по нему.</div></div>';
+    if (a.some(function (p) { return p.guest; })) h += '<div class="nyt-sec"><div class="nyt-note">👤 Ты играешь гостем: приз привязан к этому гостю. Не очищай данные браузера и сохрани код восстановления гостя. Код восстановления никому не отправляй. Для выдачи нужен только код приза.</div></div>';
     return h;
   }
+  function activePrize() {
+    return S.prizes?.find(p=>p.id===S.certId);
+  }
   function certDraw() {
-    var c = $('nyt-cert'), p = (S.prizes || []).filter(function (x) { return x.id === S.certId; })[0]; if (!c || !p) return;
-    var done = p.status === 'done';
-    c.innerHTML = '<div class="ct-wrap" onclick="event.stopPropagation()"><div class="ct-frame"><div class="ct-holo"></div><div class="ct-top">🎄 Волшебная ёлочка · TheAndrameda Universe 🎄</div><div class="ct-ttl">СЕРТИФИКАТ</div>'
-      + '<div class="ct-sub">подтверждает, что игрок</div><div class="ct-name">' + esc(p.name) + (p.guest ? ' <small class="nyt-gt">ГОСТЬ</small>' : '') + '</div><div class="ct-id">ID ' + esc(p.uid) + '</div>'
-      + '<div class="ct-sub">честно выбил приз</div><div class="ct-prize"><span class="ct-ic">' + rwIcon('manual') + '</span><b>' + esc(p.label) + '</b></div>'
-      + '<div class="ct-grid"><div><small>КОД ПРИЗА</small><b class="ct-code">' + esc(p.code) + '</b></div><div><small>ПОЛУЧЕН</small><b>' + prDate(p.at) + '</b></div></div>'
-      + '<div class="ct-st ' + (done ? 'ok' : '') + '">' + (done ? '✅ ВЫДАНО' : '⏳ ОЖИДАЕТ ВЫДАЧИ') + '</div>'
-      + '<div class="ct-live"><i></i>ПРОВЕРКА В РЕАЛЬНОМ ВРЕМЕНИ · <b id="ct-clock">' + new Date(now()).toLocaleString('ru-RU') + '</b></div>'
-      + '<div class="ct-hint">Покажи этот экран администратору: он найдёт приз по коду в админке (🎄 Ёлочка → Призы). Статус и время берутся с сервера прямо сейчас.</div>'
-      + '<div class="btns"><button class="nyt-btn sm" onclick="NYT.certRefresh()">🔄 Обновить</button><button class="nyt-btn sm red" onclick="NYT.certClose()">Закрыть</button></div></div></div>';
+    const root=$('nyt-cert'),p=activePrize();
+    if(!root || !S.certId)return;
+    if(!p){
+      root.innerHTML='<div class="ct-wrap" onclick="event.stopPropagation()">Сертификат не загрузился. '+btn('Повторить','NYT.certRefresh()','sm')+btn('Закрыть','NYT.certClose()','sm')+'</div>';
+      return;
+    }
+    const done=p.status==='done';
+    root.innerHTML='<div class="ct-wrap" onclick="event.stopPropagation()">'+
+      '<div class="ct-poster"></div><div class="ct-tools">'+
+      '<div class="ct-pair">'+btn('Сохранить PNG','NYT.savePrize()','gold sm')+
+      btn('Поделиться','NYT.sharePrize()','sm')+'</div>'+
+      '<details><summary>Для администрации · '+(done?'Выдано':'Ожидает выдачи')+'</summary>'+
+      '<p>Сообщи код организатору лично. Публичная картинка подходит для скриншота и не содержит код.</p>'+
+      '<b class="ct-private">'+esc(p.code)+'</b><div class="ct-pair">'+
+      btn('Скопировать','NYT.copyPrize()','sm')+btn('Поделиться кодом','NYT.sendPrize()','gold sm')+'</div></details>'+
+      '<div class="ct-result" role="status"></div><div class="ct-pair">'+btn('Обновить статус','NYT.certRefresh()','sm')+
+      btn('Закрыть','NYT.certClose()','sm red')+'</div></div></div>';
+    if(!window.NYLoot) {
+      root.querySelector('.ct-poster').textContent=p.name+' · '+p.label;
+      root.querySelector('.ct-pair').remove();
+      return;
+    }
+    const img=window.NYLoot.certificate(p,Boolean(p.demo));
+    img.setAttribute('role','img');img.setAttribute('aria-label',p.name+' · '+p.label);
+    root.querySelector('.ct-poster').appendChild(img);
+    S.posterFile=null;
+    img.toBlob(blob=>{
+      if(blob && img.isConnected && typeof File==='function')S.posterFile=new File([blob],'TheAndrameda-prize.png',{type:'image/png'});
+    });
+  }
+  function certMessage(text) {
+    const out=$('nyt-cert').querySelector('.ct-result');if(out)out.textContent=text;
+  }
+  function savePrize() {
+    const canvas=$('nyt-cert').querySelector('canvas');if(!canvas)return;
+    const link=document.createElement('a');
+    link.download='TheAndrameda-prize.png';link.href=canvas.toDataURL();link.click();
+    certMessage('На картинке только ник, приз и дата.');
+  }
+  function prizeMessage(p) {
+    return (p.demo?'ДЕМО · ':'')+'TheAndrameda Universe · Звёздная ёлка\n'+p.name+(p.guest?' (гость)':'')+
+      ' · '+p.label+' · '+prDate(p.at)+'\nКод приза для проверки: '+p.code;
+  }
+  async function copyPrize() {
+    const p=activePrize(); if(!p)return;
+    try{await navigator.clipboard.writeText(prizeMessage(p));certMessage('Данные приза скопированы. Отправь их организатору лично.');}
+    catch(_){
+      const node=$('nyt-cert').querySelector('.ct-private');
+      if(!node)return;
+      const selection=getSelection(),range=document.createRange();
+      range.selectNodeContents(node);selection.removeAllRanges();selection.addRange(range);
+      certMessage('Код выделен. Скопируй его и отправь организатору.');
+    }
+  }
+  async function sharePrize(privateCode=false) {
+    const p=activePrize(); if(!p)return;
+    const data=privateCode?{text:prizeMessage(p)}:{title:p.label,files:[S.posterFile]};
+    const fallback=()=>privateCode?copyPrize():savePrize();
+    try{
+      if(!navigator.share || (!privateCode && !S.posterFile) || (navigator.canShare && !navigator.canShare(data)))return fallback();
+      await navigator.share(data);
+    }catch(error){if(error.name!=='AbortError')fallback();}
   }
   function certOpen(id) { ensureUI(); S.certId = id; var c = $('nyt-cert'); c.classList.add('on'); if (!(S.prizes || []).some(function (x) { return x.id === id; })) { c.innerHTML = '<div class="ct-wrap"><div class="nyt-note" style="text-align:center">Загрузка…</div></div>'; } else certDraw(); SND.fanfare(false); loadPrizes(); }
-  function certClose() { S.certId = null; var c = $('nyt-cert'); if (c) { c.classList.remove('on'); c.innerHTML = ''; } }
+  function certClose() { S.posterFile=null; S.certId = null; var c = $('nyt-cert'); if (c) { c.classList.remove('on'); c.innerHTML = ''; } }
 
   /* ---------- действия игрока ---------- */
   async function act(fn, args, after) {
@@ -1153,13 +1245,32 @@
     return s + '</svg>';
   }
   /* ---------- подарки ---------- */
-  var RAR = [{ n: 'Обычная награда', c: '#a9c4ff', t: 1.0 }, { n: 'Редкая награда', c: '#46b3ff', t: 1.2 }, { n: 'Эпическая награда!', c: '#c06bff', t: 1.5 }, { n: 'ЛЕГЕНДАРНАЯ НАГРАДА!!!', c: '#ffd23a', t: 2 }];
+  const RAR = [{n:'Обычная награда',c:'#a9c4ff'}, {n:'Редкая награда',c:'#46b3ff'}, {n:'Эпическая награда',c:'#c06bff'}, {n:'Легендарная награда',c:'#ffd23a'}];
   function rarity(p) { p = +p; return p >= 20 ? 0 : p >= 6 ? 1 : p >= 1.5 ? 2 : 3; }
   var B = null;
   function bowSVG(c1, c2) { return '<path d="M120 80 C70 14 44 78 120 80Z" fill="url(#' + c1 + ')" stroke="' + c2 + '" stroke-width="2.2"/><path d="M120 80 C170 14 196 78 120 80Z" fill="url(#' + c1 + ')" stroke="' + c2 + '" stroke-width="2.2"/><path d="M120 80 C92 42 80 70 120 80Z" fill="rgba(255,255,255,.28)"/><path d="M120 80 L98 112 L110 112 L120 90 L130 112 L142 112Z" fill="url(#' + c1 + ')" stroke="' + c2 + '" stroke-width="1.8"/><circle cx="120" cy="80" r="10" fill="url(#' + c1 + ')" stroke="' + c2 + '" stroke-width="2.2"/><circle cx="117" cy="77" r="3" fill="#fff" opacity=".8"/>'; }
   // A perspective camera looks at two independent solids. Faces are measured in em
   // so the same projection fits the short side of the viewport.
-  function parcel() {
+  function crest() {
+    return `<svg viewBox="-110 -85 220 170" class="nb-crest">
+      <defs>
+        ${lin('nb-foil',.25,1,[[0,'#fffedb'],[.25,'#fff173'],[.46,'#ffb11a'],[.5,'#fff5b1'],[.71,'#ffce17'],[1,'#da5200']])}
+        ${lin('nb-ruby',0,1,[[0,'#f8f6ff'],[.31,'#90f4ff'],[.59,'#3c7bff'],[1,'#5510c8']])}
+      </defs>
+      ${[-1,1].map(d=>`<g transform="scale(${d} 1)" stroke="#341047" stroke-width="4" fill="url(#nb-foil)" stroke-linejoin="round">
+        <path d="M17 -12Q63 -14 103 -42Q99 -18 88 -10L99 -12Q91 5 76 9L86 9Q73 30 35 33Z"/>
+        <path d="M42 -1Q71 -4 88 -10M48 13L76 9" fill="none" stroke="#ae460b" stroke-width="3"/>
+        <path d="M50 -15L95 -34L80 -19" fill="#ffffdd" stroke="none"/>
+      </g>`).join('')}
+      <path d="M-39 -29L-47 -70L-19 -52L0 -81L19 -52L47 -70L39 -29Z" stroke="#360f43" stroke-width="5" fill="url(#nb-foil)" stroke-linejoin="round"/>
+      <path d="M0 -43L46 -25L40 21L0 62L-40 21L-46 -25Z" stroke="#29103d" stroke-linejoin="round" stroke-width="6" fill="url(#nb-foil)"/>
+      <path d="M0 -33L36 -19L31 16L0 48L-31 16L-36 -19Z" fill="#271568" stroke="#8c4009" stroke-width="3"/>
+      <path d="M0 -29L14 -5L33 2L15 10L0 39L-15 10L-33 2L-14 -5Z" fill="url(#nb-ruby)" stroke="#a8f4ff" stroke-width="3"/>
+      <path d="M0 -28L0 4L-31 2L-14 -4Z" fill="#fff"/><path d="M0 4L15 10L0 39Z" fill="#58edff"/>
+      <path d="M-22 -19L-19 -13L-13 -10L-19 -8L-22 -1L-24 -8L-31 -10L-24 -13Z" fill="white"/>
+    </svg>`;
+  }
+  function parcel(mega) {
     const badge = `<svg class="nb-seal" viewBox="-54 -54 108 108" aria-hidden="true">
       <defs>
         ${lin('nb-coin',0,1,[[0,'#ffffcd'],[.47,'#ffe843'],[.5,'#ffb300'],[1,'#ff7500']])}
@@ -1177,7 +1288,7 @@
         ${wall('front',w,d,0)}${wall('right',d,w,90)}${wall('back',w,d,180)}${wall('left',d,w,-90)}
         <i class="nb-face roof" style="width:${w}em;height:${d}em;transform:rotateX(90deg) translateZ(${h/2}em) translate(-50%,-50%)"><i></i></i>
         <i class="nb-face base" style="width:${w}em;height:${d}em;transform:rotateX(-90deg) translateZ(${h/2}em) translate(-50%,-50%)"></i>
-        ${lid?bow():badge}
+        ${lid?bow():mega?crest():badge}
       </div>`;
     }
     // Sweep each ribbon around a loop; every short panel has a different normal.
@@ -1207,11 +1318,11 @@
   function boxUI(mega) {
     const b=$('nyt-box');
     b.className=mega?'mega':'';
-    b.innerHTML=`<div class="rays" id="nb-rays"></div><div class="nb-dots"></div>
+    b.innerHTML=`<div class="nb-light"></div><div class="rays" id="nb-rays"></div><div class="nb-dots"></div>
       <div class="glow" id="nb-glow"></div><div class="nb-snow">${FLAKES}</div>
       <button class="nyt-btn sm cl" id="nb-x" aria-label="Закрыть" onclick="NYT.boxClose()">✕</button>
       <div id="nb-heading">${mega?'Мега-подарок':'Звёздный подарок'}</div>
-      <button aria-label="Распаковать" class="stage" id="nb-stage" onclick="NYT.boxTap()">${parcel()}</button>
+      <button aria-label="Распаковать" class="stage" id="nb-stage" onclick="NYT.boxTap()">${parcel(mega)}</button>
       <div class="cap" id="nb-cap"></div><div class="rw" id="nb-rw" aria-live="polite"></div>
       <div class="mg-res" id="nb-mg" aria-live="polite"></div><div class="flash" id="nb-flash"></div>`;
     b.classList.add('on');
@@ -1235,100 +1346,198 @@
     ensureUI(); closeSheet(); boxUI(true); B = { step: 0, res: null, pend: null, lock: false, fast: matchMedia('(prefers-reduced-motion: reduce)').matches, mega: true };
     $('nyt-box').style.setProperty('--rc', '#ffd23a'); ac();
     $('nb-glow').style.opacity = '.6'; $('nb-rays').style.opacity = '1';
-    cap('Нажми, чтобы открыть','Зелье гарантировано'); SND.fanfare(false);
+    cap('Нажми, чтобы открыть','Внутри гарантированное зелье'); SND.fanfare(false);
+  }
+  function tierOf(r) {
+    if(r.bonus)return 1;
+    if(r.k==='manual')return 3;
+    const floor=r.k==='item'?2:r.k==='potion'?(+r.mult>=5?3:+r.mult>=3?2:1):0;
+    return Math.max(floor,rarity(r.p));
+  }
+  function tierFx(tier) {
+    const b=$('nyt-box');
+    b.dataset.tier=tier;
+    b.style.setProperty('--rc',RAR[tier].c);
+  }
+  function resetBox() {
+    const b=$('nyt-box');
+    b.className='';b.innerHTML='';delete b.dataset.tier;B=null;
   }
   function boxClose() {
-    if (!B || (B.step > 0 && B.step < 4)) return; var b = $('nyt-box'); if (b) { b.classList.remove('on', 'mega'); b.innerHTML = ''; } B = null; load(); refreshBalance();
+    if(!B || B.step>0 && B.step<4)return;
+    resetBox(); load();refreshBalance();
   }
   async function boxTap() {
-    if(!B || B.step!==0) return;
+    if(!B || B.step!==0)return;
     const run=B, b=$('nyt-box');
-    run.step=1;
-    S.seq++;
-    $('nb-stage').disabled=true;
-    $('nb-x').hidden=true;
+    run.step=1; S.seq++;
+    $('nb-stage').disabled=true;$('nb-x').hidden=true;
     b.classList.add('winding');
     SND.tap(0);
     SND.riser(run.fast ? .2 : 1.1);
-    cap('Лови звезду!');
+    cap(run.mega?'Заряжаем кристалл…':'Лови звезду!');
     // The animation and exactly one server roll start on the same tap.
     try {
       [run.res]=await Promise.all([
         rpc(run.mega?'ny_open_mega':'ny_open_box',{p_test:isTest()}),
         wait(run.fast?0:1000)
       ]);
-      if(!run.res || (run.mega && !Array.isArray(run.res.items))) throw Error('Проверь инвентарь подарков');
-    } catch (error) {
-      run.err=error; return failBox();
-    }
-    const rr=run.mega?3:rarity(run.res.p), r=RAR[rr];
-    run.step=2;
-    b.style.setProperty('--rc',r.c);
+      if(!run.res || (run.mega && !run.res.items?.length))throw Error('Проверь инвентарь подарков');
+    }catch(error){run.err=error;return failBox();}
+    run.items=run.mega?run.res.items:[run.res];
+    const peak=Math.max(...run.items.map(tierOf)), tier=run.mega?Math.max(2,peak):peak;
+    run.step=2; tierFx(tier);
     b.classList.add('charged');
     SND.tap(1);
-    if(rr>1) SND.sparkle();
-    cap(run.mega?'Мега-всплеск!':['Готово!','Редкая!','Эпическая!','Легендарная!'][rr]);
-    await wait(run.fast?0:480+rr*145);
-    run.step=3;
-    b.classList.add('launched');
-    SND.boom();
+    if(tier>1)SND.sparkle();
+    cap(run.mega?'Раскрываем созвездие!':['Готово!','Редкая!','Эпическая!','Легендарная!'][tier]);
     if(!run.fast) {
-      confetti(26+rr*16,r.c);
-      await wait(235);
-      flash(440);
-      await wait(250);
+      await wait(340+120*tier);
+      if(tier>=2 || run.mega) {
+        b.classList.add('supernova');SND.riser(.48);SND.tap(2);
+        await wait(tier===3?615:345);
+      }
     }
+    run.step=3;b.classList.add('launched');SND.boom();
+    if(!run.fast){
+      confetti(20+14*tier,RAR[tier].c);
+      await wait(230);flash(380);await wait(150);
+    }
+    b.classList.remove('charged','supernova');
     b.classList.add('revealed');
-    if(run.mega) return megaFinale();
-    if(me() && run.res.boxes!=null) me().boxes=run.res.boxes;
-    const card=$('nb-rw');
-    card.innerHTML=rwCard(run.res,r,rr); card.classList.add('on');
-    run.step=4;
-    SND.fanfare(rr>=2);
-    if(rr>=2) setTimeout(SND.sparkle,400);
-    if(run.res.k==='manual' && run.res.code) {
-      S.prizes=null; loadPrizes(); if(me()) me().prizes=(me().prizes||0)+1;
+    run.step=4; run.index=-1;
+    const m=me(), man=run.items.find(item=>item.prize);
+    if(m){
+      if(run.mega && run.res.megas!=null)m.mega=run.res.megas;
+      if(!run.mega && run.res.boxes!=null)m.boxes=run.res.boxes;
+      if(man){S.prizes=null;loadPrizes();m.prizes=(m.prizes||0)+1;}
     }
-    renderHud(); paintDock(); say('box'); refreshBalance();
+    renderHud();paintDock();say('box');refreshBalance();
+    nextLoot();
   }
+
+  const titles={gold:'Золотые звёзды',blue:'Синие звёзды',xp:'Опыт',tickets:'Билеты',
+    potion:'Звёздное зелье',item:'Новый образ',manual:'Особый приз'};
+  function itemName(r) {
+    const o=rwInfo(r);
+    if(r.k==='potion')return multTxt(r.mult)+'  ·  '+mins(r.minutes);
+    if(r.n!=null)return '+'+fmt(r.n);
+    return o.name;
+  }
+  // Cosmetic previews use the shop's profile renderer, without equipping the prize.
+  async function previewLook(container,r) {
+    const p=me(), owner=whoId();
+    if(!p)return;
+    const id=r.item||(cfg().rw||[]).find(d=>d.k==='item' && d.name===r.name)?.item;
+    const available=()=>container.isConnected && whoId()===owner;
+    const preview=it=>{
+      if(!available())return;
+      if(window.LAVKA?.rewardCard)container.innerHTML=window.LAVKA.rewardCard(it,p);
+      else container.innerHTML='<div class="czp czp-bg"><b>'+esc(p.name)+'</b></div>';
+    };
+    try {
+      const match=i=>id ? String(i.id)===String(id) : !!r.name && i.name===r.name;
+      let it=S.shop?.find(match) || (id && window.LAVKA?._L?.byId?.[id]);
+      if(!it){
+        if(!S.catalog)S.catalog=rpc('shop_catalog').catch(()=>{S.catalog=null;return [];});
+        it=(await S.catalog)?.find(match);
+      }
+      if(!it && !isTest() && available()){
+        const inventory=p.guest?await rpc('shop_guest_inv',{p_guest:p.id}):await rpc('shop_my');
+        it=inventory?.items?.find(match);
+      }
+      if(!available())return;
+      preview(it);
+      if(!it)container.insertAdjacentHTML('beforeend','<small>Оформление пока недоступно для просмотра</small>');
+    }catch(_){if(available())container.textContent='Не удалось загрузить примерку';}
+  }
+  function paintLoot(el,r,thumb=false) {
+    if(r.k==='item')return previewLook(el,r);
+    if(!window.NYLoot){el.innerHTML=rwIcon(r.k,r);return;}
+    const canvas=el.appendChild(document.createElement('canvas'));
+    canvas.setAttribute('aria-hidden','true');
+    window.NYLoot.show(canvas,r,tierOf(r),B.fast||thumb,thumb);
+  }
+  function counter(el,n) {
+    const start=performance.now();
+    function step(t) {
+      if(!el.isConnected)return;
+      const u=clamp((t-start)/570,0,1);
+      el.textContent='+'+fmt(Math.round(n*(1-(1-u)**3)));
+      if(u<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function nextLoot(all=false) {
+    if(!B || B.step!==4 || B.summary)return;
+    const run=B;
+    if(run.index>=0 && (!run.mega || (!all && !run.fast && performance.now()-run.shown<270)))return;
+    if(all || run.index+1>=run.items.length)return megaFinale();
+    const r=run.items[++run.index],o=rwInfo(r),tier=tierOf(r);
+    run.shown=performance.now();
+    const card=$('nb-rw'), m=me(), len=run.items.length;
+    const left=len-run.index-1;
+    tierFx(tier);
+    const heading=r.k==='item' && r.dupe?'Повторный предмет':titles[r.k]||'Приз';
+    const test=isTest()?'Репетиция · без выдачи':r.k==='manual'?'Сертификат в разделе «Мои призы»':o.desc;
+    const odds=Number.isFinite(+r.p)?(+r.p).toLocaleString('ru-RU',{maximumFractionDigits:3})+'%':'';
+    const buttons=run.mega
+      ? btn(left?'Дальше  ·  '+left:'К итогам','NYT.nextLoot()','gold')+(left?btn('Показать всё','NYT.nextLoot(true)','skip-all'):'')
+      : btn('Забрать','NYT.boxClose()')+(r.prize?btn('Сертификат','NYT.boxClose();NYT.cert('+Number(r.prize)+')','gold'):m?.boxes>0?btn('Ещё ('+m.boxes+')','NYT.boxAgain()','gold'):'');
+    card.innerHTML='<div class="loot-reveal">'+
+      '<div class="loot-band">'+(run.mega?'МЕГА  ·  '+(run.index+1)+' / '+len+'  ✦  ':'')+(r.bonus?'Бонус':RAR[tier].n)+'</div>'+
+      '<h2 class="rt">'+heading+'</h2>'+
+      '<div class="loot-scene"><i></i><i></i><div class="loot-art '+(r.k==='item'?'loot-look':'')+'"></div></div>'+
+      '<div class="loot-count">'+itemName(r)+'</div><div class="loot-note">'+test+'</div>'+
+      (!run.mega && odds?'<small class="loot-chance">Шанс выпадения '+odds+'</small>':'')+
+      '<div class="btns">'+buttons+'</div></div>';
+    card.classList.add('on'); card.scrollTop=0;
+    paintLoot(card.querySelector('.loot-art'),r);
+    if(r.n!=null && !run.fast)counter(card.querySelector('.loot-count'),+r.n);
+    if(!run.fast && tier>0){
+      confetti(8+tier*8,RAR[tier].c);
+      if(tier===3 && run.index>0)flash(260);
+    }
+    if(tier>1)SND.fanfare(true);else SND.chime();
+    if(tier>=2)setTimeout(()=>{if(B===run && run.items[run.index]===r)SND.sparkle();},390);
+    card.querySelector('button').focus({preventScroll:true});
+  }
+  function megaFinale() {
+    const run=B;
+    run.summary=true;
+    $('nb-rw').classList.remove('on'); $('nb-rw').replaceChildren();
+    const g=$('nb-mg'), man=run.items.find(i=>i.prize);
+    tierFx(3);
+    const singles=run.items.filter(r=>!r.bonus && r.k!=='item');
+    const wide=singles.length%2 ? singles.at(-1) : null;
+    const cards=run.items.map((r,i)=>{
+      const look=r.k==='item';
+      return '<div class="mg-c'+(r.bonus?' bonus':'')+(look?' mg-look':r===wide?' mg-wide':'')+'" style="--rc:'+RAR[tierOf(r)].c+';animation-delay:'+i*.055+'s">'+
+        '<div class="mi"></div><b>'+(r.bonus?'Бонус · ':'')+rwInfo(r).name+'</b></div>';
+    });
+    g.innerHTML='<div class="mg-t">Твои награды<small>Мега-подарок  ·  '+run.items.length+'</small></div><div class="mg-grid">'+cards.join('')+
+      '</div><div id="nb-mgb" class="btns">'+
+      (man?btn('Открыть сертификат','NYT.boxClose();NYT.cert('+Number(man.prize)+')','gold'):'')+
+      btn('Забрать всё','NYT.boxClose()','gold')+(me()?.mega>0?btn('Ещё мега-подарок','NYT.megaAgain()'):'')+'</div>';
+    g.classList.add('on');
+    g.querySelectorAll('.mi').forEach((el,i)=>paintLoot(el,run.items[i],true));
+    g.querySelector('button').focus({preventScroll:true});SND.fanfare(true);
+  }
+  function failBox() {const error=B.err;resetBox();toast(errText(error));load();}
+  function boxAgain() {if(B?.step===4){resetBox();openBox();}}
+  function megaAgain() {if(B?.step===4){resetBox();openMega();}}
+
   function rwInfo(r) {
-    var o = { icon: rwIcon(r.k, r), name: '', desc: '' };
+    var o = { name: '', desc: '' };
     if (r.k === 'xp') { o.name = '+' + fmt(r.n) + ' опыта'; o.desc = 'Твой уровень растёт!'; }
     else if (r.k === 'gold') { o.name = '+' + fmt(r.n) + ' золотых звёзд'; o.desc = 'Уже на твоём счёте'; }
     else if (r.k === 'blue') { o.name = '+' + fmt(r.n) + ' синих звёзд'; o.desc = 'Уже на твоём счёте'; }
     else if (r.k === 'tickets') { o.name = '+' + fmt(r.n) + ' билетов'; o.desc = 'Уже на твоём счёте'; }
-    else if (r.k === 'potion') { o.name = 'Зелье ' + multTxt(r.mult) + ' на ' + mins(r.minutes); o.desc = 'Выпей его в разделе «Подарки» — и звёзды в мини-играх умножатся!'; }
-    else if (r.k === 'item') { o.name = esc(r.name || 'Эксклюзивная косметика'); o.desc = r.dupe ? 'Она у тебя уже есть — держи ' + fmt(r.dupe) + ' ✨ взамен' : (me() && me().guest ? 'Лежит в гостевом хранилище — носить можно будет с аккаунтом' : 'Уже в твоей коллекции!'); }
+    else if (r.k === 'potion') { o.name = 'Зелье ' + multTxt(r.mult) + ' на ' + mins(r.minutes); o.desc = 'Активируй в «Подарках» перед мини-игрой'; }
+    else if (r.k === 'item') { o.name = esc(r.name || 'Эксклюзивная косметика'); o.desc = r.dupe ? 'Она у тебя уже есть — держи ' + fmt(r.dupe) + ' ✨ взамен' : (me() && me().guest ? 'Сохранено у гостя. Надеть можно после входа в аккаунт.' : 'В твоей коллекции. Примерка не меняет профиль.'); }
     else { o.name = esc(r.label || 'Особый приз'); o.desc = 'Приз выдаст администратор — он свяжется с тобой'; }
     return o;
   }
-  function rwCard(r, ri, rr) {
-    var o = rwInfo(r), more = (me() && me().boxes > 0), manual = r.k === 'manual';
-    return '<div class="rc"><div class="rt">' + ri.n + '</div><div class="ri">' + o.icon + '</div><div class="rn">' + o.name + '</div><div class="rd">' + o.desc + '</div>'
-      + (manual ? '<div class="rc-code"><small>КОД СЕРТИФИКАТА</small><b>' + esc(r.code || '—') + '</b>' + (r.code ? '<span>Сертификат лежит в разделе «Мои сертификаты» — покажи его в любой момент</span>' : '') + '</div>' : '')
-      + (isTest() ? '<div class="rd" style="margin-top:6px;color:#e9b6ff">🧪 тест — награда не выдаётся</div>' : '') + '<div class="rd" style="margin-top:6px;opacity:.7">Шанс выпадения: ' + (+r.p < 1 ? (+r.p).toFixed(2) : (+r.p).toFixed(1)).replace('.', ',') + '%</div>'
-      + '<div class="btns"><button class="nyt-btn" onclick="NYT.boxClose()">Забрать</button>' + (manual && r.prize && !isTest() ? '<button class="nyt-btn gold" onclick="NYT.boxClose();NYT.cert(' + r.prize + ')">🏅 Сертификат</button>' : (more ? '<button class="nyt-btn gold" onclick="NYT.boxAgain()">Ещё (' + me().boxes + ')</button>' : '')) + '</div></div>';
-  }
-  /* мега-подарок: взрыв и награды по одной */
-  async function megaFinale() {
-    const items=B.res.items;
-    var g = $('nb-mg'), h = '<div class="mg-t">МЕГА-ПОДАРОК<small>вот что было внутри!</small></div><div class="mg-grid">';
-    items.forEach(function (r, i) {
-      var o = rwInfo(r), rr = r.bonus ? 2 : rarity(r.p), c = RAR[rr].c;
-      h += '<div class="mg-c' + (r.bonus ? ' bonus' : '') + (r.k === 'manual' ? ' man' : '') + '" style="--rc:' + c + ';animation-delay:' + (i * .42).toFixed(2) + 's"><div class="mi">' + o.icon + '</div><b>' + (r.bonus ? 'Бонус: ' : '') + o.name + '</b>' + (r.k === 'manual' && r.code ? '<span class="mcode">код ' + esc(r.code) + '</span>' : '') + '</div>';
-    });
-    g.innerHTML = h + '</div><div class="btns" id="nb-mgb" style="opacity:0"></div>'; g.classList.add('on');
-    const current=B; if(!B.fast) items.forEach(function (r, i) { setTimeout(function () { if (B!==current) return; (r.k === 'manual' || rarity(r.p) >= 2) ? SND.fanfare(true) : SND.chime(); confetti(r.k === 'manual' ? 40 : 12, '#ffd23a'); }, 250 + i * 420); });
-    await wait(B.fast?0:700+items.length*420); if (!B) return;
-    var mm = me(); if (mm && B.res.megas != null) mm.mega = B.res.megas;
-    var man = items.filter(function (r) { return r.k === 'manual' && r.prize; })[0];
-    if (man) { S.prizes = null; loadPrizes(); if (mm) mm.prizes = (mm.prizes || 0) + 1; }
-    var bb = $('nb-mgb'); if (bb) { bb.innerHTML = '<button class="nyt-btn gold big" onclick="NYT.boxClose()">Забрать всё! 🎉</button>' + (man ? '<button class="nyt-btn" style="margin-top:8px;font:800 15px system-ui" onclick="NYT.boxClose();NYT.cert(' + man.prize + ')">🏅 Открыть сертификат Boosty</button>' : '') + (mm && mm.mega > 0 ? '<button class="nyt-btn pur" style="margin-top:8px" onclick="NYT.megaAgain()">Ещё мега-подарок (' + mm.mega + ')</button>' : ''); bb.style.transition = 'opacity .5s'; bb.style.opacity = '1'; bb.style.flexDirection = 'column'; }
-    B.step = 4; B.lock = false; renderHud(); paintDock(); say('box'); refreshBalance();
-  }
-  function failBox() { var e = B && B.err; var b = $('nyt-box'); if (b) { b.classList.remove('on', 'mega'); b.innerHTML = ''; } B = null; toast(errText(e)); load(); }
-  function boxAgain() { var b = $('nyt-box'); if (b) { b.classList.remove('on'); b.innerHTML = ''; } B = null; setTimeout(openBox, 60); }
-  function megaAgain() { var b = $('nyt-box'); if (b) { b.classList.remove('on', 'mega'); b.innerHTML = ''; } B = null; setTimeout(openMega, 60); }
 
   /* ---------- АДМИНКА (вкладка «🎄 Ёлочка» в панели бога) ---------- */
   CSS += '\n.nyt-rwr{border:1px solid rgba(128,128,128,.4);border-radius:12px;padding:8px;margin-bottom:8px}.nyt-rwr.off{opacity:.5}.nyt-g2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}'
@@ -1525,7 +1734,7 @@
       if (SBc() && (typeof camCentered==='undefined' || camCentered || tries>=12)) {
         load(); setInterval(function () { if (document.visibilityState !== 'hidden') load(); }, 25000); setInterval(tick, 1000);
         setInterval(function () { var id = whoId(); if (id !== last) { last=id;
-          S.hudSig=''; S.prizes=null; S.ad=null; S.adm=null; S.dirty=false;
+          S.hudSig=''; S.prizes=null; certClose(); S.ad=null; S.adm=null; S.dirty=false;
           if (!isBoss()) { S.test=false; S.enterTest=false; }
           if(S.st?.me && String(S.st.me.id)!==String(id).replace(/^g/,'')) {
             S.st.me=null;
@@ -1545,8 +1754,8 @@
     deco: function (slot, design) { if (design) S.design = design; if (S.dec) { if (design) { if (S.pend) S.pend.design = design; renderTray(); } return; } startDeco(slot); },
     decEnd: endDeco, trDown: trDown, hang: hang, unpend: unpend,
     amt: function (v) { S.amount = v; renderSheet(); }, amtIn: function (v) { S.amount = v; }, give: give,
-    buyBox: buyBox, claim: claim, drink: drink, openBox: openBox, openMega: openMega, megaAgain: megaAgain, boxTap: boxTap, boxClose: boxClose, boxAgain: boxAgain,
-    cert: certOpen, certClose: certClose, certRefresh: function () { loadPrizes(); },
+    buyBox: buyBox, claim: claim, drink: drink, openBox: openBox, openMega: openMega, megaAgain: megaAgain, boxTap: boxTap, nextLoot, boxClose: boxClose, boxAgain: boxAgain,
+    cert: certOpen, savePrize, copyPrize, sharePrize, sendPrize:()=>sharePrize(true), certClose: certClose, certRefresh: function () { loadPrizes(); },
     test: setTest,
     go: function () { goTree(); closeSheet(); },
     guest: guestStart, login: accLogin, adm: admHtml, sum: sum, admOpen: function () { admLoad(); }, a: A, S: S
