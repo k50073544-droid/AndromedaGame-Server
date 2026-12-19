@@ -2953,7 +2953,7 @@ function isPlanetLimitReachedFor(count,ownerId,restr){const r=restr||{};if(r.inf
 function isDecoLimitReachedFor(count,ownerId,restr){const r=restr||{};if(r.infinite_decos===true)return false;if(r.deco_limit!=null)return count>=r.deco_limit;const isOwnerAdmin=ownerId===currentUser?.id?(currentProfile?.role==='admin'):(usersCache.find(u=>u.id===ownerId)?.role==='admin');if(isOwnerAdmin?siteParams.decoInfAdmin:siteParams.decoInfBooster)return false;return count>=(isOwnerAdmin?siteParams.decoLimitAdmin:siteParams.decoLimitBooster);}
 function orbitSpeedToDuration(speed){const s=Math.max(1,Math.min(10,parseInt(speed)||5));return Math.round(3+((10-s)/9)*57)+'s';}
 function orbitSpeedToDurationMs(speed){const s=Math.max(1,Math.min(10,parseInt(speed)||5));return(3+((10-s)/9)*57)*1000;}
-function animateOrbits(now){
+function syncOrbits(now){
   const paused=document.hidden||document.documentElement.classList.contains('rf-paused')||document.documentElement.dataset.quality==='eco';
   for(const o of orbitItems){
     if(!o.el||!o.el.isConnected)continue;
@@ -2965,13 +2965,16 @@ function animateOrbits(now){
     }
     if(pz&&o.wa.playState==='running')o.wa.pause();else if(!pz&&o.wa.playState==='paused')o.wa.play();
   }
+}
+function animateOrbits(now){
+  syncOrbits(now);
   orbitRafId=setTimeout(()=>animateOrbits(performance.now()),400);
 }
 function getOrbitValue(rangeId,numId){const n=parseInt(document.getElementById(numId)?.value);if(!isNaN(n)&&n>0)return n;const r=parseInt(document.getElementById(rangeId)?.value);return isNaN(r)?0:r;}
 
 // Настройки
-function toggleSettingsPopup(e){e.stopPropagation();settingsPopupOpen=!settingsPopupOpen;try{RADIO.btn();}catch(_){}document.getElementById('settings-popup').classList.toggle('open',settingsPopupOpen);}
-function closeSettingsPopup(){settingsPopupOpen=false;document.getElementById('settings-popup').classList.remove('open');}
+function toggleSettingsPopup(e){e.stopPropagation();settingsPopupOpen=!settingsPopupOpen;try{RADIO.btn();}catch(_){}document.getElementById('settings-popup').classList.toggle('open',settingsPopupOpen);try{perfTick();}catch(_){}}
+function closeSettingsPopup(){settingsPopupOpen=false;document.getElementById('settings-popup').classList.remove('open');try{perfTick();}catch(_){}}
 function setGlobalMusicVolume(v){bgMusicVolume=parseFloat(v);localStorage.setItem('bgMusicVol',v);if(bgMusicAudio)bgMusicAudio.volume=bgMusicVolume;document.getElementById('global-music-vol-val').textContent=Math.round(v*100)+'%';const av=document.getElementById('bg-music-volume');if(av){av.value=v;document.getElementById('bg-music-volume-val').textContent=Math.round(v*100)+'%';}}
 function setBgMusicVolume(v){setGlobalMusicVolume(v);const gv=document.getElementById('global-music-vol');if(gv)gv.value=v;}
 function initMusicVolumeSlider(){const gv=document.getElementById('global-music-vol');const gvv=document.getElementById('global-music-vol-val');if(gv){gv.value=bgMusicVolume;gvv.textContent=Math.round(bgMusicVolume*100)+'%';}const av=document.getElementById('bg-music-volume');if(av){av.value=bgMusicVolume;document.getElementById('bg-music-volume-val').textContent=Math.round(bgMusicVolume*100)+'%';}document.getElementById('music-volume-section').style.display=bgMusicActive?'':'none';}
@@ -8240,7 +8243,7 @@ function mapCovered(){
 function perfTick(){
   const lv=mapCovered(),cv=lv>=2,pz=lv>=1,H=document.documentElement;
   if(H.classList.contains('rf-tabcov')!==(lv===3))H.classList.toggle('rf-tabcov',lv===3);
-  if(pz!==PERF.paused){PERF.paused=pz;H.classList.toggle('rf-paused',pz);if(!pz&&!PERF.covered){R.lastT=0;try{kick();}catch(e){}}}
+  if(pz!==PERF.paused){PERF.paused=pz;H.classList.toggle('rf-paused',pz);try{syncOrbits(performance.now());}catch(e){}/* орбиты встают/идут сразу, а не через 400 мс — слой рисунков не отстаёт от планет */if(!pz&&!PERF.covered){R.lastT=0;try{kick();}catch(e){}}}
   if(cv!==PERF.covered){PERF.covered=cv;H.classList.toggle('rf-covered',cv);if(!cv){R.lastT=0;const rt=$('rf-root');if(rt)rt._tf='';if(G.el)G.el._tf='';kick();}}
 }
 setInterval(perfTick,250);
@@ -16171,9 +16174,9 @@ window.freshProfileThrottled=function(){
 <link rel="stylesheet" href="media/performance.css?v=1">
 <script src="media/performance.js?v=1" defer></script>
 <script src="media/perfguard.js?v=2" defer></script>
-<script src="media/snow.js?v=6" defer></script>
+<script src="media/snow.js?v=7" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
-<script src="media/brush.js?v=9" defer></script>
+<script src="media/brush.js?v=10" defer></script>
 <link rel="stylesheet" href="media/nytree.css?v=8">
 <script src="media/nyloot.js?v=2" defer></script>
 <script src="media/nytree.js?v=9" defer></script>
