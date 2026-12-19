@@ -372,3 +372,31 @@ body:has(#nyt-tray.on) #ny-count {visibility:hidden}
 @media (prefers-reduced-motion:reduce) {
   #nyt-box .loot-scene>i,.wf-portal,.wf-wave,.nyt-trl,.nyt-fl,.nyt-ring2 {display:none}
 }
+
+/* The camera drops separately so the lid and bow retain their 3D transforms. */
+#nyt-box.on {--drop-time:780ms}
+#nyt-box.on.mega {--drop-time:920ms}
+#nyt-box.on .nb-camera {transform-origin:50% 90%;animation:parcel-drop var(--drop-time) both}
+#nyt-box.on .nb-shadow {animation:parcel-contact var(--drop-time) both,nb-shadow 2.8s var(--drop-time) infinite}
+@keyframes parcel-drop {
+  0% {transform:translateY(-85vh) rotate(-17deg) scale(.8);animation-timing-function:cubic-bezier(.45,.02,.8,.42)}
+  49% {transform:translateY(0) rotate(3deg) scale(.98,1.04)}
+  55% {transform:translateY(0) rotate(1deg) scale(1.11,.88);animation-timing-function:ease-out}
+  72% {transform:translateY(-10vh) rotate(-4deg);animation-timing-function:ease-in}
+  88% {transform:translateY(0) scale(1.05,.95)}
+  95% {transform:translateY(-1.3vh) rotate(.65deg)}
+  100% {transform:none}
+}
+@keyframes parcel-contact {
+  0% {opacity:0;scale:.25}
+  54% {opacity:1;scale:1.28}
+  72% {opacity:.55;scale:.75}
+  100% {opacity:1;scale:1}
+}
+html[data-quality="eco"] #nyt-box.on :is(.nb-camera,.nb-shadow){animation:none}
+@media (prefers-reduced-motion:reduce){
+  #nyt-box.on :is(.nb-camera,.nb-shadow){animation:none}
+}
+#nyt-adm .nyt-pc {text-align:left;font:700 12px/1.5 system-ui;margin:4px 0 8px;color:inherit}
+#nyt-adm .nyt-rwr .rfa-sw {margin-top:7px}
+.nyt-odds b {flex:none;font-variant-numeric:tabular-nums}

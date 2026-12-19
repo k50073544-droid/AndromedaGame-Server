@@ -14,7 +14,7 @@
   var rmq = null; try { rmq = matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
   var on = LS.g('snow_on'); on = on === null ? !(rmq && rmq.matches) : on === '1';
   var level = +LS.g('snow_lv'); if (!(level >= 1 && level <= 3)) level = 2;
-  var stick = LS.g('snow_st') !== '0';
+  var stick = LS.g('snow_st') !== '0' && document.documentElement.dataset.quality==='high';
 
   var root = document.documentElement;
   var coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) {}
@@ -39,7 +39,7 @@
   }
   function resize() {
     vw = window.innerWidth; vh = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, weak ? 1.25 : 1.5) * (Q < 0.6 ? 0.8 : 1);
+    dpr = Math.min(window.devicePixelRatio || 1, root.dataset.quality==='balanced' ? 1 : weak ? 1.25 : 1.5) * (Q < 0.6 ? 0.8 : 1);
     if (!cvF) return;
     [cvF, cvP].forEach(function (c) { c.width = Math.max(2, Math.round(vw * dpr)); c.height = Math.max(2, Math.round(vh * dpr)); });
     pileDirty = true; gridDirty = true;
@@ -501,6 +501,7 @@
 
   function loop(ts) {
     raf = 0; if (!on || paused) { running = false; return; }
+    if(root.dataset.quality==='balanced' && tPrev && ts-tPrev<32){raf=requestAnimationFrame(loop);return;}
     if (!tPrev) tPrev = ts;
     var dt = Math.min(0.05, (ts - tPrev) / 1000); tPrev = ts; if (dt <= 0) dt = 0.016;
     frame++;
@@ -636,7 +637,7 @@
 
   /* ---------- пауза (игры в iframe, бой с богом, анимации выключены) ---------- */
   function shouldPause() {
-    if (root.classList.contains('fx-off')) return true;
+    if (document.hidden || root.dataset.quality==='eco' || root.classList.contains('rf-paused') || root.classList.contains('fx-off')) return true;
     if (document.fullscreenElement) return true;
     if (document.getElementById('gev-fight')) return true;
     try {
@@ -716,14 +717,25 @@
   /* ---------- запуск ---------- */
   function init() {
     mount(); mkSprites(); bindInput();
+    function syncPause(){
+      const p=shouldPause();if(p!==paused){paused=p;apply();}
+    }
+    window.addEventListener('qualitychange',function(){
+      stick=root.dataset.quality==='high'&&LS.g('snow_st')!=='0';
+      if(!stick)clearSnow(false);
+      resize();syncUI();syncPause();
+    });
+    document.addEventListener('visibilitychange',syncPause);
+    new MutationObserver(syncPause).observe(root,{attributes:true,attributeFilter:['class']});
     window.addEventListener('resize', function () { resize(); fastFrames = 40; rescanAt = performance.now() + 200; }, { passive: true });
     window.addEventListener('orientationchange', function () { setTimeout(resize, 250); }, { passive: true });
-    var bump = function () { fastFrames = 40; for (var i = 0; i < ledges.length; i++) ledges[i].visAt = 0; };
+    var bump = function () { if(!stick||!on||paused)return; fastFrames = 40; for (var i = 0; i < ledges.length; i++) ledges[i].visAt = 0; };
     window.addEventListener('scroll', bump, { passive: true, capture: true });
     ['transitionrun', 'transitionend', 'animationstart', 'animationend'].forEach(function (t) { document.addEventListener(t, bump, { passive: true, capture: true }); });
     var mt = 0;
     try {
       new MutationObserver(function () {
+        if(!stick||!on||paused)return;
         var now = performance.now(); if (now - mt < 350) return; mt = now;
         fastFrames = 30; if (!rescanAt) rescanAt = now + 250;
         for (var i = 0; i < ledges.length; i++) ledges[i].visAt = 0;

@@ -211,6 +211,8 @@
     var key = s.at + s.aid, el = elCache[key];
     if (!el || !el.isConnected) {
       el = document.querySelector('[data-' + (s.at === 'p' ? 'planet' : 'deco') + '-id="' + s.aid + '"]'); elCache[key] = el || null;
+      // A large attached stroke can still be visible beyond the planet bounds.
+      if(el){el.hasDrawing=true;if(el.hidden){el.hidden=false;updateAllPos();}}
     }
     return el;
   }
@@ -456,6 +458,14 @@
   }
   function frame(ts) {
     raf = 0; if (document.hidden || !cv) return;
+    if(!tmp && !active){
+      const root=document.documentElement;
+      if(root.classList.contains('rf-paused')){raf=requestAnimationFrame(frame);return;}
+      if(!dirty && root.dataset.quality!=='high' && ts-lastT<32 && CAMX()===frame.x && CAMY()===frame.y){
+        raf=requestAnimationFrame(frame);return;
+      }
+    }
+    lastT=ts; frame.x=CAMX(); frame.y=CAMY();
     tick++; rebuilds = 0; anc.clear(); refreshSizes();
     var z = ZOOM(), cxm = CAMX(), cym = CAMY();
     var sig = cxm + ',' + cym + ',' + z + ',' + vw + ',' + vh + ',' + themeKey();
@@ -473,6 +483,7 @@
       if (ANIM[s.b] || s.k === 't' && s.fx === 'n') animCnt++;
     });
     var animate = animCnt > 0 && animCnt <= 160 && !weak || animCnt > 0 && animCnt <= 70;
+    if(document.documentElement.dataset.quality==='eco')animate=false;
     if (tmp) { dirty = true; }
     if (!dirty && !animate && sig === lastSig) { raf = requestAnimationFrame(frame); return; }
     if (animate && !dirty && sig === lastSig && (tick & 1)) { raf = requestAnimationFrame(frame); return; }  /* анимация — 30 к/с */

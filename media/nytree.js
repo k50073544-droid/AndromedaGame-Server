@@ -542,7 +542,10 @@
       try {
         if (typeof mapLimits !== 'undefined' && mapLimits.enabled) return { x: mapLimits.x / 2, y: mapLimits.y / 2 };
         var ps = typeof planetsCache !== 'undefined' ? planetsCache : [];
-        if (ps.length) { var a = 1e9, b = -1e9, d = 1e9, e = -1e9; ps.forEach(function (p) { a = Math.min(a, +p.x_pos); b = Math.max(b, +p.x_pos); d = Math.min(d, +p.y_pos); e = Math.max(e, +p.y_pos); }); return { x: (a + b) / 2, y: (d + e) / 2 }; }
+        if (ps.length) {
+          if(S.planets===ps && performance.now()<S.centerUntil)return S.mapCenter;
+          S.planets=ps; S.centerUntil=performance.now()+800;
+          var a = 1e9, b = -1e9, d = 1e9, e = -1e9; ps.forEach(function (p) { a = Math.min(a, +p.x_pos); b = Math.max(b, +p.x_pos); d = Math.min(d, +p.y_pos); e = Math.max(e, +p.y_pos); }); return S.mapCenter={ x: (a + b) / 2, y: (d + e) / 2 }; }
       } catch (er) {}
     }
     return { x: x, y: y };
@@ -621,6 +624,9 @@
 
   function loop(t) {
     S.raf = 0; if (!S.mounted || !el.n) return;
+    if(!S.arr && !S.dep && (B || document.documentElement.classList.contains('rf-covered'))){
+      S.raf=requestAnimationFrame(loop);return;
+    }
     var p = treePos(), k = treeK(), sx = p.x + cam.x, sy = p.y + cam.y, rot = 0, extra = 0, ox = 0, oy = 0, vis = shouldShow() || !!S.dep;
     var tm = performance.now();
     // The flight starts above the visible map, banks over the landing point and settles.
@@ -1083,11 +1089,14 @@
   }
   function giftsTab() {
     var c = cfg(), st = S.st, m = me(), h = ''; if (!m) return login();
-    if (m.guest) h += '<div class="nyt-sec"><div class="nyt-note">👤 Ты играешь гостем. Из подарков тебе падают золотые звёзды, зелья, косметика и даже подписка Boosty (а сертификат докажет, что ты её выбил). Опыт и билеты достаются только игрокам с аккаунтом.</div></div>';
+    if (m.guest) h += '<div class="nyt-sec"><div class="nyt-note">👤 Ты играешь гостем. Из подарков тебе падают золотые звёзды, зелья, косметика и доступные особые призы. Опыт и билеты достаются только игрокам с аккаунтом.</div></div>';
     if (m.boost) h += '<div class="nyt-act">⚡ Усиление звёзд ' + multTxt(m.boost.m) + ' в мини-играх · ещё <span id="nyt-bl">' + dur(Date.parse(m.boost.until) - now()) + '</span></div>';
     var mg = +(c.mega_gold ?? 3000), mr = +c.mega_rolls || 5;
-    if (m.mega > 0) h += '<div class="nyt-sec nyt-mega"><div class="mg-art">' + megaArt() + '</div><h4>МЕГА-ПОДАРОК × ' + m.mega + '</h4><div class="nyt-note">Внутри: <b>' + fmt(mg) + ' ✨</b> и ещё <b>' + mr + '</b> наград. Одна из них обязательно будет зельем!</div><div style="margin-top:10px">' + btn('✨ Открыть мега-подарок!', 'NYT.openMega()', 'big gold') + '</div></div>';
-    else if (!m.gift_claimed && !st.full) h += '<div class="nyt-sec nyt-mega locked"><div class="mg-art">' + megaArt(true) + '</div><h4>Мега-подарок для каждого</h4><div class="nyt-note">Нарядите ёлочку полностью — и каждый игрок получит МЕГА-ПОДАРОК: <b>' + fmt(mg) + ' ✨</b> и <b>' + mr + '</b> наград, включая зелье!</div></div>';
+    const extras=(c.rw||[]).filter(r=>eligible(r,m.guest)&&r.guaranteed&&r.k!=='manual');
+    const contents=(mg>0?fmt(mg)+' ✨ · ':'')+mr+(mr===1?' зелье':mr<5?' награды, включая зелье':' наград, включая зелье')+
+      (extras.length?'<br>Гарантированно сверх этого — '+extras.map(r=>esc(rwLine(r))).join(', '):'');
+    if (m.mega > 0) h += '<div class="nyt-sec nyt-mega"><div class="mg-art">' + megaArt() + '</div><h4>МЕГА-ПОДАРОК × ' + m.mega + '</h4><div class="nyt-note">Внутри — ' + contents + '</div><div style="margin-top:10px">' + btn('✨ Открыть мега-подарок!', 'NYT.openMega()', 'big gold') + '</div></div>';
+    else if (!m.gift_claimed && !st.full) h += '<div class="nyt-sec nyt-mega locked"><div class="mg-art">' + megaArt(true) + '</div><h4>Мега-подарок для каждого</h4><div class="nyt-note">Нарядите ёлочку вместе! Каждый получит ' + contents + '</div></div>';
     h += '<div class="nyt-sec"><h4>Лутбоксы</h4><div class="nyt-row nyt-sp2"><span>У тебя</span><b style="font-size:22px">' + m.boxes + '</b></div>'
       + (m.boxes > 0 ? '<div style="margin:8px 0">' + btn('🎁 Открыть лутбокс', 'NYT.openBox()', 'big gold') + '</div>' : '<div class="nyt-note">Лутбоксов пока нет — их дают в подарок на Новый год или можно купить, когда ёлочка наряжена.</div>') + '</div>';
     var gt = ts('gift_at'), n = +c.gift_boxes || 0, h2 = '';
@@ -1107,13 +1116,17 @@
     (m.potions || []).forEach(function (p) { h += '<div class="nyt-pot">' + potionSVG(p.m, p.min) + '<b>' + multTxt(p.m) + ' звёзд · ' + mins(p.min) + '</b>' + btn('Выпить', 'NYT.drink(' + p.id + ')', 'sm pur', !!m.boost || S.busy) + '</div>'; });
     if (m.boost && (m.potions || []).length) h += '<div class="nyt-note">Новое зелье можно выпить, когда закончится действующее.</div>';
     h += '</div>';
-    var rw = (c.rw || []).filter(function (r) { return r.on !== false && +r.w > 0 && (!m.guest || /^(gold|potion|item|manual)$/.test(r.k)); }), tot = rw.reduce(function (a, r) { return a + (+r.w); }, 0);
-    h += '<details class="nyt-sec"><summary class="nyt-sum">📊 Шансы наград в лутбоксе</summary><div class="nyt-odds" style="margin-top:8px">';
-    rw.forEach(function (r) { h += '<div><span>' + esc(rwLine(r)) + '</span><b>' + (+r.w / tot * 100).toFixed(+r.w / tot * 100 < 1 ? 2 : 1).replace('.', ',') + '%</b></div>'; });
+    const rows=c.rw||[];
+    h+='<details class="nyt-sec"><summary class="nyt-sum">Шансы за один подарок</summary><div class="nyt-odds"><div><span>Хотя бы один раз</span><b>Обычный · Мега</b></div>';
+    if(mg>0)h+='<div><span>Бонус '+fmt(mg)+' ✨</span><b>— · 100%</b></div>';
+    for(const r of rows){
+      const o=odds(rows,r,mr,m.guest);
+      if(o.normal || o.mega)h+='<div><span>'+esc(rwLine(r))+'</span><b>'+percent(o.normal)+' · '+percent(o.mega)+'</b></div>';
+    }
     return h + '</div></details>';
   }
 
-  /* ---------- призы и сертификаты ---------- */
+  /* ---------- призы  /* ---------- призы и сертификаты ---------- */
   async function loadPrizes() {
     const owner=whoId(), seq=S.prSeq=(S.prSeq||0)+1;
     const prizes=await rpc('ny_my_prizes').catch(()=>null);
@@ -1277,10 +1290,7 @@
       </defs>
       <circle r="46" fill="#121039" stroke="#180d36" stroke-width="6"/>
       <circle r="41" fill="#392175" stroke="url(#nb-coin)" stroke-width="7"/>
-      <path d="${starPath(0,0,45,26)}" stroke-linejoin="round" fill="url(#nb-coin)" stroke="#180d36" stroke-width="5"/>
-      <path d="M-25 -9 L-13 -12 L-3 -32" fill="none" stroke="#fffacc" stroke-width="4" stroke-linecap="round"/>
-      <g fill="#211442"><ellipse cx="-9" cy="0" rx="4" ry="8"/><ellipse cx="9" cy="0" rx="4" ry="8"/>
-      <path d="M-7 12Q0 22 7 12Q0 14 -7 12"/></g></svg>`;
+      <image href="media/favicon.png" x="-37" y="-37" width="74" height="74"/></svg>`;
     function solid(lid) {
       const w=lid?2.16:2.02, d=lid?1.82:1.68, h=lid ? .53 : 1.29;
       const wall=(side,width,depth,angle)=>`<i class="nb-face ${side}" style="width:${width}em;height:${h}em;transform:rotateY(${angle}deg) translateZ(${depth/2}em) translate(-50%,-50%)"><i></i></i>`;
@@ -1326,6 +1336,7 @@
       <div class="cap" id="nb-cap"></div><div class="rw" id="nb-rw" aria-live="polite"></div>
       <div class="mg-res" id="nb-mg" aria-live="polite"></div><div class="flash" id="nb-flash"></div>`;
     b.classList.add('on');
+    b.dropEnd=performance.now()+(mega?920:780);
     $('nb-stage').focus({preventScroll:true});
   }
   function cap(t, s) { var c = $('nb-cap'); if (c) c.innerHTML = t + (s ? '<small>' + s + '</small>' : ''); }
@@ -1337,13 +1348,13 @@
   }
   function openBox() {
     var m = me(); if (B || !m || m.boxes < 1 || S.busy) return; if (!whoId()) return toast(ERR.ny_auth);
-    ensureUI(); closeSheet(); boxUI(false); B = { step: 0, res: null, pend: null, lock: false, fast: matchMedia('(prefers-reduced-motion: reduce)').matches, mega: false };
+    ensureUI(); closeSheet(); boxUI(false); B = { step: 0, res: null, owner: whoId(), test: isTest(), fast: document.documentElement.dataset.quality==='eco' || matchMedia('(prefers-reduced-motion: reduce)').matches, mega: false };
     $('nyt-box').style.setProperty('--rc', '#ffd27a'); ac();
     cap('Нажми, чтобы открыть', 'Один подарок · одна награда'); SND.sparkle();
   }
   function openMega() {
     var m = me(); if (B || !m || m.mega < 1 || S.busy) return; if (!whoId()) return toast(ERR.ny_auth);
-    ensureUI(); closeSheet(); boxUI(true); B = { step: 0, res: null, pend: null, lock: false, fast: matchMedia('(prefers-reduced-motion: reduce)').matches, mega: true };
+    ensureUI(); closeSheet(); boxUI(true); B = { step: 0, res: null, owner: whoId(), test: isTest(), fast: document.documentElement.dataset.quality==='eco' || matchMedia('(prefers-reduced-motion: reduce)').matches, mega: true };
     $('nyt-box').style.setProperty('--rc', '#ffd23a'); ac();
     $('nb-glow').style.opacity = '.6'; $('nb-rays').style.opacity = '1';
     cap('Нажми, чтобы открыть','Внутри гарантированное зелье'); SND.fanfare(false);
@@ -1372,6 +1383,11 @@
     const run=B, b=$('nyt-box');
     run.step=1; S.seq++;
     $('nb-stage').disabled=true;$('nb-x').hidden=true;
+    if(!run.fast && performance.now()<b.dropEnd)await wait(b.dropEnd-performance.now());
+    if(B!==run)return;
+    if(run.owner!==whoId() || run.test!==isTest()){
+      resetBox();load();return toast('Профиль изменился. Открой подарок заново.');
+    }
     b.classList.add('winding');
     SND.tap(0);
     SND.riser(run.fast ? .2 : 1.1);
@@ -1379,7 +1395,7 @@
     // The animation and exactly one server roll start on the same tap.
     try {
       [run.res]=await Promise.all([
-        rpc(run.mega?'ny_open_mega':'ny_open_box',{p_test:isTest()}),
+        rpc(run.mega?'ny_open_mega':'ny_open_box',{p_test:run.test}),
         wait(run.fast?0:1000)
       ]);
       if(!run.res || (run.mega && !run.res.items?.length))throw Error('Проверь инвентарь подарков');
@@ -1405,6 +1421,7 @@
     }
     b.classList.remove('charged','supernova');
     b.classList.add('revealed');
+    if(run.owner!==whoId() || run.test!==isTest()){resetBox();load();return;}
     run.step=4; run.index=-1;
     const m=me(), man=run.items.find(item=>item.prize);
     if(m){
@@ -1547,22 +1564,55 @@
   var KIND = { xp: '⭐ Опыт', gold: '✨ Золотые звёзды', blue: '★ Синие звёзды', tickets: '🎟️ Билеты', potion: '🧪 Зелье', item: '🎨 Косметика', manual: '👑 Ручной приз (Boosty)' };
   var PHR = [['hello', '👋 Приветствие (когда прилетела)'], ['idle', '💭 Болтает сама'], ['poke', '👆 Если ткнуть в ёлочку'], ['toy', '🎀 Повесили игрушку'], ['star', '⭐ Вклад в звезду'], ['full', '🎉 Ёлочка полностью наряжена'], ['box', '🎁 Открыт лутбокс'], ['gift', '🎄 Новогодний подарок'], ['potion', '🧪 Выпито зелье'], ['sad', '🥺 Не хватает звёзд'], ['ending', '⏳ Скоро улетит'], ['leave', '💫 Улетает']];
   var NUMK = ['toy_count', 'toy_price', 'toy_limit', 'star_goal', 'star_min', 'box_price', 'box_daily', 'gift_boxes', 'dupe_stars', 'keep_days', 'mega_gold', 'mega_rolls', 'px', 'py'];
-  function fixAd() { if (S.ad.mega_rolls == null) S.ad.mega_rolls = 5; if (S.ad.mega_gold == null) S.ad.mega_gold = 3000; }
+  function fixAd() { for(const r of S.ad.rewards||[]) r.mw ??= r.w; if (S.ad.mega_rolls == null) S.ad.mega_rolls = 5; if (S.ad.mega_gold == null) S.ad.mega_gold = 3000; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function dtv(iso) { if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) return ''; return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
   function dtIso(v) { if (!v) return null; var d = new Date(v); return isNaN(d) ? null : d.toISOString(); }
   function adSw(on, label, onch, sub) { return '<label class="rfa-sw"><input type="checkbox" ' + (on ? 'checked ' : '') + 'onchange="' + onch + '"><i></i><span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></label>'; }
   function adNum(key, label, hint, step) { var v = S.ad[key]; return '<div class="rfa-f"><label>' + label + '</label><input type="number" inputmode="decimal" ' + (step ? 'step="' + step + '" ' : '') + 'value="' + esc(v == null ? '' : v) + '" oninput="NYT.a.set(\'' + key + '\',this.value)">' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; }
   function adDt(key, label, hint) { return '<div class="rfa-f"><label>' + label + '</label><div class="rfa-row"><input type="datetime-local" style="flex:1" value="' + dtv(S.ad[key]) + '" onchange="NYT.a.dt(\'' + key + '\',this.value)"><button class="btn small" onclick="NYT.a.dtNow(\'' + key + '\')">Сейчас</button><button class="btn small" onclick="NYT.a.dt(\'' + key + '\',\'\')">✕</button></div>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; }
-  function rwTot() { return (S.ad.rewards || []).reduce(function (a, r) { return a + (r.on !== false && +r.w > 0 ? +r.w : 0); }, 0); }
+  function eligible(r,guest){
+    return r.on!==false && (!guest || ['gold','potion','item','manual'].includes(r.k));
+  }
+  // Probability of at least one copy per gift, including the final potion.
+  function odds(rows,r,count,guest){
+    if(!eligible(r,guest))return {normal:0,mega:0};
+    const weight=(x,mega)=>Math.max(0,Number(mega?(x.mw??x.w):x.w)||0);
+    const n=clamp(Math.round(+count||1),1,12)-1;
+    const w=weight(r,false), mw=weight(r,true);
+    if(r.k==='manual')return {normal:w,mega:n?mw:0};
+    let tot=0,mt=0,pt=0,pct=0,mp=0;
+    for(const x of rows){
+      if(!eligible(x,guest))continue;
+      if(x.k==='manual'){pct+=weight(x,false);mp+=weight(x,true);continue;}
+      tot+=weight(x,false);mt+=weight(x,true);
+      if(x.k==='potion')pt+=weight(x,true);
+    }
+    const p=mt?mw/mt:0;
+    const missRegular=n?(1-p*Math.max(0,1-mp/100))*Math.pow(1-p,n-1):1;
+    const missPotion=r.k==='potion'&&pt?1-mw/pt:1;
+    return {normal:tot?w/tot*Math.max(0,100-pct):0,mega:r.guaranteed?100:100*(1-missRegular*missPotion)};
+  }
+  function percent(p){
+    if(p>0&&p<.001)return '‹0,001%';
+    if(p<100&&p>99.999)return '›99,999%';
+    return (+p.toFixed(3)).toLocaleString('ru-RU')+'%';
+  }
+  function oddsInfo(r){
+    const show=g=>{const o=odds(S.ad.rewards,r,S.ad.mega_rolls,g);return percent(o.normal)+' / '+percent(o.mega);};
+    return 'Игрок '+show(false)+' · Гость '+show(true);
+  }
   function rwEV() {
-    var c = S.ad, cur = c.currency === 'blue' ? 'blue' : 'gold', t = rwTot(), ev = 0; if (!t) return 0;
-    (c.rewards || []).forEach(function (r) { if (r.on !== false && +r.w > 0 && r.k === cur) ev += (+r.w / t) * ((+r.min + (+r.max || +r.min)) / 2); });
-    return ev;
+    const c=S.ad,cur=c.currency==='blue'?'blue':'gold';
+    return (c.rewards||[]).reduce((sum,r)=>sum+(r.k===cur?odds(c.rewards,r,c.mega_rolls,false).normal/100*((+r.min+(+r.max||+r.min))/2):0),0);
   }
   function evText() { var ev = rwEV(), pr = +S.ad.box_price || 0; return 'В среднем лутбокс возвращает <b>' + fmt(ev) + '</b> ' + (S.ad.currency === 'blue' ? '★' : '✨') + ' из ' + fmt(pr) + (pr ? ' (' + Math.round(ev / pr * 100) + '%)' : '') + (ev > pr && pr ? ' — <b style="color:#dc2626">выгоднее, чем цена! звёзды можно «печатать»</b>' : '') + ' <small>(без опыта, билетов, зелий и косметики)</small>'; }
-  function rwRow(r, i, tot) {
-    var k = r.k, pc = r.on !== false && +r.w > 0 && tot > 0 ? +r.w / tot * 100 : 0, h = '<div class="nyt-rwr' + (r.on === false ? ' off' : '') + '"><div class="rfa-row">' + adSw(r.on !== false, KIND[k] || k, 'NYT.a.rw(' + i + ',\'on\',this.checked)') + '<b class="nyt-pc" id="nyt-pc' + i + '">' + pc.toFixed(pc < 1 ? 2 : 1) + '%</b><button class="btn small" onclick="NYT.a.rwDel(' + i + ')">🗑</button></div><div class="nyt-g2">';
+  function rwRow(r, i) {
+    const k=r.k;
+    let h=`<div class="nyt-rwr${r.on===false?' off':''}"><div class="rfa-row">
+      ${adSw(r.on!==false,KIND[k]||esc(k),'NYT.a.rw('+i+',\'on\',this.checked)')}
+      <button class="btn small" aria-label="Удалить награду" onclick="NYT.a.rwDel(${i})">🗑</button></div>
+      <div class="nyt-pc" id="nyt-pc${i}">${oddsInfo(r)}</div><div class="nyt-g2">`;
     function f(key, label, step) { return '<div class="rfa-f" style="margin:0"><label>' + label + '</label><input type="number" inputmode="decimal" step="' + (step || 1) + '" value="' + esc(r[key] == null ? '' : r[key]) + '" oninput="NYT.a.rw(' + i + ',\'' + key + '\',this.value)"></div>'; }
     if (k === 'xp' || k === 'gold' || k === 'blue' || k === 'tickets') h += f('min', 'от') + f('max', 'до');
     else if (k === 'potion') h += f('mult', 'Множитель от 1,5 до 5', .1) + f('min', 'Минут от 1 до 960');
@@ -1570,7 +1620,12 @@
       var opts = (S.shop || []).map(function (it) { return '<option value="' + esc(it.id) + '" ' + (String(it.id) === String(r.item) ? 'selected' : '') + '>' + esc(it.name || it.id) + (it.kind ? ' · ' + esc(it.kind) : '') + '</option>'; }).join('');
       h += '<div class="rfa-f" style="margin:0;grid-column:1/3"><label>Вещь из лавки</label>' + (S.shop ? '<select onchange="NYT.a.rwItem(' + i + ',this)"><option value="">— выбери —</option>' + opts + '</select>' : '<button class="btn small" onclick="NYT.a.shop()">Загрузить каталог лавки</button>') + '<small>id: ' + esc(r.item || '—') + '</small></div>';
     }
-    h += '<div class="rfa-f" style="margin:0;grid-column:1/3"><label>Название (видят игроки)</label><input type="text" maxlength="60" value="' + esc(r.label || '') + '" oninput="NYT.a.rw(' + i + ',\'label\',this.value)"></div>' + f('w', 'Вес (шанс = вес / сумма всех)', .01) + '</div></div>';
+    h += '<div class="rfa-f" style="margin:0;grid-column:1/3"><label>Название (видят игроки)</label><input type="text" maxlength="60" value="' + esc(r.label || '') + '" oninput="NYT.a.rw(' + i + ',\'label\',this.value)"></div>' ;
+    const unit=k==='manual'?'шанс, %':'вес';
+    h+=f('w','Обычный · '+unit,'any')+f('mw','Мега · '+unit,'any')+'</div>';
+    if(k!=='manual')h+=adSw(!!r.guaranteed,'Гарантировать в мега-подарке',"NYT.a.rw("+i+",'guaranteed',this.checked)",
+      eligible({k},true)?'Дополнительная награда даже при нулевом весе':'Только для игроков с аккаунтом');
+    h+='</div>';
     return h;
   }
   function prizeRow(p, act) {
@@ -1607,10 +1662,10 @@
       + adNum('gift_boxes', 'Сколько лутбоксов получает каждый в Новый год', '') + adNum('dupe_stars', 'Если косметика уже есть — дать золотых звёзд', '') + adNum('mega_gold', 'Мега-подарок: гарантированные золотые звёзды', 'всегда падают первой наградой') + adNum('mega_rolls', 'Мега-подарок: сколько случайных наград внутри', '1–12, включая гарантированное зелье. Подписка Boosty выпадает максимум один раз') + '<div class="rfa-note">Новогодний подарок = 1 мега-подарок + «лутбоксов каждому». Если мега-подарок уже щедрый, поставь лутбоксов поменьше.</div></div>';
     h += '<div class="rfa-box"><div class="admin-section-title">📍 Где ёлочка</div>' + adSw(c.pauto !== false, 'В центре космоса', 'NYT.a.set(\'pauto\',this.checked,1)', 'иначе — там, куда поставите кнопкой ниже')
       + '<div class="rfa-row"><button class="btn small" onclick="NYT.a.here()">📍 Сюда (центр экрана)</button><button class="btn small" onclick="NYT.go()">🎯 Показать, где она</button></div></div>';
-    h += '<div class="rfa-box"><div class="admin-section-title">🎁 Что падает из лутбокса</div><div class="rfa-note" id="nyt-ev">' + evText() + '</div><div style="margin-top:8px">';
-    var tot = rwTot(); (c.rewards || []).forEach(function (r, i) { h += rwRow(r, i, tot); });
+    h += '<div class="rfa-box"><div class="admin-section-title">🎁 Награды и шансы</div><div class="rfa-note">Проценты показывают шанс получить награду хотя бы раз за подарок (обычный / мега). Увеличивай вес, чтобы награда выпадала чаще. Ноль отключает случайное выпадение. Для гарантии без повторов поставь вес мега на 0 и включи гарантию.<br><b>Boosty и другие ручные призы</b> задаются в процентах на весь подарок. Разыгрываются один раз, в мега с одним слотом выпадает только зелье.</div><div class="rfa-note" id="nyt-ev">' + evText() + '</div><div style="margin-top:8px">';
+    (c.rewards || []).forEach(function (r, i) { h += rwRow(r, i); });
     h += '</div><div class="rfa-row" style="flex-wrap:wrap"><select id="nyt-addk"><option value="xp">⭐ Опыт</option><option value="gold">✨ Золотые звёзды</option><option value="tickets">🎟️ Билеты</option><option value="potion">🧪 Зелье</option><option value="item">🎨 Косметика</option><option value="manual">👑 Ручной приз</option></select><button class="btn small" onclick="NYT.a.rwAdd()">➕ Добавить</button><button class="btn small" onclick="NYT.a.rwReset()">↺ Как в начале</button></div>'
-      + '<div class="rfa-note" style="margin-top:6px">Шансы настраиваются весами: чем больше вес, тем чаще. Зелья: чем дольше и сильнее, тем реже (по умолчанию). «Ручной приз» (подписка Boosty) выдаётся вручную — игрок попадает в список ниже.</div></div>';
+      + '<div class="rfa-note" style="margin-top:6px">«Ручной приз» (подписка Boosty) выдаётся вручную — игрок попадает в список ниже.</div></div>';
     h += '<div class="rfa-box"><div class="admin-section-title">💬 Фразы ёлочки</div><div class="rfa-note">Одна фраза — одна строка. Можно писать {name} — подставится ник игрока.</div>';
     PHR.forEach(function (p) { h += '<div class="rfa-f"><label>' + p[1] + '</label><textarea class="nyt-ata" oninput="NYT.a.phr(\'' + p[0] + '\',this.value)">' + esc(((c.phr || {})[p[0]] || []).join('\n')) + '</textarea></div>'; });
     h += '</div>';
@@ -1647,35 +1702,51 @@
   function redraw() { var b = $('nyt-adm'); if (b) { var sc = document.querySelector('#admin-panel .admin-content'), st = sc ? sc.scrollTop : 0; b.innerHTML = admBody(); if (sc) sc.scrollTop = st; return; } }
   async function admLoad(force) {
     if (S.admBusy || (S.adm && !force)) return; S.admBusy = true;
-    try { var r = await rpc('ny_admin_get'); S.adm = r; if (!S.dirty) { S.ad = clone(r.cfg); fixAd(); } S.admErr = null; } catch (e) { S.admErr = errText(e); }
+    const owner=whoId();
+    try { var r = await rpc('ny_admin_get');
+      if(owner!==whoId()){S.admBusy=false;return;}
+      S.adOwner=owner; S.adm = r; if (!S.dirty) { S.ad = clone(r.cfg); fixAd(); } S.admErr = null; } catch (e) { S.admErr = errText(e); }
     S.admBusy = false; redraw(); if(!S.shop && S.ad?.rewards?.some(r=>r.k==='item')) ensureShop();
   }
   function dirty() { if (!S.dirty) { S.dirty = true; var b = $('nyt-adm'); if (b && !b.querySelector('.nyt-dirty')) { var d = document.createElement('div'); d.className = 'nyt-dirty'; d.textContent = '⚠️ Есть несохранённые изменения'; var sv = b.querySelector('.rfa-big:not(.rfa-tbig)'); if (sv) sv.parentNode.insertBefore(d, sv); } } }
-  function pcRefresh() { var t = rwTot(); (S.ad.rewards || []).forEach(function (r, i) { var e = $('nyt-pc' + i); if (e) { var pc = r.on !== false && +r.w > 0 && t > 0 ? +r.w / t * 100 : 0; e.textContent = pc.toFixed(pc < 1 ? 2 : 1) + '%'; } }); var ev = $('nyt-ev'); if (ev) ev.innerHTML = evText(); }
+  function pcRefresh() {
+    S.ad.rewards.forEach((r,i)=>{const e=$('nyt-pc'+i);if(e)e.textContent=oddsInfo(r);});
+    const ev=$('nyt-ev');if(ev)ev.innerHTML=evText();
+  }
   function cleanCfg() {
     var c = clone(S.ad); NUMK.forEach(function (k) { if (c[k] != null && c[k] !== '') c[k] = Math.round(+c[k] || 0); });
     c.toy_count = clamp(Math.round(c.toy_count || 1), 1, 120);
-    c.rewards = (c.rewards || []).map(function (r) { ['min', 'max', 'mult', 'w'].forEach(function (k) { if (r[k] != null && r[k] !== '') { r[k] = +r[k] || 0; if (k === 'min' || k === 'max') r[k] = Math.round(r[k]); } }); if (r.max != null && r.min != null && r.max < r.min) r.max = r.min; return r; });
-    const active=c.rewards.filter(r=>r.on!==false && r.w>0);
-    if(!active.some(r=>r.k==='potion')) throw Error('Для мега-подарка включи хотя бы одно зелье');
+    if(!(c.mega_rolls>=1 && c.mega_rolls<=12))throw Error('Для мега-подарка укажи от 1 до 12 наград');
+    for(const r of c.rewards){
+      for(const k of ['w','mw','min','max','mult']){
+        if(k==='w'||k==='mw'||r[k]!=null)r[k]=Number(r[k]||0);
+      }
+      if(r.max!=null && r.max<r.min)throw Error('Максимум награды меньше минимума');
+      if(![r.w,r.mw].every(x=>Number.isFinite(x)&&x>=0))throw Error('Проверь веса и проценты');
+    }
+    const active=c.rewards.filter(r=>r.on!==false && (r.w>0||r.mw>0||r.guaranteed));
+    for(const k of ['w','mw'])if(active.reduce((sum,r)=>sum+(r.k==='manual'?r[k]:0),0)>=100)
+      throw Error('Суммарный шанс ручных призов должен быть меньше 100%');
+    if(!active.some(r=>r.w>0&&eligible(r,true)&&r.k!=='manual'))throw Error('Добавь обычную награду для гостей — звёзды, зелье или косметику');
+    if(!active.some(r=>r.k==='potion'&&r.mw>0))throw Error('Укажи вес хотя бы одного зелья в мега-подарке');
     if(active.some(r=>r.k==='potion' && !(r.min>=1 && r.min<=960 && r.mult>=1.5 && r.mult<=5))) throw Error('Проверь длительность и множитель зелий');
     if(active.some(r=>r.k==='item'&&!r.item)) throw Error('Выбери предмет для каждой награды');
     if(c.start_at && !(Date.parse(c.end_at)>Date.parse(c.start_at) && Date.parse(c.leave_at)>Date.parse(c.end_at) && Date.parse(c.gift_at)>=Date.parse(c.start_at) && Date.parse(c.gift_at)<Date.parse(c.leave_at))) throw Error('Проверь даты старта, раздачи, конца и отлёта');
     return c;
   }
   var A = {
-    set: function (k, v, redo) { S.ad[k] = (k === 'pauto') ? !!v : (k === 'currency' ? v : v); dirty(); if (redo || k === 'toy_count' || k === 'toy_price' || k === 'star_goal' || k === 'currency') { if (k === 'currency' || redo) redraw(); } if (k === 'box_price' || k === 'currency') pcRefresh(); },
+    set: function (k, v, redo) { S.ad[k] = (k === 'pauto') ? !!v : (k === 'currency' ? v : v); dirty(); if (redo || k === 'toy_count' || k === 'toy_price' || k === 'star_goal' || k === 'currency') { if (k === 'currency' || redo) redraw(); } if (k === 'box_price' || k === 'currency' || k==='mega_rolls') pcRefresh(); },
     dt: function (k, v) { S.ad[k] = dtIso(v); dirty(); redraw(); },
     dtNow: function (k) { S.ad[k] = new Date().toISOString(); dirty(); redraw(); },
-    rw: function (i, k, v) { var r = S.ad.rewards[i]; if (!r) return; r[k] = (k === 'on') ? !!v : v; dirty(); if (k === 'on') redraw(); else if (k === 'w' || k === 'min' || k === 'max') pcRefresh(); },
+    rw: function (i, k, v) { var r = S.ad.rewards[i]; if (!r) return; r[k] = (k === 'on') ? !!v : v; dirty(); if (k === 'on') redraw(); else if (k === 'w' || k==='mw' || k==='guaranteed' || k === 'min' || k === 'max') pcRefresh(); },
     rwDel: function (i) { S.ad.rewards.splice(i, 1); dirty(); redraw(); },
     rwAdd: function () {
       var k = ($('nyt-addk') || {}).value || 'xp', r = { id: k + '_' + Date.now().toString(36), k: k, label: KIND[k].replace(/^[^ ]+ /, ''), w: 1, on: true };
       if (k === 'potion') { r.mult = 2; r.min = 60; r.label = 'Зелье'; } else if (k === 'item') { r.label = 'Эксклюзивная косметика'; r.item = ''; r.name = ''; r.w = .5; ensureShop(); } else if (k === 'manual') { r.label = 'Особый приз'; r.w = .2; } else { r.min = 100; r.max = 300; }
-      S.ad.rewards.push(r); dirty(); redraw();
+      r.mw=r.w; S.ad.rewards.push(r); dirty(); redraw();
     },
     rwItem: function (i, sel) { var r = S.ad.rewards[i], it = (S.shop || []).filter(function (x) { return String(x.id) === sel.value; })[0]; r.item = sel.value; r.name = it ? (it.name || '') : ''; if (it && (!r.label || /косметик/i.test(r.label))) r.label = 'Косметика: ' + (it.name || ''); dirty(); redraw(); },
-    rwReset: function () { if (S.adm && S.adm.defaults) { S.ad.rewards = clone(S.adm.defaults.rewards); dirty(); redraw(); toast('Награды сброшены — не забудь сохранить'); } },
+    rwReset: function () { if (S.adm && S.adm.defaults) { S.ad.rewards = clone(S.adm.defaults.rewards); fixAd(); dirty(); redraw(); toast('Награды сброшены — не забудь сохранить'); } },
     phr: function (k, v) { S.ad.phr = S.ad.phr || {}; S.ad.phr[k] = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); dirty(); },
     shop: function () { ensureShop(true); },
     here: function () { S.ad.pauto = false; S.ad.px = Math.round(VWc() / 2 - cam.x); S.ad.py = Math.round(VHc() / 2 - cam.y); dirty(); redraw(); toast('📍 Ёлочка будет здесь — сохрани настройки'); },
@@ -1734,7 +1805,8 @@
       if (SBc() && (typeof camCentered==='undefined' || camCentered || tries>=12)) {
         load(); setInterval(function () { if (document.visibilityState !== 'hidden') load(); }, 25000); setInterval(tick, 1000);
         setInterval(function () { var id = whoId(); if (id !== last) { last=id;
-          S.hudSig=''; S.prizes=null; certClose(); S.ad=null; S.adm=null; S.dirty=false;
+          S.hudSig=''; S.prizes=null; certClose();
+          if(S.adOwner!==id){S.ad=null; S.adm=null; S.dirty=false; S.adOwner=null;}
           if (!isBoss()) { S.test=false; S.enterTest=false; }
           if(S.st?.me && String(S.st.me.id)!==String(id).replace(/^g/,'')) {
             S.st.me=null;
