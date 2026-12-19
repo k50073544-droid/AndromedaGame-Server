@@ -497,7 +497,7 @@
 
   /* ---------- главный цикл ---------- */
   var raf = 0, tPrev = 0, tWind = 0, gust = 0, gustAt = 4, tSet = 0, tPile = 0, frame = 0, slowT = 0, fastT = 0, ema = 16;
-  var paused = false, running = false;
+  var paused = false, running = false, pcx = 0, pcy = 0, panUntil = 0;
 
   function loop(ts) {
     raf = 0; if (!on || paused) { running = false; return; }
@@ -518,11 +518,16 @@
     gust *= Math.exp(-dt / 2.4);
     var wind = Math.sin(tWind * 0.13) * 14 + Math.sin(tWind * 0.37 + 1) * 8 + gust;
 
+    /* пока двигают карту — не сканируем страницу (это тормозит перетаскивание) */
+    try { if (cam.x !== pcx || cam.y !== pcy) { pcx = cam.x; pcy = cam.y; panUntil = now + 450; } } catch (e) {}
+    var panning = now < panUntil;
     /* уступы */
     if (stick) {
-      if (!passActive && now - lastPassEnd > 2500 || (rescanAt && now >= rescanAt && !passActive)) { startPass(); rescanAt = 0; }
-      stepPass(weak ? 110 : 170);
-      if (fastFrames > 0 || frame % 3 === 0) syncRects();
+      if (!panning) {
+        if (!passActive && now - lastPassEnd > 2500 || (rescanAt && now >= rescanAt && !passActive)) { startPass(); rescanAt = 0; }
+        stepPass(weak ? 110 : 170);
+      }
+      if (fastFrames > 0 || frame % (panning ? 8 : 3) === 0) syncRects();
       if (fastFrames > 0) fastFrames--;
       stepVis(weak ? 4 : 7, false);
       if (gridDirty) buildGrid();
