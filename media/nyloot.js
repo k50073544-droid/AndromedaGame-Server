@@ -15,7 +15,7 @@
       return [sin(a)*r,-cos(a)*r];
     });
   }
-  const spark=star(4,.34), classic=star(5,.54), hex=star(6,.99);
+  const spark=star(4,.34), classic=star(5,.54);
   const coupon=[[-1,-.48],[-.93,-.56],[.93,-.56],[1,-.48],[1,-.18],[.88,-.11],[.84,0],[.88,.11],[1,.18],[1,.48],[.93,.56],[-.93,.56],[-1,.48],[-1,.18],[-.88,.11],[-.84,0],[-.88,-.11],[-1,-.18]];
   function path(c,points) {
     c.beginPath(); c.moveTo(...points[0]); for(let i=1;i<points.length;i++)c.lineTo(...points[i]); c.closePath();
@@ -127,16 +127,15 @@
     c.textAlign='center';c.textBaseline='middle';c.strokeStyle=ink;c.strokeText(txt,0,y);c.fillStyle='#fff';c.fillText(txt,0,y);
   }
   function token(c,k,r,yaw,bob) {
-    const xp=k==='xp', pass=k==='manual', tilt=xp?-.1:-.21;
+    const pass=k==='manual', tilt=-.21;
     const m=model(c,0,bob,r,yaw,.05,tilt);
-    m.solid(xp?hex:coupon,xp?mint:pass?gold:rose,.10,false);
-    if(!xp)for(let i=0;i<6;i++)m.face([[.5,-.4+i*.142,.18],[.53,-.4+i*.142,.18],[.53,-.32+i*.142,.18],[.5,-.32+i*.142,.18]],ink);
+    m.solid(coupon,pass?gold:rose,.10,false);
+    for(let i=0;i<6;i++)m.face([[.5,-.4+i*.142,.18],[.53,-.4+i*.142,.18],[.53,-.32+i*.142,.18],[.5,-.32+i*.142,.18]],ink);
     m.draw();
     if(cos(yaw)>.2){
       c.save();c.translate(0,bob);c.rotate(tilt);c.scale(r*cos(yaw),r);
-      if(!xp)c.translate(-.12,0);
+      c.translate(-.12,0);
       if(pass)label(c,'VIP',0,.47);
-      else if(xp)label(c,'XP',.02,.58);
       else {path(c,classic.map(([a,b])=>[a*.33,b*.33]));c.fillStyle='#ffed87';c.fill();c.strokeStyle=ink;c.lineWidth=.035;c.stroke();}
       c.restore();
     }
@@ -145,7 +144,8 @@
     const c=canvas.getContext('2d'); if(!c)return;
     const px=thumb?160:Math.round(Math.min(960,Math.max(500,canvas.clientWidth*devicePixelRatio)));
     canvas.width=px;canvas.height=px;
-    const k=o.k, starry=k==='blue'||k==='gold', blue=k==='blue';
+    // The level progress field is named xp on the server.
+    const k=o.k, blue=k==='blue'||k==='xp', starry=blue||k==='gold';
     const start=performance.now();
     let last=-100;
     function frame(time) {
@@ -181,7 +181,7 @@
         });
         medallion(c,0,bob,r,yaw,-.14+.09*sin(t*2),blue,false);
       }else if(k==='potion')bottle(c,o,r,yaw,bob);
-      else token(c,k,r*(k==='xp'?1:1.13),yaw,bob);
+      else token(c,k,r*1.13,yaw,bob);
       if(!thumb)for(let i=0;i<6+tier*2;i++) {
         const a=i*2.4+t*.22, v=118+i%4*10;
         glint(c,cos(a)*v,sin(a)*v,2+Math.pow(Math.max(0,sin(i*2+t*3)),5)*12,a*.25);

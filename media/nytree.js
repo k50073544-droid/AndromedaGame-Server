@@ -1,7 +1,7 @@
 /* 🎄 TheAndrameda Universe — НОВОГОДНЯЯ ЁЛОЧКА.
    Волшебная ёлочка прилетает в космос. Игроки за звёзды вешают на неё игрушки и копят общий фонд на звезду-макушку.
    Когда ёлочка полностью наряжена — всем на Новый год достаются лутбоксы, а ещё их можно покупать.
-   Из лутбоксов падают опыт, звёзды, билеты, косметика и зелья (усиливают звёзды в мини-играх на время).
+   Из лутбоксов падают синие и золотые звёзды, билеты, косметика и зелья (усиливают звёзды в мини-играх на время).
    Всё настраивается в админке: 🎄 Ёлочка. Требует установленных ny_* и миграции winter_event.
    Подключение через index.html. */
 (function () {
@@ -1050,7 +1050,7 @@
   function login() {
     return '<div class="nyt-sec nyt-join"><h4>Присоединяйся к ёлочке!</h4><div class="nyt-note">Наряжать ёлочку и открывать подарки может каждый — даже без аккаунта. Подписку Boosty тоже можно выиграть гостем!</div>'
       + '<div style="margin:10px 0 8px">' + btn(S.busy ? '…' : '👤 Играть гостем', 'NYT.guest()', 'big gold', S.busy) + '</div>'
-      + '<div class="nyt-note">Есть аккаунт? Войди — тогда тебе достанутся и опыт, и билеты из лутбоксов.</div><div style="margin-top:8px">' + btn('🔑 Войти в аккаунт', 'NYT.login()', 'sm pur') + '</div></div>';
+      + '<div class="nyt-note">Есть аккаунт? Войди — тогда тебе достанутся и синие звёзды, и билеты из лутбоксов.</div><div style="margin-top:8px">' + btn('🔑 Войти в аккаунт', 'NYT.login()', 'sm pur') + '</div></div>';
   }
   async function guestStart() {
     if (S.busy) return; S.busy = true; renderSheet();
@@ -1076,12 +1076,12 @@
     return h + '<div class="nyt-note" style="margin-top:8px">Считаются игрушки и вклад в звезду.</div></div>';
   }
   function rwLine(r) {
-    var k = r.k; if (k === 'xp') return 'Опыт ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'gold') return 'Золотые звёзды ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'blue') return 'Синие звёзды ' + fmt(r.min) + '–' + fmt(r.max);
+    var k = r.k; if (k === 'xp') return 'Синие звёзды ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'gold') return 'Золотые звёзды ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'blue') return 'Синие звёзды ' + fmt(r.min) + '–' + fmt(r.max);
     if (k === 'tickets') return 'Билеты ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'potion') return 'Зелье ' + multTxt(r.mult) + ' на ' + mins(r.min); if (k === 'item') return 'Косметика: ' + (r.name || 'предмет'); return r.label || 'Приз';
   }
   function giftsTab() {
     var c = cfg(), st = S.st, m = me(), h = ''; if (!m) return login();
-    if (m.guest) h += '<div class="nyt-sec"><div class="nyt-note">👤 Ты играешь гостем. Из подарков тебе падают золотые звёзды, зелья, косметика и доступные особые призы. Опыт и билеты достаются только игрокам с аккаунтом.</div></div>';
+    if (m.guest) h += '<div class="nyt-sec"><div class="nyt-note">👤 Ты играешь гостем. Из подарков тебе падают золотые звёзды, зелья, косметика и доступные особые призы. Синие звёзды и билеты достаются только игрокам с аккаунтом.</div></div>';
     if (m.boost) h += '<div class="nyt-act">⚡ Усиление звёзд ' + multTxt(m.boost.m) + ' в мини-играх · ещё <span id="nyt-bl">' + dur(Date.parse(m.boost.until) - now()) + '</span></div>';
     var mg = +(c.mega_gold ?? 3000), mr = +c.mega_rolls || 5;
     const extras=(c.rw||[]).filter(r=>eligible(r,m.guest)&&r.guaranteed&&r.k!=='manual');
@@ -1241,8 +1241,8 @@
   /* ---------- иконки наград ---------- */
   function rwIcon(k, o) {
     var s = '<svg viewBox="0 0 64 64">';
-    if (k === 'xp') s += '<defs><radialGradient id="ri1"><stop offset="0" stop-color="#fff9c4"/><stop offset="1" stop-color="#ffb300"/></radialGradient></defs><circle cx="32" cy="32" r="26" fill="rgba(255,214,90,.25)"/><path d="' + starPath(32, 33, 25, 11) + '" fill="url(#ri1)" stroke="#e08a00" stroke-width="2" stroke-linejoin="round"/><path d="M32 18 L35 29 L32 44 L29 29Z" fill="#fff" opacity=".6"/>';
-    else if (k === 'gold' || k === 'blue') { var cl = k === 'blue' ? ['#d7ecff', '#3b82f6', '#1e3a8a'] : ['#fff6b0', '#ffc83a', '#c77700']; s += '<defs><radialGradient id="ri2' + k + '" cx=".35" cy=".3"><stop offset="0" stop-color="' + cl[0] + '"/><stop offset=".55" stop-color="' + cl[1] + '"/><stop offset="1" stop-color="' + cl[2] + '"/></radialGradient></defs><ellipse cx="32" cy="52" rx="20" ry="5" fill="rgba(0,0,0,.3)"/><ellipse cx="22" cy="46" rx="14" ry="5.6" fill="url(#ri2' + k + ')" stroke="' + cl[2] + '" stroke-width="1.4"/><ellipse cx="42" cy="42" rx="14" ry="5.6" fill="url(#ri2' + k + ')" stroke="' + cl[2] + '" stroke-width="1.4"/><circle cx="30" cy="26" r="14" fill="url(#ri2' + k + ')" stroke="' + cl[2] + '" stroke-width="1.6"/><path d="' + starPath(30, 26, 8.4, 3.8) + '" fill="#fff8d0" stroke="' + cl[2] + '" stroke-width=".8"/><circle cx="52" cy="14" r="2" fill="#fff"/><circle cx="12" cy="20" r="1.6" fill="#fff"/>'; }
+    if (k === 'xp') k='blue';
+    if (k === 'gold' || k === 'blue') { var cl = k === 'blue' ? ['#d7ecff', '#3b82f6', '#1e3a8a'] : ['#fff6b0', '#ffc83a', '#c77700']; s += '<defs><radialGradient id="ri2' + k + '" cx=".35" cy=".3"><stop offset="0" stop-color="' + cl[0] + '"/><stop offset=".55" stop-color="' + cl[1] + '"/><stop offset="1" stop-color="' + cl[2] + '"/></radialGradient></defs><ellipse cx="32" cy="52" rx="20" ry="5" fill="rgba(0,0,0,.3)"/><ellipse cx="22" cy="46" rx="14" ry="5.6" fill="url(#ri2' + k + ')" stroke="' + cl[2] + '" stroke-width="1.4"/><ellipse cx="42" cy="42" rx="14" ry="5.6" fill="url(#ri2' + k + ')" stroke="' + cl[2] + '" stroke-width="1.4"/><circle cx="30" cy="26" r="14" fill="url(#ri2' + k + ')" stroke="' + cl[2] + '" stroke-width="1.6"/><path d="' + starPath(30, 26, 8.4, 3.8) + '" fill="#fff8d0" stroke="' + cl[2] + '" stroke-width=".8"/><circle cx="52" cy="14" r="2" fill="#fff"/><circle cx="12" cy="20" r="1.6" fill="#fff"/>'; }
     else if (k === 'tickets') s += '<defs><linearGradient id="ri3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs><g transform="rotate(-14 32 32)"><path d="M6 20 H58 V27 a5 5 0 0 0 0 10 V44 H6 V37 a5 5 0 0 0 0 -10Z" fill="url(#ri3)" stroke="#fff" stroke-width="2"/><path d="M42 20 V44" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><path d="' + starPath(24, 32, 8, 3.6) + '" fill="#fff6b0"/></g>';
     else if (k === 'item') s += '<defs><linearGradient id="ri4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ffbe9"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><circle cx="32" cy="32" r="27" fill="rgba(167,139,250,.22)"/><path d="M32 8 L50 22 L32 56 L14 22Z" fill="url(#ri4)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M14 22 H50 M24 22 L32 8 L40 22 L32 56 L24 22" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 20 L26 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>';
     else if (k === 'potion') return potionSVG(o && o.mult || 2, o && o.minutes || 60);
@@ -1425,7 +1425,7 @@
     nextLoot();
   }
 
-  const titles={gold:'Золотые звёзды',blue:'Синие звёзды',xp:'Опыт',tickets:'Билеты',
+  const titles={gold:'Золотые звёзды',blue:'Синие звёзды',xp:'Синие звёзды',tickets:'Билеты',
     potion:'Звёздное зелье',item:'Новый образ',manual:'Особый приз'};
   function itemName(r) {
     const o=rwInfo(r);
@@ -1538,7 +1538,7 @@
 
   function rwInfo(r) {
     var o = { name: '', desc: '' };
-    if (r.k === 'xp') { o.name = '+' + fmt(r.n) + ' опыта'; o.desc = 'Твой уровень растёт!'; }
+    if (r.k === 'xp') { o.name = '+' + fmt(r.n) + ' синих звёзд'; o.desc = 'Для повышения уровня'; }
     else if (r.k === 'gold') { o.name = '+' + fmt(r.n) + ' золотых звёзд'; o.desc = 'Уже на твоём счёте'; }
     else if (r.k === 'blue') { o.name = '+' + fmt(r.n) + ' синих звёзд'; o.desc = 'Уже на твоём счёте'; }
     else if (r.k === 'tickets') { o.name = '+' + fmt(r.n) + ' билетов'; o.desc = 'Уже на твоём счёте'; }
@@ -1553,9 +1553,17 @@
     + '.nyt-pc{font:800 13px system-ui;color:#d97706;min-width:58px;text-align:right}.nyt-ata{width:100%;min-height:78px;box-sizing:border-box;border-radius:10px;padding:8px;font:600 13px/1.4 system-ui;resize:vertical}'
     + '.nyt-st{display:grid;grid-template-columns:1fr 1fr;gap:6px}.nyt-st div{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:6px 8px;font:600 12px system-ui}.nyt-st b{display:block;font:800 16px system-ui}'
     + '.nyt-dirty{border:1px solid #f59e0b;background:rgba(245,158,11,.15);border-radius:10px;padding:8px;margin-bottom:8px;font:700 12px system-ui}';
-  var KIND = { xp: '⭐ Опыт', gold: '✨ Золотые звёзды', blue: '★ Синие звёзды', tickets: '🎟️ Билеты', potion: '🧪 Зелье', item: '🎨 Косметика', manual: '👑 Ручной приз (Boosty)' };
+  var KIND = { xp: '🔵 Синие звёзды', gold: '✨ Золотые звёзды', blue: '★ Синие звёзды', tickets: '🎟️ Билеты', potion: '🧪 Зелье', item: '🎨 Косметика', manual: '👑 Ручной приз (Boosty)' };
   var NUMK = ['toy_count', 'toy_price', 'toy_limit', 'star_goal', 'star_min', 'box_price', 'box_daily', 'gift_boxes', 'dupe_stars', 'keep_days', 'mega_gold', 'mega_rolls', 'px', 'py'];
-  function fixAd() { for(const r of S.ad.rewards||[]) r.mw ??= r.w; if (S.ad.mega_rolls == null) S.ad.mega_rolls = 5; if (S.ad.mega_gold == null) S.ad.mega_gold = 3000; }
+  function fixAd() {
+    const labels=new Map([['Опыт','Синие звёзды'],['Много опыта','Много синих звёзд'],['Гора опыта','Гора синих звёзд']]);
+    for(const r of S.ad.rewards||[]){
+      r.mw ??= r.w;
+      if(r.k==='xp' && labels.has(r.label))r.label=labels.get(r.label);
+    }
+    S.ad.mega_rolls ??= 5;
+    S.ad.mega_gold ??= 3000;
+  }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function dtv(iso) { if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) return ''; return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
   function dtIso(v) { if (!v) return null; var d = new Date(v); return isNaN(d) ? null : d.toISOString(); }
@@ -1597,7 +1605,7 @@
     const c=S.ad,cur=c.currency==='blue'?'blue':'gold';
     return (c.rewards||[]).reduce((sum,r)=>sum+(r.k===cur?odds(c.rewards,r,c.mega_rolls,false).normal/100*((+r.min+(+r.max||+r.min))/2):0),0);
   }
-  function evText() { var ev = rwEV(), pr = +S.ad.box_price || 0; return 'В среднем лутбокс возвращает <b>' + fmt(ev) + '</b> ' + (S.ad.currency === 'blue' ? '★' : '✨') + ' из ' + fmt(pr) + (pr ? ' (' + Math.round(ev / pr * 100) + '%)' : '') + (ev > pr && pr ? ' — <b style="color:#dc2626">выгоднее, чем цена! звёзды можно «печатать»</b>' : '') + ' <small>(без опыта, билетов, зелий и косметики)</small>'; }
+  function evText() { var ev = rwEV(), pr = +S.ad.box_price || 0; return 'В среднем лутбокс возвращает <b>' + fmt(ev) + '</b> ' + (S.ad.currency === 'blue' ? '★' : '✨') + ' из ' + fmt(pr) + (pr ? ' (' + Math.round(ev / pr * 100) + '%)' : '') + (ev > pr && pr ? ' — <b style="color:#dc2626">выгоднее, чем цена! звёзды можно «печатать»</b>' : '') + ' <small>(без синих звёзд, билетов, зелий и косметики)</small>'; }
   function rwRow(r, i) {
     const k=r.k;
     let h=`<div class="nyt-rwr${r.on===false?' off':''}"><div class="rfa-row">
@@ -1655,7 +1663,7 @@
       + '<div class="rfa-row"><button class="btn small" onclick="NYT.a.here()">📍 Сюда (центр экрана)</button><button class="btn small" onclick="NYT.go()">🎯 Показать, где она</button></div></div>';
     h += '<div class="rfa-box"><div class="admin-section-title">🎁 Награды и шансы</div><div class="rfa-note">Проценты показывают шанс получить награду хотя бы раз за подарок (обычный / мега). Увеличивай вес, чтобы награда выпадала чаще. Ноль отключает случайное выпадение. Для гарантии без повторов поставь вес мега на 0 и включи гарантию.<br><b>Boosty и другие ручные призы</b> задаются в процентах на весь подарок. Разыгрываются один раз, в мега с одним слотом выпадает только зелье.</div><div class="rfa-note" id="nyt-ev">' + evText() + '</div><div style="margin-top:8px">';
     (c.rewards || []).forEach(function (r, i) { h += rwRow(r, i); });
-    h += '</div><div class="rfa-row" style="flex-wrap:wrap"><select id="nyt-addk"><option value="xp">⭐ Опыт</option><option value="gold">✨ Золотые звёзды</option><option value="tickets">🎟️ Билеты</option><option value="potion">🧪 Зелье</option><option value="item">🎨 Косметика</option><option value="manual">👑 Ручной приз</option></select><button class="btn small" onclick="NYT.a.rwAdd()">➕ Добавить</button><button class="btn small" onclick="NYT.a.rwReset()">↺ Как в начале</button></div>'
+    h += '</div><div class="rfa-row" style="flex-wrap:wrap"><select id="nyt-addk"><option value="xp">🔵 Синие звёзды</option><option value="gold">✨ Золотые звёзды</option><option value="tickets">🎟️ Билеты</option><option value="potion">🧪 Зелье</option><option value="item">🎨 Косметика</option><option value="manual">👑 Ручной приз</option></select><button class="btn small" onclick="NYT.a.rwAdd()">➕ Добавить</button><button class="btn small" onclick="NYT.a.rwReset()">↺ Как в начале</button></div>'
       + '<div class="rfa-note" style="margin-top:6px">«Ручной приз» (подписка Boosty) выдаётся вручную — игрок попадает в список ниже.</div></div>';
     var pz = S.adm.prizes || [], pnd = pz.filter(function (p) { return p.status !== 'done'; }), dn = pz.filter(function (p) { return p.status === 'done'; });
     h += '<div class="rfa-box"><div class="admin-section-title">👑 Ручные призы (ждут выдачи: ' + pnd.length + ')</div><div class="rfa-note">У каждого приза есть код сертификата — игрок (даже гость) может показать его в любой момент. Впиши код сюда, чтобы проверить.</div>'
