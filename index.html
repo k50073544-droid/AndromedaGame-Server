@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Yeseva+One&display=swap">
+<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><link rel="preconnect" href="https://gwrrvfrgovmcwpeogdio.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&display=swap" media="print" onload="this.media=\'all\'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Yeseva+One&display=swap" media="print" onload="this.media=\'all\'">
 <link rel="stylesheet" href="media/newyear.css?v=3">
 <title>TheAndrameda Universe</title>
 <script>
@@ -3314,8 +3314,8 @@ function drawSpace(){animFrame=0;ctx.clearRect(0,0,canvas.width,canvas.height);i
 function clampCam(){if(!mapLimits.enabled)return;cam.x=Math.max(window.innerWidth/CZ-mapLimits.x,Math.min(0,cam.x));cam.y=Math.max(window.innerHeight/CZ-mapLimits.y,Math.min(0,cam.y));}
 canvas.addEventListener('mousedown',e=>{if(placingMode){e.preventDefault();handlePlaceClick(e.clientX,e.clientY);return;}if(e.button!==0||itemDrag.active)return;drag={active:true,startX:e.clientX,startY:e.clientY,camX:cam.x,camY:cam.y};});
 canvas.addEventListener('touchstart',e=>{if(placingMode){e.preventDefault();const t=e.touches[0];handlePlaceClick(t.clientX,t.clientY);return;}const t=e.touches[0];drag={active:true,startX:t.clientX,startY:t.clientY,camX:cam.x,camY:cam.y};},{passive:false});
-window.addEventListener('mousemove',e=>{if(itemDrag.active){itemDrag.el.style.left=e.clientX/CZ+'px';itemDrag.el.style.top=e.clientY/CZ+'px';return;}if(!drag.active)return;cam.x=drag.camX+(e.clientX-drag.startX)/CZ;cam.y=drag.camY+(e.clientY-drag.startY)/CZ;clampCam();updateAllPos();});
-canvas.addEventListener('touchmove',e=>{if(itemDrag.active){const t=e.touches[0];itemDrag.el.style.left=t.clientX/CZ+'px';itemDrag.el.style.top=t.clientY/CZ+'px';return;}if(!drag.active)return;const t=e.touches[0];cam.x=drag.camX+(t.clientX-drag.startX)/CZ;cam.y=drag.camY+(t.clientY-drag.startY)/CZ;clampCam();updateAllPos();},{passive:true});
+window.addEventListener('mousemove',e=>{if(itemDrag.active){itemDrag.el.style.left=e.clientX/CZ+'px';itemDrag.el.style.top=e.clientY/CZ+'px';return;}if(!drag.active)return;cam.x=drag.camX+(e.clientX-drag.startX)/CZ;cam.y=drag.camY+(e.clientY-drag.startY)/CZ;clampCam();schedUAP();});
+canvas.addEventListener('touchmove',e=>{if(itemDrag.active){const t=e.touches[0];itemDrag.el.style.left=t.clientX/CZ+'px';itemDrag.el.style.top=t.clientY/CZ+'px';return;}if(!drag.active)return;const t=e.touches[0];cam.x=drag.camX+(t.clientX-drag.startX)/CZ;cam.y=drag.camY+(t.clientY-drag.startY)/CZ;clampCam();schedUAP();},{passive:true});
 window.addEventListener('mouseup',async e=>{if(itemDrag.active){await saveItemPos(itemDrag.type,itemDrag.id,e.clientX/CZ-cam.x,e.clientY/CZ-cam.y);itemDrag.el.style.opacity='1';itemDrag={active:false,id:null,type:null,el:null};showToast('✅ Позиция сохранена');return;}drag.active=false;});
   (function(){
   const SEL='[data-planet-id],[data-planet-inner],[data-deco-id],[data-deco-inner]';
@@ -3332,7 +3332,7 @@ window.addEventListener('mouseup',async e=>{if(itemDrag.active){await saveItemPo
     if(!pan||e.pointerId!==pan.id)return;
     const dx=e.clientX-pan.sx,dy=e.clientY-pan.sy;
     if(!pan.moved){if(Math.hypot(dx,dy)<SLOP)return;pan.moved=true;}
-    cam.x=pan.camX+dx/CZ;cam.y=pan.camY+dy/CZ;clampCam();updateAllPos();
+    cam.x=pan.camX+dx/CZ;cam.y=pan.camY+dy/CZ;clampCam();schedUAP();
   });
   function endPan(e){
     if(!pan||e.pointerId!==pan.id)return;
@@ -3366,7 +3366,9 @@ document.getElementById('news-post-modal').addEventListener('click',e=>{if(e.tar
 
 // Keep stable references between renders. Only update visible objects during a pan.
 let mapNodes=[],mapPan=null;
+let _uapR=0;function schedUAP(){if(_uapR)return;_uapR=requestAnimationFrame(()=>{_uapR=0;updateAllPos();});}
 function updateAllPos(){
+  if(_uapR){cancelAnimationFrame(_uapR);_uapR=0;}
   if(mapLimits.enabled)scheduleSpace();
   const width=canvas.width/CZ,height=canvas.height/CZ;
   const left=-Math.max(0,mapPan?.x||0),top=-Math.max(0,mapPan?.y||0);
@@ -16168,7 +16170,8 @@ window.freshProfileThrottled=function(){
 </script>
 <link rel="stylesheet" href="media/performance.css?v=1">
 <script src="media/performance.js?v=1" defer></script>
-<script src="media/snow.js?v=5" defer></script>
+<script src="media/perfguard.js?v=1" defer></script>
+<script src="media/snow.js?v=6" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
 <script src="media/brush.js?v=9" defer></script>
 <link rel="stylesheet" href="media/nytree.css?v=8">
