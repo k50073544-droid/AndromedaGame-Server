@@ -2,17 +2,22 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  const KEY = 'cosmos_guard';
+  const KEY = 'cosmos_guard2';
   const ORDER = ['high', 'balanced', 'eco'];
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const auto = () => { const m = get('cosmos_quality'); return !m || m === 'auto'; };
+  /* фон не убираем: в «Эко» видео ставится на паузу, но кадр остаётся на месте */
+  const st = document.createElement('style');
+  st.textContent = 'html[data-guard] #bg-video[src]{display:block!important}';
+  document.head.appendChild(st);
   let t0 = performance.now(), last = 0, buf = [], bad = 0, grace = t0 + 7000, lowered = false;
 
   function level() { return ORDER.indexOf(root.dataset.quality); }
   function apply(q, silent) {
     if (root.dataset.quality === q) return;
     root.dataset.quality = q;
+    if (q === 'eco') root.dataset.guard = '1'; else delete root.dataset.guard;
     window.dispatchEvent(new Event('qualitychange'));
     const p = document.querySelector('#quality p'); if (p) p.textContent = 'Авто: сайт сам снизил графику, чтобы не лагало. Можно выбрать режим вручную.';
     if (!silent) { try { showToast('⚡ Графика упрощена автоматически — так сайт идёт плавнее'); } catch {} }
@@ -33,9 +38,9 @@
     if (buf.length < 40) { buf = []; return; }
     const a = buf.slice().sort((x, y) => x - y), med = a[a.length >> 1], p90 = a[Math.floor(a.length * 0.9)];
     buf = [];
-    const poor = med > 26 || p90 > 45;
+    const poor = med > 30 || p90 > 55;
     bad = poor ? bad + 1 : Math.max(0, bad - 1);
-    if (bad >= 3 && auto()) {
+    if (bad >= 4 && auto()) {
       const i = level();
       if (i >= 0 && i < ORDER.length - 1) {
         apply(ORDER[i + 1]); set(KEY, ORDER[i + 1] + '|' + Date.now()); lowered = true;
