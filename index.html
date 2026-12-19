@@ -3424,7 +3424,13 @@ async function saveBgMusic(){const errEl=document.getElementById('bg-music-error
 async function stopBgMusic(){await sb.from('site_settings').upsert([{key:'bg_music_enabled',value:'false'}],{onConflict:'key'});if(bgMusicAudio){bgMusicAudio.pause();bgMusicAudio=null;}bgMusicUrl='';bgMusicActive=false;document.getElementById('music-volume-section').style.display='none';showToast('⛔ Музыка выключена');await loadBgMusic();}
 async function removeCurrentMusic(){if(!confirm('Удалить текущую музыку?'))return;const{data}=await sb.from('site_settings').select('value').eq('key','bg_music_url').maybeSingle();if(data?.value){try{const path=data.value.split('/background/')[1]?.split('?')[0];if(path)await sb.storage.from('background').remove([decodeURIComponent(path)]);}catch(e){}}await sb.from('site_settings').upsert([{key:'bg_music_url',value:''},{key:'bg_music_enabled',value:'false'}],{onConflict:'key'});if(bgMusicAudio){bgMusicAudio.pause();bgMusicAudio=null;}bgMusicUrl='';bgMusicActive=false;document.getElementById('music-volume-section').style.display='none';showToast('🗑️ Музыка удалена');await loadBgMusic();}
 async function loadBgMusic(){const{data}=await sb.from('site_settings').select('*').in('key',['bg_music_url','bg_music_enabled','bg_music_title']);const s={};(data||[]).forEach(r=>{s[r.key]=r.value;});const infoEl=document.getElementById('bg-music-current');const siteOn=s.bg_music_enabled==='true'&&!!s.bg_music_url;try{await RADIO.load();RADIO.setDef(siteOn?s.bg_music_url:'',s.bg_music_title||'');}catch(e){}let radioOn=false;try{radioOn=RADIO.has();}catch(e){}if(infoEl){if(siteOn)infoEl.innerHTML='▶️ Включена: <span style="font-size:10px;color:var(--text-dim)">'+escHtml((s.bg_music_url||'').split('/').pop().slice(0,40))+'</span>';else infoEl.textContent=radioOn?'Главная музыка выключена (играет 📻 радио)':'Музыка выключена';}if(siteOn||radioOn){bgMusicActive=true;document.getElementById('music-volume-section').style.display='';applyBgMusic(siteOn?s.bg_music_url:RADIO.MARK);initMusicVolumeSlider();}else{if(bgMusicAudio){bgMusicAudio.pause();bgMusicAudio=null;}bgMusicUrl='';bgMusicActive=false;document.getElementById('music-volume-section').style.display='none';}}
-function applyBgMusic(url){let loop=true;try{if(window.RADIO&&RADIO.handles(url)){const r=RADIO.resolve(url);if(!r){if(bgMusicAudio){bgMusicAudio.pause();bgMusicAudio=null;}bgMusicUrl='';RADIO.ui();return;}url=r.url;loop=r.loop;}}catch(e){}if(bgMusicUrl===url&&bgMusicAudio){bgMusicAudio.loop=loop;return;}bgMusicUrl=url;if(bgMusicAudio){bgMusicAudio.pause();bgMusicAudio=null;}const au=bgMusicAudio=new Audio(url);au.loop=loop;au.volume=bgMusicVolume;au.addEventListener('ended',()=>{try{if(bgMusicAudio===au&&!au.loop&&window.RADIO)RADIO.ended();}catch(e){}});au.play().catch(()=>{const h=()=>{if(bgMusicAudio)bgMusicAudio.play().catch(()=>{});document.removeEventListener('click',h);document.removeEventListener('touchstart',h);};document.addEventListener('click',h,{once:true});document.addEventListener('touchstart',h,{once:true});});try{setTimeout(RADIO.ui,60);}catch(e){}}
+// Пока открыт «Отель», запоминаем только тот трек, который действительно прервала игра.
+function pauseHotelRadio(audio){
+  if(!audio||audio.paused||audio!==bgMusicAudio)return;
+  const frame=document.querySelector('#pg-frame[data-hotel]');
+  if(frame){frame.pausedRadio=audio;audio.pause();}
+}
+function applyBgMusic(url){let loop=true;try{if(window.RADIO&&RADIO.handles(url)){const r=RADIO.resolve(url);if(!r){if(bgMusicAudio){bgMusicAudio.pause();bgMusicAudio=null;}bgMusicUrl='';RADIO.ui();return;}url=r.url;loop=r.loop;}}catch(e){}if(bgMusicUrl===url&&bgMusicAudio){bgMusicAudio.loop=loop;return;}bgMusicUrl=url;if(bgMusicAudio){bgMusicAudio.pause();bgMusicAudio=null;}const au=bgMusicAudio=new Audio(url);au.addEventListener('play',()=>pauseHotelRadio(au));au.loop=loop;au.volume=bgMusicVolume;au.addEventListener('ended',()=>{try{if(bgMusicAudio===au&&!au.loop&&window.RADIO)RADIO.ended();}catch(e){}});au.play().catch(()=>{const h=()=>{if(bgMusicAudio)bgMusicAudio.play().catch(()=>{});document.removeEventListener('click',h);document.removeEventListener('touchstart',h);};document.addEventListener('click',h,{once:true});document.addEventListener('touchstart',h,{once:true});});try{setTimeout(RADIO.ui,60);}catch(e){}}
 /* ===================== 📻 РАДИО: выбор фоновой музыки ===================== */
 window.RADIO=(function(){
 const LS='radio_prefs_v2:',LS_OLD='radio_prefs_v1',SITE='site',MARK='radio:';
@@ -4155,6 +4161,11 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     document.body.appendChild(overlay);
     trackGameOnline(gameId);
     const iframe=overlay.querySelector('#pg-frame');const frameWin=iframe.contentWindow;const toGame=m=>{try{const w=iframe.contentWindow;if(w)w.postMessage(m,'*');}catch(_){}};
+    if(g.code?.type==='doors2d'){
+      iframe.allow='autoplay';
+      iframe.dataset.hotel='';
+      pauseHotelRadio(bgMusicAudio);
+    }
     iframe.srcdoc=html;
     try{if(window.RIFT&&RIFT.gq)RIFT.gq.open(g,iframe);}catch(_){}
     if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStart(gameId,g.title,iframe,overlay);
@@ -4297,6 +4308,7 @@ const onMsg=async(e)=>{
       overlay.style.visibility='hidden';
       setTimeout(()=>{
         overlay.remove();
+        if(iframe.pausedRadio===bgMusicAudio&&bgMusicAudio?.paused)bgMusicAudio.play().catch(()=>{});
         if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStop();
         trackGameOnline(null);
         setTimeout(()=>{window.removeEventListener('message',onMsg);window.removeEventListener('message',onRec);},8000);
