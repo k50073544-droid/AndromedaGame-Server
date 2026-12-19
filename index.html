@@ -4250,7 +4250,15 @@ const onMsg=async(e)=>{
   if(e.data?.type==='andra-fish-lore'){
   const{data:result}=await sb.rpc('set_fish_lore',{p_key:e.data.key,p_text:e.data.text});
   toGame({type:'andra-fish-lore-result',key:e.data.key,text:e.data.text,...(result||{ok:false})});
-  }if(e.data?.type==='andra-doors-start'&&g.code?.type==='doors2d'){
+  }
+  if(e.data?.type==='andra-doors-settings'&&g.code?.type==='doors2d'){
+    const data=e.data.data;
+    if(typeof data==='string'&&data.length<=256){
+      try{localStorage.setItem('hotel.settings.v1',data);}catch(_){}
+    }
+    return;
+  }
+  if(e.data?.type==='andra-doors-start'&&g.code?.type==='doors2d'){
     const ticket=e.data.ticket;
     if(!hotelStart||hotelStart.ticket!==ticket){
       hotelStart={ticket,result:sb.rpc('doors_run_start',{p_game_id:gameId}).then(({data:r})=>{
@@ -4259,7 +4267,9 @@ const onMsg=async(e)=>{
       })};
     }
     const r=await hotelStart.result;
-    toGame({type:'andra-doors-start-result',ticket,...(r||{success:false})});
+    let settings=null;
+    try{settings=localStorage.getItem('hotel.settings.v1');}catch(_){}
+    toGame({type:'andra-doors-start-result',ticket,...(r||{success:false}),settings});
   }
   if(e.data?.type==='andra-doors-star'&&g.code?.type==='doors2d'){
     const {run,star,doors,activeMs}=e.data;
