@@ -174,6 +174,8 @@
   }
   function qualify(el) {
     if (SKIP[el.tagName] || el === cvF || el === cvP) return null;
+    /* на самой ёлке снег не лежит: её аура, остров и игрушки не считаются уступами */
+    if (el.closest && el.closest('#nyt-layer')) return null;
     var r = el.getBoundingClientRect();
     if (r.width < 38 || r.height < 16 || r.top < 5 || r.top > vh - 22 || r.right < 8 || r.left > vw - 8) return null;
     if (r.width > vw * 0.93 && r.height > vh * 0.8) return null;

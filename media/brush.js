@@ -458,10 +458,17 @@
   }
   function frame(ts) {
     raf = 0; if (document.hidden || !cv) return;
+    var paused = false;
     if(!tmp && !active){
-      const root=document.documentElement;
-      if(root.classList.contains('rf-paused')){raf=requestAnimationFrame(frame);return;}
-      if(!dirty && root.dataset.quality!=='high' && ts-lastT<32 && CAMX()===frame.x && CAMY()===frame.y){
+      const root=document.documentElement, cl=root.classList;
+      /* карта скрыта целиком (полноэкранная игра, планшет) — рисовать нечего */
+      if(cl.contains('rf-covered')){raf=requestAnimationFrame(frame);return;}
+      /* Меню/настройки открыты: планеты ещё доезжают по орбите, пока их анимация не встала на паузу.
+         Слой рисунков нельзя замораживать совсем — он отставал от планет и при закрытии меню «прыгал».
+         Поэтому на паузе он не стоит, а просто сверяется с планетами 5 раз в секунду, без анимации. */
+      paused = cl.contains('rf-paused');
+      if(paused && !dirty && ts-lastT<200 && CAMX()===frame.x && CAMY()===frame.y){raf=requestAnimationFrame(frame);return;}
+      if(!paused && !dirty && root.dataset.quality!=='high' && ts-lastT<32 && CAMX()===frame.x && CAMY()===frame.y){
         raf=requestAnimationFrame(frame);return;
       }
     }
@@ -483,7 +490,7 @@
       if (ANIM[s.b] || s.k === 't' && s.fx === 'n') animCnt++;
     });
     var animate = animCnt > 0 && animCnt <= 160 && !weak || animCnt > 0 && animCnt <= 70;
-    if(document.documentElement.dataset.quality==='eco')animate=false;
+    if(paused||document.documentElement.dataset.quality==='eco')animate=false;
     if (tmp) { dirty = true; }
     if (!dirty && !animate && sig === lastSig) { raf = requestAnimationFrame(frame); return; }
     if (animate && !dirty && sig === lastSig && (tick & 1)) { raf = requestAnimationFrame(frame); return; }  /* анимация — 30 к/с */
