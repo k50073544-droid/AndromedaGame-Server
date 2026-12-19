@@ -166,7 +166,7 @@
     '.nyt-pot{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:rgba(255,255,255,.06);margin-bottom:6px}.nyt-pot svg{width:34px;height:44px;flex:0 0 auto}.nyt-pot b{flex:1;font:800 14px system-ui}',
     '.nyt-act{background:linear-gradient(90deg,rgba(124,58,237,.4),rgba(219,39,119,.35));border:1px solid #c4b5fd;border-radius:14px;padding:11px;margin-bottom:10px;font:800 14px system-ui;text-align:center}',
     '.nyt-top{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08);font:700 14px system-ui}.nyt-top b{flex:1}.nyt-top span.m{width:26px;text-align:center}',
-    '.nyt-odds{font:600 12.5px/1.6 system-ui;color:#b8c9ea}.nyt-odds div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(255,255,255,.08)}',
+    '.nyt-odds{font:600 12.5px/1.6 system-ui;color:#b8c9ea}.nyt-odds div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(255,255,255,.08)}.nyt-odds .nyt-sub{padding-left:12px;font-weight:500;opacity:.85}',
     '.nyt-sw2{display:flex;align-items:center;gap:8px;font:700 13px system-ui}.nyt-sw2 input{width:20px;height:20px;accent-color:#22c58b}',
     /* лутбокс */
     '#nyt-box{position:fixed;inset:0;z-index:650;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 45%,#16264f 0,#080f26 65%,#03060f 100%);overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}#nyt-box.on{display:flex}',
@@ -1012,7 +1012,7 @@
     else if(tab==='prizes') body=prizesTab();
     else if(tab==='info') body=`
       <div class="nyt-sec nyt-note">У всех одна ёлка. Повесь игрушку за <b>${fmt(c.toy_price)} ${cs()}</b> или помоги собрать <b>${fmt(c.star_goal)} ${cs()}</b> на общую звезду. ${+c.toy_limit?'Лимит на игрока — '+c.toy_limit+'.':''}</div>
-      <div class="nyt-sec nyt-note">Когда все ${slotsN()} мест заняты и звезда сияет, откроется покупка подарков за <b>${fmt(c.box_price)} ${cs()}</b>. ${ts('gift_at')?'С '+new Date(c.gift_at).toLocaleString('ru-RU'):'В день раздачи'} каждый сможет бесплатно забрать мега-подарок и обычные подарки (${c.gift_boxes}).</div>
+      <div class="nyt-sec nyt-note">Когда все ${slotsN()} мест заняты и звезда сияет, откроется покупка подарков за <b>${fmt(c.box_price)} ${cs()}</b>${packOf(c)?` (или ${packOf(c).size} штук сразу за <b>${fmt(packOf(c).price)} ${cs()}</b>)`:''}. ${ts('gift_at')?'С '+new Date(c.gift_at).toLocaleString('ru-RU'):'В день раздачи'} каждый сможет бесплатно забрать: ${giftKitTxt(c)}.</div>
       <div class="nyt-sec nyt-note">Зелья хранятся в подарках. Таймер начнётся, когда выпьешь зелье. Оно увеличивает награду за победы и улов.</div>
       <div class="nyt-row">${btn('Участники',"NYT.tab('top')",'sm')}${btn(S.snd?'Звук включён':'Звук выключен','NYT.sound()','sm pur')}</div>
       ${phaseInfo()}${btn('К подаркам',"NYT.tab('gifts')",'big gold')}`;
@@ -1077,7 +1077,31 @@
   }
   function rwLine(r) {
     var k = r.k; if (k === 'xp') return 'Синие звёзды ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'gold') return 'Золотые звёзды ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'blue') return 'Синие звёзды ' + fmt(r.min) + '–' + fmt(r.max);
-    if (k === 'tickets') return 'Билеты ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'potion') return 'Зелье ' + multTxt(r.mult) + ' на ' + mins(r.min); if (k === 'item') return 'Косметика: ' + (r.name || 'предмет'); return r.label || 'Приз';
+    if (k === 'tickets') return 'Билеты ' + fmt(r.min) + '–' + fmt(r.max); if (k === 'potion') return 'Зелье ' + multTxt(r.mult) + ' на ' + mins(r.min); if (k === 'item') return 'Косметика: ' + (r.name || 'предмет'); if (k === 'cosmetic') return 'Косметика (вторая рулетка)'; return r.label || 'Приз';
+  }
+  // Gift kit and pack pricing helpers (mirror the server: ny_claim_gift, ny_box_cost).
+  function giftMegas(c) { var v = c.gift_megas; return v == null || v === '' ? 1 : Math.max(0, Math.min(12, +v || 0)); }
+  function giftKitTxt(c) {
+    var m = giftMegas(c), n = +c.gift_boxes || 0, a = [];
+    if (m) a.push('мега-подарок' + (m > 1 ? ' × ' + m : ''));
+    if (n) a.push('обычные подарки × ' + n);
+    return a.join(' и ') || 'подарок';
+  }
+  function packOf(c) {
+    var size = Math.round(+c.box_pack_size || 0), price = Math.round(+c.box_pack_price || 0), single = +c.box_price || 0;
+    return size >= 2 && price > 0 && price < size * single ? { size: size, price: price, single: single } : null;
+  }
+  function boxCost(c, n) {
+    var single = +c.box_price || 0, size = Math.round(+c.box_pack_size || 0), pp = Math.round(+c.box_pack_price || 0);
+    if (size >= 2 && pp > 0) return Math.floor(n / size) * Math.min(pp, size * single) + (n % size) * single;
+    return n * single;
+  }
+  // Second roulette: which cosmetic drops once the cosmetic slot has won.
+  function cosmeticPool(c) { return (c.cosmetics || []).filter(function (x) { return x && x.on !== false && +x.w > 0 && x.item; }); }
+  function cosmeticOddsRows(c) {
+    var a = cosmeticPool(c), tot = a.reduce(function (t, x) { return t + (+x.w || 0); }, 0), h = '';
+    a.forEach(function (x) { h += '<div class="nyt-sub"><span>↳ ' + esc(x.name || 'предмет') + '</span><b>' + percent(100 * (+x.w) / tot) + ' из косметики</b></div>'; });
+    return h;
   }
   function giftsTab() {
     var c = cfg(), st = S.st, m = me(), h = ''; if (!m) return login();
@@ -1092,15 +1116,17 @@
     h += '<div class="nyt-sec"><h4>Лутбоксы</h4><div class="nyt-row nyt-sp2"><span>У тебя</span><b style="font-size:22px">' + m.boxes + '</b></div>'
       + (m.boxes > 0 ? '<div style="margin:8px 0">' + btn('🎁 Открыть лутбокс', 'NYT.openBox()', 'big gold') + '</div>' : '<div class="nyt-note">Лутбоксов пока нет — их дают в подарок на Новый год или можно купить, когда ёлочка наряжена.</div>') + '</div>';
     var gt = ts('gift_at'), n = +c.gift_boxes || 0, h2 = '';
-    if (st.test || (gt && now() >= gt)) h2 = btn('🎁 Забрать мега-подарок' + (n ? ' (+' + n + ' лутбокса)' : ''), 'NYT.claim()', 'big', S.busy);
+    if (st.test || (gt && now() >= gt)) h2 = btn('🎁 Забрать подарки', 'NYT.claim()', 'big', S.busy) + '<div class="nyt-note" style="margin-top:6px">Внутри: ' + giftKitTxt(c) + '</div>';
     else if(!gt) h2='<div class="nyt-note">Скоро объявим дату раздачи!</div>';
     else h2 = '<div class="nyt-note">Ёлочка наряжена! 🎉 Подарок откроется через <b id="nyt-cd" data-k="gift_at">' + dur(gt - now()) + '</b></div>';
     if (st.full && !m.gift_claimed) h='<div class="nyt-sec"><h4>Новогодний подарок всем</h4>'+h2+'</div>'+h;
     if (phase() === 'active') {
       var price = +c.box_price || 0, lim = +c.box_daily || 0, left = lim ? Math.max(0, lim - (m.box_today || 0)) : 99, bal = +(m.bal && m.bal.cur) || 0, bh = '';
       if (!st.full) bh = '<div class="nyt-note">🔒 Покупать лутбоксы можно будет, когда ёлочка будет полностью наряжена.</div>';
-      else bh = '<div class="nyt-row">' + btn('Купить 1 · ' + fmt(price) + ' ' + cs(), 'NYT.buyBox(1)', 'gold', S.busy || (!isTest() && bal < price) || left < 1) + btn('×5 · ' + fmt(price * 5), 'NYT.buyBox(5)', 'gold', S.busy || (!isTest() && bal < price * 5) || left < 5) + '</div>'
-        + (lim ? '<div class="nyt-note" style="margin-top:6px">Сегодня можно купить ещё: ' + left + '</div>' : '');
+      else { var pk = packOf(c), pn = pk ? pk.size : 5, pc = boxCost(c, pn);
+        bh = '<div class="nyt-row">' + btn('Купить 1 · ' + fmt(price) + ' ' + cs(), 'NYT.buyBox(1)', 'gold', S.busy || (!isTest() && bal < price) || left < 1) + btn('×' + pn + ' · ' + fmt(pc) + (pk ? ' <s style="opacity:.6;font-weight:500">' + fmt(price * pn) + '</s>' : ''), 'NYT.buyBox(' + pn + ')', 'gold', S.busy || (!isTest() && bal < pc) || left < pn) + '</div>'
+        + (pk ? '<div class="nyt-note" style="margin-top:6px">🎁 Пакет из ' + pk.size + ' лутбоксов выгоднее на <b>' + fmt(price * pk.size - pk.price) + '</b> ' + cs() + '</div>' : '')
+        + (lim ? '<div class="nyt-note" style="margin-top:6px">Сегодня можно купить ещё: ' + left + '</div>' : ''); }
       h += '<div class="nyt-sec"><h4>Купить лутбокс</h4>' + bh + '</div>';
     }
     h += '<div class="nyt-sec"><h4>Зелья (' + (m.potions || []).length + ')</h4>';
@@ -1113,7 +1139,10 @@
     if(mg>0)h+='<div><span>Бонус '+fmt(mg)+' ✨</span><b>— · 100%</b></div>';
     for(const r of rows){
       const o=odds(rows,r,mr,m.guest);
-      if(o.normal || o.mega)h+='<div><span>'+esc(rwLine(r))+'</span><b>'+percent(o.normal)+' · '+percent(o.mega)+'</b></div>';
+      if(o.normal || o.mega){
+        h+='<div><span>'+esc(rwLine(r))+'</span><b>'+percent(o.normal)+' · '+percent(o.mega)+'</b></div>';
+        if(r.k==='cosmetic')h+=cosmeticOddsRows(c);
+      }
     }
     return h + '</div></details>';
   }
@@ -1489,7 +1518,8 @@
     tierFx(tier);
     const heading=r.k==='item' && r.dupe?'Повторный предмет':titles[r.k]||'Приз';
     const test=isTest()?'Репетиция · без выдачи':r.k==='manual'?'Сертификат в разделе «Мои призы»':o.desc;
-    const odds=Number.isFinite(+r.p)?(+r.p).toLocaleString('ru-RU',{maximumFractionDigits:3})+'%':'';
+    const odds=(Number.isFinite(+r.p)?(+r.p).toLocaleString('ru-RU',{maximumFractionDigits:3})+'%':'')+
+      (r.via==='cosmetic' && Number.isFinite(+r.sub_p)?' · внутри косметики '+(+r.sub_p).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%':'');
     const buttons=run.mega
       ? btn(left?'Дальше  ·  '+left:'К итогам','NYT.nextLoot()','gold')+(left?btn('Показать всё','NYT.nextLoot(true)','skip-all'):'')
       : btn('Забрать','NYT.boxClose()')+(r.prize?btn('Сертификат','NYT.boxClose();NYT.cert('+Number(r.prize)+')','gold'):m?.boxes>0?btn('Ещё ('+m.boxes+')','NYT.boxAgain()','gold'):'');
@@ -1501,7 +1531,7 @@
       (!run.mega && odds?'<small class="loot-chance">Шанс выпадения '+odds+'</small>':'')+
       '<div class="btns">'+buttons+'</div></div>';
     card.classList.add('on'); card.scrollTop=0;
-    paintLoot(card.querySelector('.loot-art'),r);
+    if(!cosmeticReel(run,r,card))paintLoot(card.querySelector('.loot-art'),r);
     if(r.n!=null && !run.fast)counter(card.querySelector('.loot-count'),+r.n);
     if(!run.fast && tier>0){
       confetti(8+tier*8,RAR[tier].c);
@@ -1510,6 +1540,29 @@
     if(tier>1)SND.fanfare(true);else SND.chime();
     if(tier>=2)setTimeout(()=>{if(B===run && run.items[run.index]===r)SND.sparkle();},390);
     card.querySelector('button').focus({preventScroll:true});
+  }
+  // Second roulette animation: names flip by, then the cosmetic chosen by the server is shown.
+  function cosmeticReel(run,r,card) {
+    if(r.via!=='cosmetic' || run.fast)return false;
+    const names=cosmeticPool(cfg()).map(x=>x.name).filter(Boolean);
+    const count=card.querySelector('.loot-count'), note=card.querySelector('.loot-note'), art=card.querySelector('.loot-art');
+    if(names.length<2 || !count || !note || !art)return false;
+    const finalName=count.innerHTML, finalNote=note.innerHTML, delays=[55,55,55,65,75,90,110,135,165,205,255,320];
+    note.textContent='Вторая рулетка…';
+    let i=0;
+    const alive=()=>B===run && run.items[run.index]===r && card.isConnected;
+    const tick=()=>{
+      if(!alive())return;
+      if(i>=delays.length){
+        count.innerHTML=finalName; note.innerHTML=finalNote;
+        paintLoot(art,r); SND.chime(); return;
+      }
+      count.textContent=names[(i*7+3)%names.length];
+      SND.tap(0);
+      setTimeout(tick,delays[i++]);
+    };
+    tick();
+    return true;
   }
   function megaFinale() {
     const run=B;
@@ -1543,7 +1596,7 @@
     else if (r.k === 'blue') { o.name = '+' + fmt(r.n) + ' синих звёзд'; o.desc = 'Уже на твоём счёте'; }
     else if (r.k === 'tickets') { o.name = '+' + fmt(r.n) + ' билетов'; o.desc = 'Уже на твоём счёте'; }
     else if (r.k === 'potion') { o.name = 'Зелье ' + multTxt(r.mult) + ' на ' + mins(r.minutes); o.desc = 'Активируй в «Подарках» перед мини-игрой'; }
-    else if (r.k === 'item') { o.name = esc(r.name || 'Эксклюзивная косметика'); o.desc = r.dupe ? 'Она у тебя уже есть — держи ' + fmt(r.dupe) + ' ✨ взамен' : (me() && me().guest ? 'Сохранено у гостя. Надеть можно после входа в аккаунт.' : 'В твоей коллекции. Примерка не меняет профиль.'); }
+    else if (r.k === 'item') { o.name = esc(r.name || 'Эксклюзивная косметика'); o.desc = (r.via === 'cosmetic' ? '🎨 Вторая рулетка выбрала этот предмет. ' : '') + (r.dupe ? 'Она у тебя уже есть — держи ' + fmt(r.dupe) + ' ✨ взамен' : (me() && me().guest ? 'Сохранено у гостя. Надеть можно после входа в аккаунт.' : 'В твоей коллекции. Примерка не меняет профиль.')); }
     else { o.name = esc(r.label || 'Особый приз'); o.desc = 'Приз выдаст администратор — он свяжется с тобой'; }
     return o;
   }
@@ -1552,9 +1605,10 @@
   CSS += '\n.nyt-rwr{border:1px solid rgba(128,128,128,.4);border-radius:12px;padding:8px;margin-bottom:8px}.nyt-rwr.off{opacity:.5}.nyt-g2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}'
     + '.nyt-pc{font:800 13px system-ui;color:#d97706;min-width:58px;text-align:right}.nyt-ata{width:100%;min-height:78px;box-sizing:border-box;border-radius:10px;padding:8px;font:600 13px/1.4 system-ui;resize:vertical}'
     + '.nyt-st{display:grid;grid-template-columns:1fr 1fr;gap:6px}.nyt-st div{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:6px 8px;font:600 12px system-ui}.nyt-st b{display:block;font:800 16px system-ui}'
+    + '.nyt-cos-r{display:grid;grid-template-columns:minmax(0,1fr) 62px 54px auto;gap:6px;align-items:center;margin-top:6px}.nyt-cos-r.off{opacity:.5}.nyt-cos-r select,.nyt-cos-r input[type=number]{width:100%;min-width:0;box-sizing:border-box}.nyt-cos-b{display:flex;gap:4px;align-items:center}.nyt-cos summary{cursor:pointer}'
     + '.nyt-dirty{border:1px solid #f59e0b;background:rgba(245,158,11,.15);border-radius:10px;padding:8px;margin-bottom:8px;font:700 12px system-ui}';
-  var KIND = { xp: '🔵 Синие звёзды', gold: '✨ Золотые звёзды', blue: '★ Синие звёзды', tickets: '🎟️ Билеты', potion: '🧪 Зелье', item: '🎨 Косметика', manual: '👑 Ручной приз (Boosty)' };
-  var NUMK = ['toy_count', 'toy_price', 'toy_limit', 'star_goal', 'star_min', 'box_price', 'box_daily', 'gift_boxes', 'dupe_stars', 'keep_days', 'mega_gold', 'mega_rolls', 'px', 'py'];
+  var KIND = { xp: '🔵 Синие звёзды', gold: '✨ Золотые звёзды', blue: '★ Синие звёзды', tickets: '🎟️ Билеты', potion: '🧪 Зелье', item: '🎨 Косметика', cosmetic: '🎨 Косметика · вторая рулетка', manual: '👑 Ручной приз (Boosty)' };
+  var NUMK = ['toy_count', 'toy_price', 'toy_limit', 'star_goal', 'star_min', 'box_price', 'box_daily', 'gift_boxes', 'dupe_stars', 'keep_days', 'mega_gold', 'mega_rolls', 'gift_megas', 'box_pack_size', 'box_pack_price', 'px', 'py'];
   function fixAd() {
     const labels=new Map([['Опыт','Синие звёзды'],['Много опыта','Много синих звёзд'],['Гора опыта','Гора синих звёзд']]);
     for(const r of S.ad.rewards||[]){
@@ -1563,6 +1617,10 @@
     }
     S.ad.mega_rolls ??= 5;
     S.ad.mega_gold ??= 3000;
+    S.ad.gift_megas ??= 1;
+    S.ad.box_pack_size ??= 0;
+    S.ad.box_pack_price ??= 0;
+    S.ad.cosmetics=(Array.isArray(S.ad.cosmetics)?S.ad.cosmetics:[]).map(x=>({item:x.item||'',name:x.name||'',w:+x.w>=0?+x.w:1,on:x.on!==false}));
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function dtv(iso) { if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) return ''; return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
@@ -1571,7 +1629,7 @@
   function adNum(key, label, hint, step) { var v = S.ad[key]; return '<div class="rfa-f"><label>' + label + '</label><input type="number" inputmode="decimal" ' + (step ? 'step="' + step + '" ' : '') + 'value="' + esc(v == null ? '' : v) + '" oninput="NYT.a.set(\'' + key + '\',this.value)">' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; }
   function adDt(key, label, hint) { return '<div class="rfa-f"><label>' + label + '</label><div class="rfa-row"><input type="datetime-local" style="flex:1" value="' + dtv(S.ad[key]) + '" onchange="NYT.a.dt(\'' + key + '\',this.value)"><button class="btn small" onclick="NYT.a.dtNow(\'' + key + '\')">Сейчас</button><button class="btn small" onclick="NYT.a.dt(\'' + key + '\',\'\')">✕</button></div>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; }
   function eligible(r,guest){
-    return r.on!==false && (!guest || ['gold','potion','item','manual'].includes(r.k));
+    return r.on!==false && (!guest || ['gold','potion','item','cosmetic','manual'].includes(r.k));
   }
   // Probability of at least one copy per gift, including the final potion.
   function odds(rows,r,count,guest){
@@ -1606,6 +1664,28 @@
     return (c.rewards||[]).reduce((sum,r)=>sum+(r.k===cur?odds(c.rewards,r,c.mega_rolls,false).normal/100*((+r.min+(+r.max||+r.min))/2):0),0);
   }
   function evText() { var ev = rwEV(), pr = +S.ad.box_price || 0; return 'В среднем лутбокс возвращает <b>' + fmt(ev) + '</b> ' + (S.ad.currency === 'blue' ? '★' : '✨') + ' из ' + fmt(pr) + (pr ? ' (' + Math.round(ev / pr * 100) + '%)' : '') + (ev > pr && pr ? ' — <b style="color:#dc2626">выгоднее, чем цена! звёзды можно «печатать»</b>' : '') + ' <small>(без синих звёзд, билетов, зелий и косметики)</small>'; }
+  // ----- Cosmetic pool (second roulette) -----
+  function cosPool() { return S.ad.cosmetics || (S.ad.cosmetics = []); }
+  function cosShare(i) {
+    const a=cosPool(), tot=a.reduce((t,x)=>t+(x.on!==false?Math.max(0,+x.w||0):0),0), x=a[i];
+    return x && x.on!==false && tot ? 100*Math.max(0,+x.w||0)/tot : 0;
+  }
+  function cosmeticPoolHtml() {
+    const a=cosPool();
+    let h='<div style="grid-column:1/3"><details class="nyt-cos" data-winter="cos"'+(S.expanded&&S.expanded.cos?' open':'')+'><summary><b>🎨 Какая косметика и с каким шансом ('+a.length+')</b></summary>'+
+      '<div class="rfa-note" style="margin-top:6px">Когда в подарке выпадает «Косметика», запускается вторая рулетка и выбирает один предмет отсюда по весам. Например, вес 1 и вес 3 дают 25% и 75%. Если предмет уже есть у игрока, он получает золотые звёзды вместо него (настройка «Если косметика уже есть»).</div>';
+    a.forEach((x,i)=>{
+      const opts=(S.shop||[]).map(it=>'<option value="'+esc(it.id)+'" '+(String(it.id)===String(x.item)?'selected':'')+'>'+esc(it.name||it.id)+(it.kind?' · '+esc(it.kind):'')+'</option>').join('');
+      h+='<div class="nyt-cos-r'+(x.on===false?' off':'')+'">'+
+        (S.shop?'<select onchange="NYT.a.cosItem('+i+',this)"><option value="">— выбери —</option>'+opts+(x.item&&!(S.shop||[]).some(it=>String(it.id)===String(x.item))?'<option value="'+esc(x.item)+'" selected>'+esc(x.name||x.item)+'</option>':'')+'</select>':'<span>'+esc(x.name||'…')+'</span>')+
+        '<input type="number" inputmode="decimal" step="any" min="0" value="'+esc(x.w)+'" title="вес" oninput="NYT.a.cos('+i+',\'w\',this.value)">'+
+        '<b class="nyt-pc" id="nyt-cs'+i+'">'+percent(cosShare(i))+'</b>'+
+        '<span class="nyt-cos-b"><label title="Включена"><input type="checkbox" '+(x.on!==false?'checked ':'')+'onchange="NYT.a.cos('+i+',\'on\',this.checked)"></label><button class="btn small" aria-label="Убрать предмет" onclick="NYT.a.cosDel('+i+')">🗑</button></span></div>';
+    });
+    if(!a.length)h+='<div class="rfa-note" style="margin-top:6px">Список пуст — добавь хотя бы один предмет, иначе косметика не сможет выпасть.</div>';
+    h+='<div class="rfa-row" style="margin-top:8px">'+(S.shop?'<button class="btn small" onclick="NYT.a.cosAdd()">➕ Добавить предмет</button>':'<button class="btn small" onclick="NYT.a.shop()">Загрузить каталог лавки</button>')+'</div></details></div>';
+    return h;
+  }
   function rwRow(r, i) {
     const k=r.k;
     let h=`<div class="nyt-rwr${r.on===false?' off':''}"><div class="rfa-row">
@@ -1614,6 +1694,7 @@
       <div class="nyt-pc" id="nyt-pc${i}">${oddsInfo(r)}</div><div class="nyt-g2">`;
     function f(key, label, step) { return '<div class="rfa-f" style="margin:0"><label>' + label + '</label><input type="number" inputmode="decimal" step="' + (step || 1) + '" value="' + esc(r[key] == null ? '' : r[key]) + '" oninput="NYT.a.rw(' + i + ',\'' + key + '\',this.value)"></div>'; }
     if (k === 'xp' || k === 'gold' || k === 'blue' || k === 'tickets') h += f('min', 'от') + f('max', 'до');
+    else if (k === 'cosmetic') h += cosmeticPoolHtml();
     else if (k === 'potion') h += f('mult', 'Множитель от 1,5 до 5', .1) + f('min', 'Минут от 1 до 960');
     else if (k === 'item') {
       var opts = (S.shop || []).map(function (it) { return '<option value="' + esc(it.id) + '" ' + (String(it.id) === String(r.item) ? 'selected' : '') + '>' + esc(it.name || it.id) + (it.kind ? ' · ' + esc(it.kind) : '') + '</option>'; }).join('');
@@ -1622,7 +1703,7 @@
     h += '<div class="rfa-f" style="margin:0;grid-column:1/3"><label>Название (видят игроки)</label><input type="text" maxlength="60" value="' + esc(r.label || '') + '" oninput="NYT.a.rw(' + i + ',\'label\',this.value)"></div>' ;
     const unit=k==='manual'?'шанс, %':'вес';
     h+=f('w','Обычный · '+unit,'any')+f('mw','Мега · '+unit,'any')+'</div>';
-    if(k!=='manual')h+=adSw(!!r.guaranteed,'Гарантировать в мега-подарке',"NYT.a.rw("+i+",'guaranteed',this.checked)",
+    if(k!=='manual' && k!=='cosmetic')h+=adSw(!!r.guaranteed,'Гарантировать в мега-подарке',"NYT.a.rw("+i+",'guaranteed',this.checked)",
       eligible({k},true)?'Дополнительная награда даже при нулевом весе':'Только для игроков с аккаунтом');
     h+='</div>';
     return h;
@@ -1657,13 +1738,13 @@
       + '<div class="rfa-note">Игроки тратят золотые звёзды ✨.</div>'
       + adNum('toy_count', 'Сколько игрушек на ёлочке (мест)', '1–120') + adNum('toy_price', 'Цена одной игрушки', '') + adNum('toy_limit', 'Сколько игрушек может повесить один игрок', '0 — без ограничений')
       + adNum('star_goal', 'Общий фонд звезды-макушки', 'складываются взносы всех игроков') + adNum('star_min', 'Минимальный взнос в звезду', '')
-      + adNum('box_price', 'Цена лутбокса (после полного наряда)', '') + adNum('box_daily', 'Лимит покупок лутбоксов на игрока в день', '0 — без ограничений')
-      + adNum('gift_boxes', 'Сколько лутбоксов получает каждый в Новый год', '') + adNum('dupe_stars', 'Если косметика уже есть — дать золотых звёзд', '') + adNum('mega_gold', 'Мега-подарок: гарантированные золотые звёзды', 'всегда падают первой наградой') + adNum('mega_rolls', 'Мега-подарок: сколько случайных наград внутри', '1–12, включая гарантированное зелье. Подписка Boosty выпадает максимум один раз') + '<div class="rfa-note">Новогодний подарок = 1 мега-подарок + «лутбоксов каждому». Если мега-подарок уже щедрый, поставь лутбоксов поменьше.</div></div>';
+      + adNum('box_price', 'Цена лутбокса (после полного наряда)', '') + adNum('box_daily', 'Лимит покупок лутбоксов на игрока в день', '0 — без ограничений') + adNum('box_pack_size', 'Пакет лутбоксов: сколько штук', 'например 5. 0 — пакеты выключены') + adNum('box_pack_price', 'Пакет лутбоксов: цена за весь пакет', 'должна быть меньше, чем штуки по отдельности')
+      + adNum('gift_megas', 'Сколько мега-подарков получает каждый в Новый год', '0–12') + adNum('gift_boxes', 'Сколько обычных подарков (лутбоксов) получает каждый в Новый год', '') + adNum('dupe_stars', 'Если косметика уже есть — дать золотых звёзд', '') + adNum('mega_gold', 'Мега-подарок: гарантированные золотые звёзды', 'всегда падают первой наградой') + adNum('mega_rolls', 'Мега-подарок: сколько случайных наград внутри', '1–12, включая гарантированное зелье. Подписка Boosty выпадает максимум один раз') + '<div class="rfa-note">Новогодний подарок = мега-подарки + обычные лутбоксы каждому игроку. Его можно забрать только после даты раздачи и если ёлочка полностью наряжена.</div></div>';
     h += '<div class="rfa-box"><div class="admin-section-title">📍 Где ёлочка</div>' + adSw(c.pauto !== false, 'В центре космоса', 'NYT.a.set(\'pauto\',this.checked,1)', 'иначе — там, куда поставите кнопкой ниже')
       + '<div class="rfa-row"><button class="btn small" onclick="NYT.a.here()">📍 Сюда (центр экрана)</button><button class="btn small" onclick="NYT.go()">🎯 Показать, где она</button></div></div>';
     h += '<div class="rfa-box"><div class="admin-section-title">🎁 Награды и шансы</div><div class="rfa-note">Проценты показывают шанс получить награду хотя бы раз за подарок (обычный / мега). Увеличивай вес, чтобы награда выпадала чаще. Ноль отключает случайное выпадение. Для гарантии без повторов поставь вес мега на 0 и включи гарантию.<br><b>Boosty и другие ручные призы</b> задаются в процентах на весь подарок. Разыгрываются один раз, в мега с одним слотом выпадает только зелье.</div><div class="rfa-note" id="nyt-ev">' + evText() + '</div><div style="margin-top:8px">';
     (c.rewards || []).forEach(function (r, i) { h += rwRow(r, i); });
-    h += '</div><div class="rfa-row" style="flex-wrap:wrap"><select id="nyt-addk"><option value="xp">🔵 Синие звёзды</option><option value="gold">✨ Золотые звёзды</option><option value="tickets">🎟️ Билеты</option><option value="potion">🧪 Зелье</option><option value="item">🎨 Косметика</option><option value="manual">👑 Ручной приз</option></select><button class="btn small" onclick="NYT.a.rwAdd()">➕ Добавить</button><button class="btn small" onclick="NYT.a.rwReset()">↺ Как в начале</button></div>'
+    h += '</div><div class="rfa-row" style="flex-wrap:wrap"><select id="nyt-addk"><option value="xp">🔵 Синие звёзды</option><option value="gold">✨ Золотые звёзды</option><option value="tickets">🎟️ Билеты</option><option value="potion">🧪 Зелье</option><option value="item">🎨 Одна конкретная косметика</option><option value="cosmetic">🎨 Косметика · вторая рулетка</option><option value="manual">👑 Ручной приз</option></select><button class="btn small" onclick="NYT.a.rwAdd()">➕ Добавить</button><button class="btn small" onclick="NYT.a.rwReset()">↺ Как в начале</button></div>'
       + '<div class="rfa-note" style="margin-top:6px">«Ручной приз» (подписка Boosty) выдаётся вручную — игрок попадает в список ниже.</div></div>';
     var pz = S.adm.prizes || [], pnd = pz.filter(function (p) { return p.status !== 'done'; }), dn = pz.filter(function (p) { return p.status === 'done'; });
     h += '<div class="rfa-box"><div class="admin-section-title">👑 Ручные призы (ждут выдачи: ' + pnd.length + ')</div><div class="rfa-note">У каждого приза есть код сертификата — игрок (даже гость) может показать его в любой момент. Впиши код сюда, чтобы проверить.</div>'
@@ -1702,7 +1783,7 @@
     try { var r = await rpc('ny_admin_get');
       if(owner!==whoId()){S.admBusy=false;return;}
       S.adOwner=owner; S.adm = r; if (!S.dirty) { S.ad = clone(r.cfg); fixAd(); } S.admErr = null; } catch (e) { S.admErr = errText(e); }
-    S.admBusy = false; redraw(); if(!S.shop && S.ad?.rewards?.some(r=>r.k==='item')) ensureShop();
+    S.admBusy = false; redraw(); if(!S.shop && S.ad?.rewards?.some(r=>r.k==='item'||r.k==='cosmetic')) ensureShop();
   }
   function dirty() { if (!S.dirty) { S.dirty = true; var b = $('nyt-adm'); if (b && !b.querySelector('.nyt-dirty')) { var d = document.createElement('div'); d.className = 'nyt-dirty'; d.textContent = '⚠️ Есть несохранённые изменения'; var sv = b.querySelector('.rfa-big:not(.rfa-tbig)'); if (sv) sv.parentNode.insertBefore(d, sv); } } }
   function pcRefresh() {
@@ -1727,6 +1808,20 @@
     if(!active.some(r=>r.k==='potion'&&r.mw>0))throw Error('Укажи вес хотя бы одного зелья в мега-подарке');
     if(active.some(r=>r.k==='potion' && !(r.min>=1 && r.min<=960 && r.mult>=1.5 && r.mult<=5))) throw Error('Проверь длительность и множитель зелий');
     if(active.some(r=>r.k==='item'&&!r.item)) throw Error('Выбери предмет для каждой награды');
+    if(!(c.gift_megas>=0 && c.gift_megas<=12))throw Error('Мега-подарков в новогоднем наборе: от 0 до 12');
+    if(c.box_pack_size && (c.box_pack_size<2 || c.box_pack_size>50))throw Error('Размер пакета: от 2 до 50 (0 — выключить)');
+    if(c.box_pack_size && !(c.box_pack_price>0))throw Error('Укажи цену пакета лутбоксов');
+    const pool=[], seen=new Set();
+    for(const x of c.cosmetics||[]){
+      if(!x.item)throw Error('Выбери предмет в каждой строке косметики');
+      if(seen.has(String(x.item)))throw Error('Предмет «'+(x.name||x.item)+'» указан в косметике дважды');
+      seen.add(String(x.item));
+      const w=Number(x.w);
+      if(!Number.isFinite(w)||w<0)throw Error('Проверь веса косметики');
+      pool.push({item:String(x.item),name:x.name||'',w:w,on:x.on!==false});
+    }
+    c.cosmetics=pool;
+    if(active.some(r=>r.k==='cosmetic') && !pool.some(x=>x.on&&x.w>0))throw Error('Для награды «Косметика» добавь в список хотя бы один предмет с весом больше нуля');
     if(c.start_at && !(Date.parse(c.end_at)>Date.parse(c.start_at) && Date.parse(c.leave_at)>Date.parse(c.end_at) && Date.parse(c.gift_at)>=Date.parse(c.start_at) && Date.parse(c.gift_at)<Date.parse(c.leave_at))) throw Error('Проверь даты старта, раздачи, конца и отлёта');
     return c;
   }
@@ -1736,9 +1831,21 @@
     dtNow: function (k) { S.ad[k] = new Date().toISOString(); dirty(); redraw(); },
     rw: function (i, k, v) { var r = S.ad.rewards[i]; if (!r) return; r[k] = (k === 'on') ? !!v : v; dirty(); if (k === 'on') redraw(); else if (k === 'w' || k==='mw' || k==='guaranteed' || k === 'min' || k === 'max') pcRefresh(); },
     rwDel: function (i) { S.ad.rewards.splice(i, 1); dirty(); redraw(); },
+    cos: function (i, k, v) {
+      var x = cosPool()[i]; if (!x) return; x[k] = (k === 'on') ? !!v : v; dirty();
+      if (k === 'on') { redraw(); return; }
+      cosPool().forEach(function (_, j) { var e = $('nyt-cs' + j); if (e) e.textContent = percent(cosShare(j)); });
+    },
+    cosItem: function (i, sel) {
+      var x = cosPool()[i], it = (S.shop || []).filter(function (y) { return String(y.id) === sel.value; })[0]; if (!x) return;
+      x.item = sel.value; x.name = it ? (it.name || '') : ''; dirty(); redraw();
+    },
+    cosAdd: function () { cosPool().push({ item: '', name: '', w: 1, on: true }); dirty(); redraw(); },
+    cosDel: function (i) { cosPool().splice(i, 1); dirty(); redraw(); },
     rwAdd: function () {
       var k = ($('nyt-addk') || {}).value || 'xp', r = { id: k + '_' + Date.now().toString(36), k: k, label: KIND[k].replace(/^[^ ]+ /, ''), w: 1, on: true };
-      if (k === 'potion') { r.mult = 2; r.min = 60; r.label = 'Зелье'; } else if (k === 'item') { r.label = 'Эксклюзивная косметика'; r.item = ''; r.name = ''; r.w = .5; ensureShop(); } else if (k === 'manual') { r.label = 'Особый приз'; r.w = .2; } else { r.min = 100; r.max = 300; }
+      if (k === 'cosmetic' && S.ad.rewards.some(function (x) { return x.k === 'cosmetic'; })) return toast('Награда «Косметика» уже есть — настрой её список ниже');
+      if (k === 'potion') { r.mult = 2; r.min = 60; r.label = 'Зелье'; } else if (k === 'cosmetic') { r.label = 'Косметика'; ensureShop(); } else if (k === 'item') { r.label = 'Эксклюзивная косметика'; r.item = ''; r.name = ''; r.w = .5; ensureShop(); } else if (k === 'manual') { r.label = 'Особый приз'; r.w = .2; } else { r.min = 100; r.max = 300; }
       r.mw=r.w; S.ad.rewards.push(r); dirty(); redraw();
     },
     rwItem: function (i, sel) { var r = S.ad.rewards[i], it = (S.shop || []).filter(function (x) { return String(x.id) === sel.value; })[0]; r.item = sel.value; r.name = it ? (it.name || '') : ''; if (it && (!r.label || /косметик/i.test(r.label))) r.label = 'Косметика: ' + (it.name || ''); dirty(); redraw(); },
@@ -1775,7 +1882,7 @@
     try { var c = await rpc('shop_catalog'); S.shop = (c || []).filter(function (i) { return i && i.status !== 'removed'; }); } catch (e) { S.shop = []; toast('Не удалось загрузить лавку'); }
     redraw();
   }
-  function admHtml() { if (!isBoss()) return '<div class="rfa-box"><div class="rfa-note">🔒 Вкладка ёлочки доступна только weker и TheAndrameda.</div></div>'; setTimeout(function () { if (!S.adm && !S.admBusy && !S.admErr) admLoad(); else if (!S.shop && S.ad && (S.ad.rewards || []).some(function (r) { return r.k === 'item'; })) ensureShop(); }, 30); return '<div id="nyt-adm">' + admBody() + '</div>'; }
+  function admHtml() { if (!isBoss()) return '<div class="rfa-box"><div class="rfa-note">🔒 Вкладка ёлочки доступна только weker и TheAndrameda.</div></div>'; setTimeout(function () { if (!S.adm && !S.admBusy && !S.admErr) admLoad(); else if (!S.shop && S.ad && (S.ad.rewards || []).some(function (r) { return r.k === 'item' || r.k === 'cosmetic'; })) ensureShop(); }, 30); return '<div id="nyt-adm">' + admBody() + '</div>'; }
   function sum() {
     if (!isBoss()) return '';
     if (!S.ready) return S.err ? 'нужен SQL' : '…';
