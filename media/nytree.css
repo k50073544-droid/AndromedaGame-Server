@@ -1,8 +1,6 @@
 /* Звёздная ёлка */
 #nyt-layer {zoom:var(--cz,1)}
 #nyt-layer .nyt-fs:not(.on) {display:none}
-#nyt-layer #nyt-face {cursor:pointer}
-#nyt-layer .nyt-bub {top:186px;font-size:calc(16px * var(--speech,1));max-width:20em;padding:.6em .85em;overflow-wrap:anywhere;pointer-events:none}
 #nyt-layer .nyt-aur {display:none}
 #nyt-layer .nyt-star-g > path:first-of-type {stroke:#ffed9c;fill:#273870;opacity:.94}
 #nyt-layer .nyt.deco .nyt-fs.on .nyt-ghost {fill:#082858;stroke:white;stroke-width:2;stroke-dasharray:none;animation:none;r:12}
@@ -20,7 +18,6 @@
 #nyt-tray .tr-it {background:linear-gradient(#244b7f,#11285d);border-color:#9bdcff66}
 #nyt-tray .tr-it.on {border-color:#ffe693}
 #nyt-hud.on.alert {animation:none;box-shadow:0 0 17px #ffc342bf}
-#nyt-layer .nyt.deco .nyt-bub {top:80px;font-size:15px}
 #nyt-layer .nyt.deco .nyt-front {opacity:.25}
 #nyt-layer .nyt.deco .nyt-star-g {pointer-events:none}
 #nyt-sheet .nyt-hd {position:sticky;top:-16px;z-index:5;padding:12px 0;background:#1d396b}
@@ -248,9 +245,7 @@ body:has(#nyt-tray.on) #ny-count {visibility:hidden}
 .wf-portal i:nth-child(3) {border:2px solid #fff9b9;scale:1.04;background:none;animation-delay:.07s}
 .wf-portal b {position:absolute;width:3px;height:24vmin;background:linear-gradient(transparent,#fff);rotate:var(--spin);transform-origin:top;animation:wf-meteor 1s var(--delay) 2 both}
 .wf-wave {animation:wf-wave 1.23s ease-out both}
-.wf-eye-spark {transform-box:fill-box;transform-origin:center;animation:wf-wink 2s infinite alternate}
 #nyt-layer .flying .nyt-flame {scale:1.6 3.5;filter:drop-shadow(0 6px 6px #00d9ff)}
-@keyframes wf-wink {to{transform:scale(.75) rotate(13deg);filter:drop-shadow(0 0 4px #ffbd23)}}
 @keyframes wf-open {
   0% {transform:scale(.03) rotate(-160deg);opacity:0}
   24% {opacity:.85}
@@ -400,3 +395,14 @@ html[data-quality="eco"] #nyt-box.on :is(.nb-camera,.nb-shadow){animation:none}
 #nyt-adm .nyt-pc {text-align:left;font:700 12px/1.5 system-ui;margin:4px 0 8px;color:inherit}
 #nyt-adm .nyt-rwr .rfa-sw {margin-top:7px}
 .nyt-odds b {flex:none;font-variant-numeric:tabular-nums}
+
+/* Keep the scene uncluttered until someone chooses the tree. */
+#nyt-hud.at-tree {display:none!important}
+#nyt-layer .nyt:focus-visible {outline:3px solid #ffdc72;outline-offset:6px;border-radius:32px}
+#nyt-layer .nyt:not(.flying,.leaving) :is(.nyt-flame,.nyt-ring,.nyt-mote,.nyt-shoot) {display:none}
+#nyt-layer .nyt:not(.full) .nyt-sp {display:none}
+#nyt-layer .nyt:not(.full) .nyt-aura {animation:none;opacity:.5}
+#nyt-layer .fir-string {animation:fir-light .6s ease-out}
+@keyframes fir-light {from{opacity:0}to{opacity:1}}
+html[data-quality="balanced"] #nyt-layer :is(.nyt-bulb,.nyt-sw) {animation:none}
+@media (prefers-reduced-motion:reduce){#nyt-layer .fir-string{animation:none}}
