@@ -12,6 +12,8 @@ html,body{margin:0;height:100%;background:#030203;overflow:hidden;font-family:sy
 .card{background:linear-gradient(180deg,rgba(22,17,13,.9),rgba(10,8,6,.92));border:1px solid rgba(170,140,90,.32);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.6)}
 #hudL{top:10px;left:10px;padding:5px 10px;font-size:12px;font-weight:800;display:flex;gap:8px;align-items:center;pointer-events:none}
 #hudL .g{color:#e9c35a}#hudL .b{color:#8ab8e8}
+#hotelGain{position:absolute;top:100%;left:10px;font-size:15px;white-space:nowrap;opacity:0;text-shadow:0 2px 3px #000,0 0 5px #000}
+@media(max-width:620px){#hudL .tk{position:absolute;top:100%;left:8px;white-space:nowrap}#hotelGain{margin-top:14px}}
 #hudL .tk{font-size:10px;font-weight:700;color:#bba57a;opacity:.85}
 #plate{top:10px;left:50%;transform:translateX(-50%);padding:4px 14px;font-family:Georgia,"Times New Roman",serif;font-size:13px;font-weight:700;letter-spacing:3px;color:#d8bd7c;background:linear-gradient(180deg,#3d2c16,#1d150a);border:1px solid #8c7038;border-radius:4px;box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,236,180,.2);pointer-events:none;white-space:nowrap}
 #tut{top:44px;left:50%;transform:translateX(-50%);width:min(420px,62%);padding:8px 12px;font-size:13px;line-height:1.35;display:none;pointer-events:none}
@@ -342,7 +344,7 @@ body.inmenu #throwb,body.cine #throwb,body.scare #throwb,body.invopen #throwb{di
 </style></head><body>
 <div id="stage">
 <canvas id="cv"></canvas><div id="vig"></div>
-<div id="hudL" class="ui card"><span class="g" id="hG">✨ 0</span><span class="b" id="hB">★ 0</span><span class="tk" id="hT"></span><span class="hp" id="hHP" style="display:none"><b>❤</b><span class="bar"><i></i></span><em id="hHPn">100</em></span></div>
+<div id="hudL" class="ui card"><span class="g" id="hG">✨ 0</span><span class="b" id="hB">★ 0</span><span class="tk" id="hT"></span><span id="hotelGain"></span><span class="hp" id="hHP" style="display:none"><b>❤</b><span class="bar"><i></i></span><em id="hHPn">100</em></span></div>
 <div id="plate" class="ui">ОТЕЛЬ</div><div id="goal" class="ui"></div>
 <div id="tut" class="ui card"><div class="st"><span>ОБУЧЕНИЕ</span><span id="tutN">1/11</span></div><div id="tutTx"></div><div class="bar"><i id="tutBar"></i></div></div>
 <div id="toast" class="ui card"></div>
@@ -629,6 +631,44 @@ function icon(name,pal){const k=name+'|'+(pal||'brass');if(!ICN[k])ICN[k]=mkIcon
 
 /* ================= состояние ================= */
 let M=null,mode='menu';
+// Только новые двери и уникальные находки отправляют запрос за наградой.
+// Секунды активной игры ограничены на сервере временем жизни забега.
+let hotelTicket=0,hotelTest=false,hotelLive=false,hotelMs=0,hotelIdle=0;
+const hotelPending=new Map();
+function hotelPractice(){hotelTest=true;hotelHint();}
+function hotelPaid(){
+  return mode==='run'&&hotelLive&&!hotelTest&&!offline&&!!run;
+}
+function hotelHint(){
+  $('hT').textContent=mode==='tut'?'учебные':hotelPaid()?'Бонус '+((RUN.best-1)%5)+'/5':'без наград';
+}
+function hotelActivity(){hotelIdle=0;}
+for(const ev of ['pointerdown','keydown'])addEventListener(ev,hotelActivity,{passive:true,capture:true});
+function hotelTick(raw){
+  if(!hotelPaid()||document.hidden||raw<=0||raw>0.5)return;
+  if(ADM.god||ADM.noclip||ADM.fast){hotelPractice();return;}
+  if(CH.lock||P.moving)hotelActivity();
+  else hotelIdle+=raw;
+  if(hotelIdle<=6)hotelMs+=raw*1000;
+}
+function hotelClaim(star){
+  if(hotelPending.has(star))return;
+  // Отрицательные ключи локально отведены под номер пройденной двери.
+  const id=run,doors=star<0?-star:RUN.best-1,activeMs=Math.floor(hotelMs);
+  let tries=0;
+  function send(){
+    if(id!==run)return;
+    if(++tries>5){hotelPending.delete(star);toast('Нет подтверждения награды');return;}
+    hotelPending.set(star,setTimeout(send,3000));
+    parent.postMessage({type:'andra-doors-star',run:id,star,doors,activeMs},'*');
+  }
+  send();
+}
+function hotelSummary(){
+  const collected=[got.gold&&got.gold+' ✨',got.blue&&got.blue+' ★'].filter(Boolean).join(' · ');
+  $('overP').textContent='Дверь '+pad3(RUN.cur)+' · рекорд '+pad3(Math.max(INF.best,RUN.cur))+
+    (collected?' · зачислено '+collected:'');
+}
 let run=null,offline=true,isAdmin=false,goldTicket=false,serverStars=null,serverMsg='';
 const P={x:0,y:0,r:11,face:'right',walk:0,moving:false,hidden:null,stepT:0,swing:0};
 const inv={hot:[null,null,null,null],bag:[null,null,null,null,null,null,null,null],sel:0};
@@ -689,6 +729,10 @@ function wpick(o){let s=0;for(const k in o)s+=o[k];let r=rnd()*s;for(const k in 
 function mkDoor(lx,y,o,st,opt){return Object.assign({lx,x:lx,y,ly:y,o,st,st0:st,hp:3,sw:0,jolt:0,crack:0},opt||{});}
 /* звезда: индекс на сервере (награда) или учебная, если связи нет */
 function allocStar(){
+  if(hotelLive&&mode==='run'){
+    if(RUN.starNext>=4096)return null;
+    return {i:RUN.starNext++,kind:goldTicket?'gold':'blue',practice:false};
+  }
   if(run&&!offline&&serverStars){if(RUN.starNext>=serverStars.length-4)return null;const i=RUN.starNext++;return{i,kind:serverStars[i]==='gold'?'gold':'blue',practice:false};}
   return{i:-1,kind:goldTicket?'gold':'blue',practice:true};
 }
@@ -1093,13 +1137,15 @@ function enterRoom(R){if(!R||R.seen)return;R.seen=true;try{monEnter(R);}catch(e)
 /* следующую комнату готовим заранее, пока игрок идёт, чтобы переход не подтормаживал */
 let preT=0;function preGen(){clearTimeout(preT);preT=setTimeout(()=>{try{if(mode!=='run')return;ensureRoom(RUN.b+1);if(M&&M.rooms)M.rooms.forEach(R=>{if(Math.abs(R.n-RUN.cur)<=1)roomStatic(R);});}catch(e){console.error(e);}},400);}
 function startRun(){
-  mode='run';tut=null;$('tut').classList.remove('on');tutFlashBag=false;
+  mode='run';hotelMs=hotelIdle=0;
+  hotelTest=!!(ADM.god||ADM.noclip||ADM.fast);
+  tut=null;$('tut').classList.remove('on');tutFlashBag=false;
   inv.hot=[null,null,null,null];inv.bag=inv.bag.map(()=>null);
   RUN.seed=(Date.now()%99991)+7;RUN.rooms=[];RUN.types=[];RUN.seenPz={};RUN.starNext=0;RUN.cur=1;RUN.best=1;RUN.force=null;
   gameReset();bossPlan();
   composeRun(1,2);RUN.rooms[1].seen=true;preGen();
   resetPlayer();$('plate').textContent='КОМНАТА 001';hideOverlays();state='play';startHum();updHud();
-  toast('Отель бесконечен — зайди как можно дальше. Обыскивай ящики, ищи ключи и лом',3600);
+  toast(hotelPaid()?'Звёзды за новые двери и находки · бонус каждые 5 дверей':'Обыскивай ящики, ищи ключи и лом. Этот забег без наград',4200);
 }
 /* adminNextRoom -> layout.js */
 
@@ -1229,8 +1275,8 @@ function toggleInv(on){const el=$('inv');const v=on==null?!el.classList.contains
 
 /* ================= сообщения ================= */
 function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),ms||1900);}
-function updHud(){$('hG').textContent='✨ '+got.gold;$('hB').textContent='★ '+got.blue;$('hG').style.display=goldTicket?'':'none';$('hB').style.display=goldTicket&&!got.blue?'none':'';
-  $('hT').textContent=mode==='tut'?'учебные':(offline?'без наград':(goldTicket?'🎫 билет':''));}
+function updHud(){$('hG').textContent='✨ '+got.gold;$('hB').textContent='★ '+got.blue;$('hG').style.display=goldTicket||got.gold?'':'none';$('hB').style.display=goldTicket&&!got.blue?'none':'';
+  hotelHint();}
 
 /* ================= взаимодействие ================= */
 function interactables(){
@@ -1400,14 +1446,35 @@ function takeStar(s){
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;fx.push({k:'spark',x:s.x,y:s.y-14,vx:Math.cos(a)*2.1,vy:Math.sin(a)*2.1,t:0,life:500,c:s.kind==='gold'?'#e8c35a':'#8ab8e8'});}
   fx.push({k:'ring',x:s.x,y:s.y-14,t:0,life:450,c:s.kind==='gold'?'232,195,90':'138,184,232'});
   SND.star(s.kind==='gold');
-  if(s.practice||mode==='tut'){if(s.kind==='gold')got.gold++;else got.blue++;updHud();toast(mode==='tut'?'Учебная звезда — в обучении без награды':'Тест-звезда (без награды)');tutPoke();return;}
+  if(mode==='tut'){toast('Учебная звезда — в обучении без награды');tutPoke();return;}
+  if(s.practice||!hotelPaid()){toast('Тренировка · без начисления');return;}
   if(usedStars)usedStars.add(s.i);
-  if(offline||!run){toast('Без связи с сайтом: звезда без награды');return;}
-  try{parent.postMessage({type:'andra-doors-star',run:run,star:s.i},'*');}catch(e){}
+  hotelClaim(s.i);
 }
 function onStarResult(d){
-  if(d&&d.success){if(d.kind==='gold')got.gold+=d.amount||0;else got.blue+=d.amount||0;updHud();toast(d.kind==='gold'?('+'+d.amount+' ✨ золотая звезда'):('+'+d.amount+' ★ синяя звезда'));}
-  else toast('Звезда не засчитана');
+  if(d.run!==run||!hotelPending.has(d.star))return;
+  if(!d.success&&(!d.message||d.message==='early'))return;
+  clearTimeout(hotelPending.get(d.star));hotelPending.delete(d.star);
+  if(!d.success){
+    if(d.message==='old_run')hotelPractice();
+    toast(d.message==='old_run'?'Забег истёк · начни новый для наград':'Звезда не засчитана');
+    return;
+  }
+  const k=d.kind==='gold'?'gold':'blue';
+  got.gold=Math.max(got.gold,d.goldTotal);
+  got.blue=Math.max(got.blue,d.blueTotal);
+  if(d.goldTotal===got.gold&&d.blueTotal===got.blue)goldTicket=k==='gold';
+  updHud();
+  if(state==='dead')hotelSummary();
+  if(d.cursed){toast('Проклятие заблокировало награду');return;}
+  if(!d.amount||state!=='play')return;
+  const milestone=d.star<0&&d.star%5===0;
+  if(milestone&&!chRunning())SND.star(k==='gold');
+  const el=$('hotelGain');
+  el.textContent=(milestone?'Бонус · ':d.star>=0?'Находка · ':'')+'+'+d.amount+(k==='gold'?' ✨':' ★');
+  el.style.color=k==='gold'?'#ffde81':'#94d4ff';
+  el.animate?.([{opacity:0,transform:'translateY(-4px)'},{opacity:1,offset:0.14},
+    {opacity:1,offset:0.72},{opacity:0,transform:'translateY(9px)'}],{duration:1400});
 }
 
 /* ================= обучение ================= */
@@ -3426,7 +3493,9 @@ function roomAtP(){if(!M||!M.rid)return RUN.cur;const x=Math.floor(P.x/T),y=Math
   const id=M.rid[y*M.w+x];if(id>0&&id>=RUN.a&&id<=RUN.b&&RUN.rooms[id])return id;return RUN.cur;}
 function runTick(){
   const k=roomAtP();
-  if(k!==RUN.cur){RUN.cur=k;$('plate').textContent='КОМНАТА '+pad3(k);RUN.best=Math.max(RUN.best||0,k);enterRoom(RUN.rooms[k]);}
+  if(k!==RUN.cur){
+    if(k>RUN.best&&k===RUN.cur+1&&hotelPaid())hotelClaim(1-k);
+    RUN.cur=k;$('plate').textContent='КОМНАТА '+pad3(k);RUN.best=Math.max(RUN.best||0,k);hotelHint();enterRoom(RUN.rooms[k]);}
   if(RUN.cur===RUN.b&&RUN.b<RUN.last)shiftWindow(RUN.b);
 }
 function shiftWindow(k){
@@ -3437,7 +3506,7 @@ function shiftWindow(k){
     fx.forEach(f=>{f.x-=dx;f.y-=dy;if(f.land!=null)f.land-=dy;});motes.forEach(m=>{m.x-=dx;m.y-=dy;});if(camF){camF.x-=dx;camF.y-=dy;}monShift(dx,dy);}
   preGen();
 }
-function adminNextRoom(){if(mode!=='run'||state!=='play')return;const R=RUN.rooms[RUN.cur];if(!R||R.final)return;const d=R.exitDoor;if(d.st!=='free'&&d.st!=='unlocked'&&d.st!=='broken'){d.st='free';}d.opened=true;d.sw=1;getSegs();
+function adminNextRoom(){if(mode!=='run'||state!=='play')return;hotelPractice();const R=RUN.rooms[RUN.cur];if(!R||R.final)return;const d=R.exitDoor;if(d.st!=='free'&&d.st!=='unlocked'&&d.st!=='broken'){d.st='free';}d.opened=true;d.sw=1;getSegs();
   P.hidden=null;
   if(d.o==='v'){P.x=(d.x+1.7)*T;P.y=(d.y+0.55)*T;}
   else if(d.vexit==='N'){P.x=(d.x+0.5)*T;P.y=(d.y-1.6)*T;}
@@ -5146,10 +5215,10 @@ function admFinds(R){const out=[];if(!R)return out;
     const s=admSide(R,f),nm=FNAME[f.k]||f.k;out.push({i,f,ids,where:(s?'подсобка '+(s.S==='N'?'сверху':'снизу')+(s.st!=='free'&&s.st!=='unlocked'?' ('+(EXN[s.st]||s.st)+')':''):'комната'),nm:nm+(f.k==='locker'&&f.num?' №'+f.num:'')+(f.locked?' 🔒':'')});});
   M.items.forEach((it,i)=>{if(it.gone)return;const tx=Math.floor(it.x/T),ty=Math.floor((it.onTable?it.y+T*0.8:it.y)/T);if(!M.rid||M.rid[ty*M.w+tx]!==R.n)return;out.push({item:it,ids:[it.id],where:it.book?'на полке':'на полу',nm:it.book?'книга':'предмет'});});
   return out;}
-function admTpF(f){P.hidden=null;P.x=f.x+f.w/2;P.y=f.y+f.h+14;freeNear(P.x,P.y);P.face='up';cam.x=P.x;cam.y=P.y-T*0.5;}
-function admTpXY(x,y){P.hidden=null;P.x=x;P.y=y;freeNear(P.x,P.y);cam.x=P.x;cam.y=P.y-T*0.5;}
+function admTpF(f){hotelPractice();P.hidden=null;P.x=f.x+f.w/2;P.y=f.y+f.h+14;freeNear(P.x,P.y);P.face='up';cam.x=P.x;cam.y=P.y-T*0.5;}
+function admTpXY(x,y){hotelPractice();P.hidden=null;P.x=x;P.y=y;freeNear(P.x,P.y);cam.x=P.x;cam.y=P.y-T*0.5;}
 function admTpDoor(d){if(!d)return;if(d.o==='n'){admTpXY(d.x*T+T/2,d.vexit==='S'?d.y*T-T*0.6:d.y*T+T*1.5);}else admTpXY(d.x*T-T*0.7,d.y*T+T*0.6);}
-function admGo(n){if(!admNeedRun())return;n=Math.max(1,Math.min(RUN.last,n|0));
+function admGo(n){if(!admNeedRun())return;hotelPractice();n=Math.max(1,Math.min(RUN.last,n|0));
   if(n<RUN.cur){startRun();}
   let g=0;while(RUN.cur<n&&g++<600){adminNextRoom();MON.list=[];}
   try{chReset();musStop(0.2);document.body.classList.remove('cine');const B=RUN.boss;if(B&&RUN.cur>B.c)CH.st='done';}catch(e){}
@@ -5209,6 +5278,7 @@ setInterval(()=>{const el=$('adm');if(!el||!el.classList.contains('on'))return;c
 function admAct(a){const R=admCur();
   if(a==='close'){toggleAdm(false);return;}
   if(a.startsWith('tab_')){ADMS.tab=a.slice(4);try{localStorage.setItem('d2d_admtab',ADMS.tab);}catch(e){}renderAdm();return;}
+  if(mode==='run'&&a!=='dm1'&&a!=='dp1')hotelPractice();
   if(a.startsWith('t_')){const k=a.slice(2);ADM[k]=!ADM[k];if(k==='god')updHP();if(k==='bright'||k==='nofog'){lmKey='';}renderAdm();return;}
   if(a==='dm1'||a==='dp1'){const i=$('admDoor');if(i){i.value=Math.max(1,Math.min(100,(+i.value||1)+(a==='dp1'?1:-1)));}return;}
   if(a==='go'){const i=$('admDoor');admGo(+((i&&i.value)||1));renderAdm();return;}
@@ -5218,8 +5288,8 @@ function admAct(a){const R=admCur();
   if(a==='next'||a==='next5'||a==='next10'){if(!admNeedRun())return;const n=a==='next'?1:a==='next5'?5:10;for(let i=0;i<n;i++){adminNextRoom();MON.list=[];}renderAdm();return;}
   if(a.startsWith('pz_')){admPuz(a.slice(3));renderAdm();return;}
   if(a.startsWith('rt_')){if(!admNeedRun())return;adminRoomType(a.slice(3));renderAdm();return;}
-  if(a==='run'){startRun();renderAdm();return;}
-  if(a==='runseed'){const i=$('admSeed'),s=+((i&&i.value)||0);ADMS.seed=s||'';if(!s){toast('Введи число-сид');return;}const dn=Date.now;Date.now=()=>s-7+99991*3;try{startRun();}finally{Date.now=dn;}toast('Забег с сидом '+RUN.seed,1800);renderAdm();return;}
+  if(a==='run'){startRun();hotelPractice();renderAdm();return;}
+  if(a==='runseed'){const i=$('admSeed'),s=+((i&&i.value)||0);ADMS.seed=s||'';if(!s){toast('Введи число-сид');return;}const dn=Date.now;Date.now=()=>s-7+99991*3;try{startRun();hotelPractice();}finally{Date.now=dn;}toast('Забег с сидом '+RUN.seed,1800);renderAdm();return;}
   if(a.startsWith('tpf_')){const f=M.furn[+a.slice(4)];if(f)admTpF(f);return;}
   if(a==='tp_lever'){const w=M.wall.find(w=>w.k==='lever'&&w.room===R&&!w.pulled);if(w)admTpXY(w.x,w.y+T*1.45);return;}
   if(a==='tp_box'){const w=M.wall.find(w=>w.k==='fusebox'&&w.room===R);if(w)admTpXY(w.x,w.y+T*1.45);return;}
@@ -5302,7 +5372,7 @@ function die(src){
   if(!SCR.k||!SCR.lethal)jumpscare(JSK[src]||(JSF[src]?src:'boss'),{lethal:true});
   const D=DEATH[src]||DEATH.hazard;SND.death();shake=Math.max(shake,10);
   $('overT').textContent=D[0];
-  $('overP').textContent='Дверь '+pad3(RUN.cur)+' · рекорд '+pad3(Math.max(INF.best,RUN.cur))+(got.gold||got.blue?' · звёзд: '+(got.gold?got.gold+' ✨ ':'')+(got.blue?got.blue+' ★':''):'');
+  hotelSummary();
   const h=$('overH');h.textContent=D[1];h.style.display='block';
   const rv=$('overRev');rv.style.display=HP.revives>0?'':'none';rv.textContent='✦ Ожить'+(HP.revives>1?' ('+HP.revives+')':'')+' — продолжить с этой комнаты';
   $('overBtn').textContent='Новый забег';$('over').classList.add('dead');
@@ -9102,6 +9172,7 @@ function loop(now){const raw=(now-last)/1000,dt=Math.min(0.05,raw);last=now;fram
     if(FPS<40&&dprCap>floor){dprCap=Math.max(floor,dprCap-0.25);resize();}
     perfN=0;perfS=0;}}
   if(!izDone)izDone=izWarm(state==='play'?2:6);
+  if(mode==='run'&&(state==='play'||state==='code'))hotelTick(raw);
   if(state==='play'||state==='end'||(state==='code'&&mode==='run'))update(dt);
   else if(state==='dead'){tNow+=dt;try{monIdle(dt);}catch(e){console.error(e);}}
   else if(state==='menu'){tNow+=dt;cam.x=5*T+Math.sin(tNow*0.18)*40;cam.y=4.5*T+Math.cos(tNow*0.13)*10;clampCam();stepMotes(dt,cam.x,cam.y);}
@@ -9118,15 +9189,19 @@ function requestRun(toMenu){
   gameReset();
   state='load';setMenuUi(true);$('load').style.display='flex';$('over').classList.remove('on');run=null;serverStars=null;usedStars=null;
   afterRun=toMenu?'menu':'room';
-  const send=()=>{try{parent.postMessage({type:'andra-doors-start'},'*');}catch(e){}};
+  hotelTicket++;hotelLive=false;hotelTest=false;
+  hotelPending.forEach(timer=>clearTimeout(timer));hotelPending.clear();
+  const send=()=>{try{parent.postMessage({type:'andra-doors-start',ticket:hotelTicket},'*');}catch(e){}};
   send();clearInterval(startIv);let tries=0;startIv=setInterval(()=>{if(state!=='load'||++tries>14){clearInterval(startIv);return;}send();},600);
   clearTimeout(startT);startT=setTimeout(()=>{if(state!=='load')return;clearInterval(startIv);offline=true;goldTicket=false;proceed();},7000);
 }
 let startIv=0;
-function adoptRun(d){run=d.run;offline=false;serverStars=d.stars;goldTicket=!!d.gold;isAdmin=!!d.is_admin;usedStars=new Set();}
+function adoptRun(d){hotelLive=!!d.hotelRewards;run=d.run;offline=false;serverStars=d.stars;goldTicket=!!d.gold;isAdmin=!!d.is_admin;usedStars=new Set();}
 function proceed(){updHud();$('admBtn').style.display=isAdmin?'flex':'none';if(afterRun==='room')startRun();else showMenu();}
 addEventListener('message',e=>{const d=e.data||{};
+  if(e.source!==parent)return;
   if(d.type==='andra-doors-start-result'){
+    if(d.ticket!==hotelTicket)return;
     if(state!=='load'){if(!run&&d.success&&Array.isArray(d.stars)){adoptRun(d);updHud();$('admBtn').style.display=isAdmin?'flex':'none';if(state==='menu')showMenu();}return;}
     clearTimeout(startT);clearInterval(startIv);
     if(d.success&&Array.isArray(d.stars))adoptRun(d);
