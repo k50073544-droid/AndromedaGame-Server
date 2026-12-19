@@ -251,6 +251,7 @@ body.invopen #hname{opacity:0}
 #qmeter .qst{font-size:10.5px;font-weight:800;letter-spacing:.2px;white-space:nowrap;min-width:104px;transition:color .2s}
 #qmeter .qdir{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s linear,opacity .2s;color:#e8d6b0}
 #qmeter .qdir svg{width:16px;height:16px}
+#qmeter .qdir{display:none!important}
 
 
 /* ================= ПРАВКИ 10: меню, кнопка «Тихо» ================= */
@@ -7264,7 +7265,7 @@ const QSPD={walk:72,walkLib:78,run:265,runLib:275,back:160};
 function queenTick(dt){
   if(!QN.init){QN.px=P.x;QN.py=P.y;QN.init=true;}
   const mv=Math.hypot(P.x-QN.px,P.y-QN.py)/Math.max(dt,1e-3);QN.px=P.x;QN.py=P.y;
-  if(state==='play'&&!P.hidden&&P.moving&&mv<500){const r=mv<78?0:(mv-78)/42;if(r>0){QN.ev.push({x:P.x,y:P.y,amt:r*dt});QN.ripT-=dt;if(QN.ripT<=0&&QL.length){QN.ripT=0.34;QN.rip.push({x:P.x,y:P.y+2,t:0,a:Math.min(1,r*0.8)});}}}
+  if(state==='play'&&!P.hidden&&P.moving&&mv<500){const r=mv<78?0:(mv-78)/42;if(r>0){QN.ev.push({x:P.x,y:P.y,amt:r*dt,step:true,r:r});QN.ripT-=dt;if(QN.ripT<=0&&QL.length){QN.ripT=0.34;QN.rip.push({x:P.x,y:P.y+2,t:0,a:Math.min(1,r*0.8)});}}}
   QN.rip.forEach(r=>r.t+=dt);QN.rip=QN.rip.filter(r=>r.t<0.75);
   const evs=QN.ev;QN.ev=[];
   for(const Q of QL.slice())if(!Q.gone&&!Q.R.rect&&!(M.rooms||[]).includes(Q.R))qGone(Q);
@@ -7279,10 +7280,10 @@ function qStep(Q,dt,evs){
   /* слух: приманка (брошенная вещь, ваза, часы) главнее шагов — пока она бежит к ней и ищет там, шаги не слышит */
   if(Q.st!=='cut'&&Q.st!=='hang'&&Q.st!=='leave'&&Q.st!=='retreat'&&Q.st!=='attack'&&Q.cd<=0&&here){const HR=Q.lib?T*60:T*9;
     for(const e of evs){if(!e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
-      if(d<T*14){Q.sus=Math.max(Q.sus,1.05);Q.hx=e.x;Q.hy=e.y;Q.lureT=1;Q.pt=0;Q.acc=0;if(Q.st==='search'){Q.st='hunt';Q.t=0;}else if(Q.st==='hunt')Q.t=0;}}
+      if(d<((Q.lib||(Q.R&&Q.R.type==='biglib'))?T*80:T*14)){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.lureT=1;Q.pt=0;Q.acc=0;if(Q.st==='search'){Q.st='hunt';Q.t=0;}else if(Q.st==='hunt')Q.t=0;}}
     const busy=Q.lureT&&(Q.st==='hunt'||Q.st==='alert'||Q.st==='search'||Q.st==='listen');
     for(const e of evs){if(e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
-      if(busy||d>=HR)continue;const h=e.amt*(Q.lib?0.45+0.55*(1-d/HR):Math.pow(1-d/HR,1.3))*1.6;Q.sus+=h;
+      if(busy||d>=HR)continue;const h=e.amt*(Q.lib?0.45+0.55*(1-d/HR):Math.pow(1-d/HR,1.3))*1.6;Q.sus+=h;if((e.step?e.r>=0.05:h>=0.1)&&(Q.st==='roam'||Q.st==='listen'||Q.st==='search')){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.fast=1;}
       if(Q.st==='hunt'){Q.acc=(Q.acc||0)+h;if(Q.acc>=0.3){Q.acc=0;Q.hx=e.x;Q.hy=e.y;}}else if(h>=(Q.lastH||0)*0.6||Q.st==='roam'||Q.st==='listen'){Q.hx=e.x;Q.hy=e.y;Q.lastH=h;}}}
   Q.lastH=Math.max(0,(Q.lastH||0)-dt);
   Q.sus=Math.max(0,Math.min(1.4,Q.sus-dt*(Q.st==='hunt'?0.12:0.22)));
@@ -7316,7 +7317,7 @@ function qStep(Q,dt,evs){
       if(Q.sus>=1){Q.st='alert';Q.t=0;Q.pt=0;Q.acc=0;Q.scream=1;qSnd.screech(here?1:0.4);shake=Math.max(shake,here?7:2);if(here)MON.flick=Math.max(MON.flick,1);if(!QN.huntTold&&!Q.lureT){QN.huntTold=1;setTimeout(()=>toast('Она услышала! Прячься в шкаф или замри!',2200),300);}}
       else if(Q.t>2.4&&Q.sus<0.38){Q.st='roam';Q.t=0;Q.eye=0.6;Q.back=1;}break;
     /* встаёт на дыбы и кричит — у тебя есть миг, чтобы спрятаться, и только потом бежит */
-    case'alert':Q.spd=0;face(Q.hx,Q.hy,10);Q.eye=1;if(Q.t>(Q.lureT?0.45:0.7)){Q.st='hunt';Q.t=0;Q.pt=0;}break;
+    case'alert':Q.spd=0;face(Q.hx,Q.hy,10);Q.eye=1;if(Q.t>0.3){Q.st='hunt';Q.t=0;Q.pt=0;}break;
     case'hunt':{Q.pt-=dt;if(Q.pt<=0){Q.pt=0.3;Q.path=qPath(Q,Q.hx,Q.hy);if(!Q.path){Q.st='search';Q.t=0;break;}}
       const arrived=go(Q.lib?QSPD.runLib:QSPD.run);QN.skT-=dt;if(QN.skT<=0){QN.skT=0.08;qSnd.skitter(Math.max(0,1-dp/(T*10)));}
       if(dp<(sneakOn()?(P.moving?24:18):34)&&!P.hidden&&state==='play'){Q.st='attack';Q.t=0;Q.lunge=1;break;}
@@ -7863,7 +7864,7 @@ function eggPlace(C){const R=C.R,y0=R.y0,isF=(x,y)=>C.floor.has(x+','+y)&&!C.sid
 function eggXY(R,o){const x=(R.off+o.cx+(o.side<0?0:1))*T,y=(R.oy+o.cy-1)*T+T*0.42;return[x,y];}
 
 function eggWeb(g,x,y,side,dk){const a=0.42*(1-dk*0.7);if(a<0.03)return;g.save();g.translate(x,y);g.scale(-side,1);g.strokeStyle='rgba(232,234,240,'+a+')';g.lineWidth=0.5;
-  const R0=30,n=7;for(let i=0;i<=n;i++){const an=i/n*Math.PI/2;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(an)*R0,Math.sin(an)*R0);g.stroke();}
+  const R0=22,n=7;for(let i=0;i<=n;i++){const an=i/n*Math.PI/2;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(an)*R0,Math.sin(an)*R0);g.stroke();}
   for(let r=5;r<R0;r+=4.5){g.beginPath();for(let i=0;i<=n;i++){const an=i/n*Math.PI/2,rr=r*(1-0.08*Math.sin(i*2.3));i?g.lineTo(Math.cos(an)*rr,Math.sin(an)*rr):g.moveTo(Math.cos(an)*rr,Math.sin(an)*rr);}g.stroke();}
   g.restore();}
 /* На каждый такт шкатулки — шаг, подскок или бросок цилиндра. */
@@ -7875,7 +7876,7 @@ function drawDancer(g,o,t,dk,x0,y0){
   const toss=near*Math.max(0,Math.min(1,(beat-12)/4)),arc=4*toss*(near-toss);
   const bow=near*Math.sin(Math.PI*Math.max(0,Math.min(1,(beat-10)/2)));
   eggWeb(g,x0,y0,o.side,dk);
-  g.save();g.translate(cx,fy);g.scale(0.94,0.94);
+  g.save();g.translate(cx,fy);g.scale(0.55,0.55);
   g.lineJoin=g.lineCap='round';
   function oval(x,y,rx,ry,col){
     g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();
@@ -7941,8 +7942,8 @@ const monEntities5=monEntities;monEntities=function(L,t,vis){monEntities5(L,t,vi
 const EGG_NOTES=[523,659,784,659,698,880,784,659,587,698,880,698,659,784,1047,784];
 function eggTick(dt){if(mode!=='run'||!M||!M.rooms){EGG.near=0;return;}let best=1e9;
   for(const R of M.rooms){if(!R.lfx||R.n!==RUN.cur)continue;for(const o of R.lfx)if(o.k==='dancer'&&o.cx!=null){const p=eggXY(R,o);best=Math.min(best,Math.hypot(P.x-p[0],P.y-(p[1]+T*0.7)));}}
-  const tgt=best<T*2.6?1:0;EGG.near+=(tgt-EGG.near)*Math.min(1,dt*3);
-  if(best<T*5&&state==='play'){const v=Math.max(0,1-best/(T*5));EGG.beat-=dt;if(EGG.beat<=0){EGG.beat+=0.19;const n=EGG_NOTES[EGG.step%EGG_NOTES.length];
+  const tgt=best<T*1.25?1:0;EGG.near+=(tgt-EGG.near)*Math.min(1,dt*3);
+  if(best<T*1.25&&state==='play'){const v=Math.min(1,(1-best/(T*1.25))*2.2);EGG.beat-=dt;if(EGG.beat<=0){EGG.beat+=0.19;const n=EGG_NOTES[EGG.step%EGG_NOTES.length];
       try{tone(n,n*0.995,0.15,'square',0.018*v);if(EGG.step%2===0)tone(n/4,n/4.1,0.16,'triangle',0.04*v);}catch(e){}EGG.step++;}
     if(!EGG.seen&&best<T*2.2){EGG.seen=true;}}}
 const monUpdate2=monUpdate;monUpdate=function(dt){monUpdate2(dt);try{eggTick(dt);}catch(e){console.error(e);}};
@@ -8229,7 +8230,7 @@ function qBreath(v,inh){const a=AC;if(!a||v<0.004)return;try{const t0=a.currentT
 function qDread(dt){let k=0;if((mode==='run'||mode==='tut')&&state!=='dead')for(const Q of QL){if(Q.gone||!qHere(Q))continue;const d=Math.hypot(P.x-Q.x,P.y-Q.y);let kk=Math.max(0,Math.min(1,1-d/(T*9)));if(Q.st==='hang'||Q.st==='leave')kk*=1-Q.hang;k=Math.max(k,kk);}
   QD.k+=(k-QD.k)*Math.min(1,dt*2);const K=QD.k;if(K<0.01)return;
   /* шкатулка: медленная, расстроенная, иногда «запинается» */
-  QD.mb-=dt;if(QD.mb<=0){const slow=Math.random()<0.12;QD.mb=0.46*(slow?2.2:1)*(1+(Math.random()-0.5)*0.12);const f=QLULL[QD.mbi%QLULL.length]*(Math.random()<0.08?Math.pow(2,1/12):1);QD.mbi++;qPlink(f,0.05*Math.pow(K,1.1)+0.004,0);}
+  QD.mb-=dt;if(QD.mb<=0){const slow=Math.random()<0.12;QD.mb=0.46*(slow?2.2:1)*(1+(Math.random()-0.5)*0.12);const f=QLULL[QD.mbi%QLULL.length]*(Math.random()<0.08?Math.pow(2,1/12):1);QD.mbi++;/* музыка шкатулки убрана */}
   /* дыхание */
   QD.br-=dt;if(QD.br<=0){QD.brPh=1-QD.brPh;QD.br=QD.brPh?1.4:1.7;qBreath(0.07*Math.pow(K,1.5),!!QD.brPh);}
   /* паучки по краям экрана */
@@ -8549,7 +8550,7 @@ function qEdge(t){if(mode!=='run'&&mode!=='tut')return;if(state!=='play'&&state!
     g.save();g.translate(x,y);g.rotate(a);g.fillStyle=hot?'#ff6a3a':'#f0a050';g.beginPath();g.moveTo(22,0);g.lineTo(14,-5.5);g.lineTo(14,5.5);g.closePath();g.fill();g.restore();
     [[-3.6,1,2.3],[3.6,1,2.3],[-8,-2,1.3],[8,-2,1.3],[-2.6,-4.5,1.1],[2.6,-4.5,1.1],[-6.6,-6.2,1],[6.6,-6.2,1]].forEach(e=>{g.fillStyle=hot?'#ff7a30':'#ffb040';g.beginPath();g.arc(x+e[0],y+e[1]+1,e[2],0,7);g.fill();});}
   if(open)g.restore();}
-const monScreen9=monScreen;monScreen=function(t){monScreen9(t);try{qEdge(t);}catch(e){console.error(e);}};
+const monScreen9=monScreen;monScreen=function(t){monScreen9(t);};
 
 /* ---------- лампы гаснут в тот миг, когда рядом пролетает Шквал или Маятник ---------- */
 function lkey(l){const R=l.rn!=null?RUN.rooms[l.rn]:null;if(!R)return null;return Math.round(l.x-R.off*T)+','+Math.round(l.y-R.oy*T);}
@@ -13746,7 +13747,7 @@ function gramoTune20(dur){if(typeof os18!=='function')return;
 const noisyUse20=noisyUse;
 noisyUse=function(f){if(!f||f.k!=='gramo')return noisyUse20(f);const x=f.x+f.w/2,y=f.y+f.h;P.swing=1;const dur=7.5;f.lcd=tNow+26;f.play20=tNow+dur;
   try{gramoTune20(dur);}catch(e){}toast('Патефон заиграл — Королева пойдёт на музыку',1800);
-  for(let k=0;k<=5;k++)setTimeout(()=>{if(mode!=='run')return;try{makeNoise(x,y-10,1.55,true);}catch(e){}},k*1400);
+  for(let k=0;k<=14;k++)setTimeout(()=>{if(mode!=='run')return;try{makeNoise(x,y-10,1.55,true);}catch(e){}},k*550);
   const hx=f.x+f.w*0.2-3,hy=y-T*0.5-f.h*0.55-27,t0=tNow;for(let k=0;k<12;k++)setTimeout(()=>{if(mode!=='run')return;NOTES20.push({x:hx,y:hy,bx:x,by:y,t0:tNow,life:1.6+Math.random()*0.6,ph:Math.random()*6,dx:(Math.random()-0.5)*16,s:Math.random(),ch:Math.random()<0.6?'♪':'♫'});},k*600);};
 /* ---------- расставляем шумные вещи по всей библиотеке, подальше друг от друга и от входа ---------- */
 function libNoisy20(C){const R=C.R;if(!R||R.type!=='biglib')return;
