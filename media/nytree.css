@@ -1,0 +1,238 @@
+/* Звёздная ёлка */
+#nyt-layer {zoom:var(--cz,1)}
+#nyt-layer .nyt-fs:not(.on) {display:none}
+#nyt-layer #nyt-face {cursor:pointer}
+#nyt-layer .nyt-bub {top:186px;max-width:320px;overflow-wrap:anywhere;pointer-events:none}
+#nyt-layer .nyt-aur, #nyt-layer .nyt-ring {display:none}
+#nyt-layer .nyt-star-g > path:first-of-type {stroke:#ffed9c;fill:#273870;opacity:.94}
+#nyt-layer .nyt.deco .nyt-fs.on .nyt-ghost {fill:#082858;stroke:white;stroke-width:2;stroke-dasharray:none;animation:none;r:12}
+#nyt-layer .nyt.deco .nyt-tiers, #nyt-layer .nyt.deco .nyt-float {animation:none}
+#wf {
+  --title:"Yeseva One", Georgia, serif;
+  --floor:clamp(100px,15vh,154px);
+  --cap:clamp(106px,16vh,160px);
+  position:fixed;inset:0;display:none;isolation:isolate;overflow:hidden;
+  color:#fff;z-index:590;font:700 16px/1.26 "Exo 2",system-ui,sans-serif;
+  background:radial-gradient(ellipse at 50% 62%,#7ef9f0b0,transparent 46%),
+    linear-gradient(#060d31,#182f70 37%,#628acd 59%,#ffaab9 70%,#102352);
+  text-align:center;user-select:none;touch-action:manipulation;
+}
+#wf.visible {display:block;animation:wf-open .35s ease-out}
+#wf * {box-sizing:border-box}
+#wf button {cursor:pointer;touch-action:manipulation}
+#wf button:focus-visible {outline:3px solid #fff;outline-offset:4px}
+#wf button:active {scale:.95}
+#wf button {transition:scale .18s,filter .18s}
+@media (hover:hover) {#wf button:hover {scale:1.04;filter:brightness(1.13)}}
+#wf .wf-aurora {
+  position:absolute;inset:-25%;transform:rotate(-9deg);filter:blur(16px);
+  background:radial-gradient(ellipse 66% 38% at 20% 14%,transparent 55%,#37ffd92b 90%,#33ffd385 98%,transparent 101%),
+  radial-gradient(ellipse 63% 45% at 95% 22%,transparent 46%,#a67bfc45 82%,#7df6ee99 99%,transparent 101%);
+  animation:wf-air 13s ease-in-out infinite alternate;
+}
+#wf .wf-planet {
+  position:absolute;top:17%;right:14%;width:clamp(45px,7vw,124px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 75% 78%, #43418d 22%,#dc95cf 65%,#ffe4b2 78%);
+  box-shadow:0 0 42px #f3bcff61;transform:rotate(-27deg)
+}
+#wf .wf-planet:after {content:"";position:absolute;inset:33% -45%;border:4px solid #ffdbb3;border-top-color:transparent;border-radius:50%;box-shadow:0 3px 1px #ff96bd7a}
+#wf .wf-stars,#wf .wf-wood,#wf .wf-flakes {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wf-flakes i {position:absolute;top:-10px;background:white;border-radius:50%;box-shadow:0 0 7px white;aspect-ratio:1;animation:wf-fall linear infinite;opacity:.75}
+#wf:after {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 53%,#05143d75),linear-gradient(transparent 77%,#071847a6)}
+#wf #nyt-layer {zoom:1;position:absolute;z-index:2}
+#wf .nyt-island {opacity:0}
+#wf .nyt-front {transform:translateY(-5px)}
+#wf .nyt-mote {display:none}
+#wf .nyt-aura {background:radial-gradient(ellipse at center,#ffeacc80,transparent 68%)}
+#wf .nyt-pop:before {content:"";position:absolute;width:420px;left:-10px;height:53px;bottom:9px;border-radius:50%;background:radial-gradient(closest-side,#142262b3,#24397a63,transparent)}
+#wf-floor {position:absolute;left:0;right:0;top:calc(var(--cap) + env(safe-area-inset-top));bottom:calc(var(--floor) + env(safe-area-inset-bottom));pointer-events:none}
+#wf.editing {--floor:184px;--cap:54px}
+#wf-controls {position:absolute;inset:0;pointer-events:none;z-index:3;text-shadow:0 2px 6px #000840}
+#wf-controls button {pointer-events:auto;font:inherit;color:inherit;background:none;border:0}
+#wf header {position:absolute;inset:calc(2.6vh + env(safe-area-inset-top)) 0 auto;line-height:1.1}
+#wf header small {color:#ffd98b;font-size:clamp(9px,1.3vh,14px);letter-spacing:.26em}
+#wf header h2 {margin:5px 0 7px;color:#ffefc6;font:400 clamp(36px,min(7.5vh,7vw),86px)/1 var(--title);text-shadow:0 3px 0 #af6936,0 6px 12px #020d39,0 0 28px #ffb84566}
+#wf header div {font-size:clamp(12px,1.8vh,19px);color:#c3eaff}
+#wf header b {color:white}
+#wf header button {text-decoration:underline}
+#wf .wf-round {position:absolute;top:calc(4vh + env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;border:1px solid #98d7ff80;background:#102859aa;font:700 24px/1 system-ui}
+.wf-back {left:4%}.wf-audio {right:4%}
+#wf .wf-medal {
+  position:absolute;top:40%;width:clamp(160px,17vw,224px);border:2px solid #ffdf97;
+  border-radius:50% 50% 26px 26px / 22px 22px 26px 26px;padding:26px 12px 16px;
+  background:linear-gradient(160deg,#254579,#09214d 81%);box-shadow:0 5px 0 #0c193c,0 10px 24px #001c5663,inset 0 2px 3px #fff3;
+}
+#wf .wf-medal span:first-child {position:absolute;top:-57px;left:50%;translate:-50% 0;width:78px;filter:drop-shadow(0 6px 6px #091c4d77)}
+.wf-medal svg {width:100%;display:block}
+#wf .wf-medal b {display:block;font:400 clamp(15px,1.5vw,20px)/1.2 var(--title);color:#ffefc6}
+#wf .wf-medal em {display:block;font:700 15px/1.5 "Exo 2",system-ui;color:white;margin:5px 0}
+.wf-bar {display:block;border-radius:10px;background:#030f32;height:10px;padding:2px;box-shadow:0 1px #ffffff42}
+.wf-bar i {display:block;height:100%;border-radius:8px;background:linear-gradient(#ffed81,#ff9c24);box-shadow:0 0 7px #ffdb65}
+.wf-toys .wf-bar i {background:linear-gradient(#8affdb,#0ed997);box-shadow:0 0 7px #22ffda}
+.wf-toys,.wf-top {right:calc(50% + min(32vh,22vw))}
+.wf-star,.wf-gifts {left:calc(50% + min(32vh,22vw))}
+#wf .wf-gifts,#wf .wf-top {top:69%;width:clamp(132px,13vw,178px);padding-bottom:12px}
+.wf-gifts strong {position:absolute;right:7px;top:-16px;border:2px solid #ffe6a1;background:#d61646;border-radius:20px;min-width:30px;padding:3px}
+#wf footer {position:absolute;inset:auto 0 calc(2.4vh + env(safe-area-inset-bottom));font-size:14px}
+#wf footer div {margin-top:13px}
+#wf footer b {color:#ffed98}
+#wf footer div button {margin-left:10px;text-decoration:underline;text-underline-offset:3px}
+#wf .wf-main {
+  position:relative;font:400 clamp(20px,3.2vh,31px)/1.15 var(--title);padding:.53em 1.65em;color:#fffae8;
+  border-radius:40px;border:3px solid #ffe199;background:linear-gradient(#ff7775 0,#ee3752 46%,#c41440 50%,#a30936);
+  box-shadow:inset 0 2px 2px #fff9,0 4px #7f2746,0 6px #f0ad57,0 10px 25px #060f42aa;
+  text-shadow:0 2px 1px #7d0f36;letter-spacing:.01em
+}
+.wf-main:before,.wf-main:after {content:"✦";position:absolute;left:.7em;top:.82em;color:#ffe7a2;font-size:.8em}
+.wf-main:after {left:auto;right:.7em}
+#wf.editing footer,#wf.editing .wf-medal,#wf.editing header small,#wf.editing header div {display:none}
+#wf.editing header {top:12px}
+#wf.editing header h2 {font-size:26px}
+#wf.editing .wf-round {top:10px;width:36px;height:36px}
+#nyt-sheet.on {align-items:center;background:#020b26b8;backdrop-filter:blur(7px)}
+#nyt-sheet .nyt-card {width:min(495px,95%);border:2px solid #ffda8d;border-radius:26px;background:linear-gradient(#1e3d72,#091c48);padding:16px;box-shadow:0 18px 68px #051132;scrollbar-width:thin;scrollbar-color:#6b91ce transparent}
+#nyt-sheet .nyt-hd {margin:0 0 12px;justify-content:space-between}
+#nyt-sheet .nyt-ttl,#nyt-sheet h4,#nyt-sheet .nyt-btn.big {font-family:"Yeseva One",Georgia,serif!important;letter-spacing:0}
+#nyt-sheet .nyt-ttl {font-size:26px!important}
+#nyt-sheet h4 {font-size:20px}
+#nyt-sheet .nyt-sec {background:#0b1c4594;border:1px solid #b1dbff47;border-radius:16px;margin-bottom:9px}
+#nyt-sheet .nyt-note {color:#e0edff;font-size:14px;line-height:1.45}
+#nyt-sheet .nyt-btn.big {font-size:18px}
+#nyt-sheet .nyt-bal {padding:8px 0}
+#nyt-tray .tr-it {background:linear-gradient(#244b7f,#11285d);border-color:#9bdcff66}
+#nyt-tray .tr-it.on {border-color:#ffe693}
+#nyt-box .stage {background:none;border:none;padding:0}
+#nyt-box .prog {display:none}
+#nyt-box .nb-snow {pointer-events:none}
+#nyt-box .cap {pointer-events:none}
+#nyt-adm .nyt-rwr {border-radius:14px}
+@keyframes wf-air {to{transform:rotate(6deg) scale(1.1);opacity:.73}}
+@keyframes wf-fall {to{transform:translate(40px,110vh)}}
+@keyframes wf-open {from{opacity:0}}
+@media(max-width:760px),(max-aspect-ratio:1/1) {
+  #wf {--cap:clamp(87px,14vh,130px);--floor:clamp(155px,22vh,208px)}
+  #wf .wf-wood {width:142%;left:-21%}
+  #wf .wf-planet {top:15%;right:16%}
+  #wf header {top:calc(2vh + env(safe-area-inset-top))}
+  #wf header small {letter-spacing:.12em;font-size:9px}
+  #wf header h2 {font-size:clamp(25px,min(8.1vw,5.6vh),48px)}
+  #wf .wf-round {width:35px;height:35px;font-size:18px;top:calc(4vh + env(safe-area-inset-top))}
+  #wf .wf-back {left:9px}#wf .wf-audio {right:9px}
+  #wf .wf-toys,#wf .wf-star {top:auto;bottom:calc(var(--floor) - 53px + env(safe-area-inset-bottom));width:min(44%,200px);padding:8px 9px;border-radius:18px}
+  #wf .wf-toys {right:51%}#wf .wf-star {left:51%}
+  #wf .wf-medal b {font-size:14px}
+  #wf .wf-medal em {font-size:12px;margin:2px 0}
+  #wf .wf-medal span:first-child {width:38px;top:-24px;left:11%}
+  #wf .wf-gifts,#wf .wf-top {top:23%;border:none;width:84px;box-shadow:none;background:none;padding:0}
+  #wf .wf-top {left:0;right:auto}#wf .wf-gifts {right:0;left:auto}
+  #wf .wf-gifts span,#wf .wf-top span {position:static;display:block;margin:auto;width:52px;translate:none}
+  #wf .wf-gifts b,#wf .wf-top b {font:700 13px "Exo 2",system-ui;color:white;text-shadow:0 1px 5px #051337,0 1px 3px #051337}
+  #wf .wf-gifts strong {top:0;right:0;font-size:12px;min-width:24px}
+  #wf footer {font-size:12px;bottom:calc(2.2vh + env(safe-area-inset-bottom))}
+  #wf .wf-main {font-size:clamp(18px,2.4vh,24px)}
+  #wf.editing {--floor:168px}
+  #nyt-tray .tr-it {width:48px;height:58px}
+  #nyt-tray .tr-tx b {font-size:12px}
+  #nyt-tray .tr-tx small {font-size:11px}
+  #nyt-tray .nyt-btn.sm {font-size:12px;padding:7px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #wf {--cap:47px;--floor:70px}
+  #wf header {top:6px}
+  #wf header h2 {font-size:22px;margin:0}
+  #wf header small {display:none}
+  #wf .wf-main {font-size:15px}
+  #wf footer {bottom:3px;font-size:11px}
+  #wf .wf-toys,#wf .wf-star {top:37%;bottom:auto;width:150px;padding:6px}
+  #wf .wf-toys,#wf .wf-top {left:3%;right:auto}
+  #wf .wf-star,#wf .wf-gifts {right:3%;left:auto}
+  #wf .wf-top,#wf .wf-gifts {top:77%;width:150px}
+  #wf .wf-medal span:first-child,#wf .wf-top span,#wf .wf-gifts span {width:38px;position:absolute;left:50%;top:-39px;translate:-50% 0}
+  #wf .wf-medal b {font-size:14px}
+  #wf.editing {--cap:4px;--floor:138px}
+  #wf.editing header {display:none}
+  #nyt-tray .tr-list {padding-top:2px}
+  #nyt-tray .tr-it {height:46px;width:44px}
+  #nyt-tray .tr-bar {padding:3px;margin-bottom:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  #wf *, #nyt-layer *, #nyt-box *, #nyt-sheet *, #nyt-box, #wf {animation:none!important;transition:none!important}
+  #wf .wf-flakes,#nyt-box .nyt-conf {display:none}
+}
+
+/* Keep the badges stationary so their hit areas stay put. */
+#nyt-hud.on.alert {animation:none;box-shadow:0 0 17px #ffc342bf}
+#nyt-box #nb-prog {display:none}
+#nyt-box #nb-stage {overflow:visible}
+#nyt-box #nb-stage:disabled {opacity:1}
+#nyt-layer .nyt.deco .nyt-bub {top:85px;font-size:15px}
+#nyt-layer .nyt.deco .nyt-front {opacity:.25}
+#nyt-layer .nyt.deco .nyt-star-g {pointer-events:none}
+#nyt-sheet .nyt-hd {position:sticky;top:-16px;z-index:5;padding:12px 0;background:#1d396b}
+#nyt-sheet .nyt-card {padding-top:4px}
+#nyt-sheet .nyt-hd .nyt-x {flex-shrink:0}
+#nyt-sheet .nyt-sec h4 {text-shadow:none}
+#nyt-sheet .nyt-sec.nyt-mega {background:radial-gradient(ellipse at 50% 20%,#773c91,#291850);border-color:#ffc967}
+#nyt-sheet .nyt-sec.nyt-mega.locked {opacity:1}
+#nyt-sheet .nyt-note b {color:#ffe7a4}
+#nyt-sheet .nyt-note {overflow-wrap:anywhere}
+#nyt-adm details.rfa-box>summary {cursor:pointer;padding:7px 0;color:#ffe5ac;font-weight:800}
+#nyt-adm .rfa-hero {background:linear-gradient(155deg,#173e63,#054b4b);border:1px solid #f3cb7c88}
+#nyt-adm .rfa-row {flex-wrap:wrap}
+#nyt-adm .rfa-row select {min-width:0;max-width:100%}
+#nyt-adm .rfa-f {min-width:0}
+#nyt-adm .rfa-f input {max-width:100%}
+@media(max-width:760px),(max-aspect-ratio:1/1) {
+  #wf .wf-gifts span:first-child,#wf .wf-top span:first-child {position:static;display:block;margin:auto;width:52px;translate:none}
+  #wf .wf-wood {width:118%;left:-9%}
+  #wf .wf-gifts,#wf .wf-top {top:25%}
+  #wf .wf-toys,#wf .wf-star {padding-top:10px}
+  #wf .wf-toys span:first-child,#wf .wf-star span:first-child {top:-24px;width:33px}
+  #wf .wf-toys b,#wf .wf-star b {padding-left:6px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #wf .wf-medal span:first-child {width:34px;position:absolute;left:50%;top:-33px;translate:-50% 0}
+  #wf .wf-top,#wf .wf-gifts {top:76%}
+  #wf .wf-gifts strong {top:-25px;right:19px}
+}
+@media(max-width:360px) {
+  #wf .wf-medal b {font-size:12px}
+  #wf header small {letter-spacing:.04em}
+  #wf .wf-main {font-size:16px}
+  #nyt-tray .tr-ico {display:none}
+  #nyt-sheet .nyt-ttl {font-size:21px!important}
+}
+
+body:has(#wf.visible) :is(#snow-flakes,#snow-piles) {visibility:hidden}
+#nyt-box .wf-orbit {
+  position:absolute;inset:-9%;pointer-events:none;border-radius:50%;border:1px dashed #fff3;
+  animation:wf-spin 16s linear infinite
+}
+#nyt-box .wf-orbit:before,#nyt-box .wf-orbit:after {
+  content:"✦";font-size:30px;color:#fffbcb;text-shadow:0 0 16px #fff3b1;
+  position:absolute;left:50%;top:0;transform:translate(-50%,-50%)
+}
+#nyt-box .wf-orbit:after {top:100%;font-size:20px}
+#nyt-box .wf-orbit.inner {inset:-2%;animation-direction:reverse;animation-duration:12s;opacity:.72}
+#nyt-box .stage:disabled .wf-orbit {animation:wf-charge 1.4s cubic-bezier(.44,.02,.72,.26) forwards}
+#nyt-box .cap {margin-top:42px}
+#nyt-box .stage .gb {overflow:visible}
+#nyt-box .mg-res.on {padding-top:22px}
+#nyt-box .mg-res .mg-t {padding-top:10px}
+#nyt-box .mg-grid .mg-c:last-child {grid-column:1/-1}
+@keyframes wf-charge {to{transform:rotate(540deg) scale(.18);opacity:0}}
+@keyframes wf-spin {to{transform:rotate(360deg)}}
+@media (max-width:760px),(max-aspect-ratio:1/1) {
+  #wf #nyt-layer .nyt-bub {top:156px;max-width:235px;font-size:15px}
+  #wf #nyt-layer .nyt.deco .nyt-bub {top:96px;max-width:322px}
+}
+@media (max-height:510px) {
+  #nyt-box #nb-stage {width:52vh;height:52vh}
+  #nyt-box .cap {margin-top:20px}
+  #nyt-box .rw.on {overflow:auto}
+}
+@media (prefers-reduced-motion:reduce) {
+  #nyt-box .wf-orbit {display:none}
+  #nyt-box .mg-c {opacity:1!important;transform:none!important}
+  #nyt-box .rw .rc {opacity:1!important;transform:none!important}
+}

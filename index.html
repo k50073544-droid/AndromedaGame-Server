@@ -8328,8 +8328,8 @@ function planetOpts(sel){
   return '<option value="">— без планеты (просто точка в космосе) —</option>'+ps.map(p=>'<option value="'+p.id+'" '+(p.id===sel?'selected':'')+'>'+esc(p.username)+' · '+p.size+'px'+(p.comment?' · '+esc(String(p.comment).slice(0,22)):'')+'</option>').join('');
 }
 /* ---------- вкладка 👁: всё управление по разделам ---------- */
-const CATS=[['home','📊','Обзор'],['plan','📅','Расписание'],['look','🎨','Вид'],['dlg','💬','Диалоги'],['quest','✧','Задания'],['rep','⚖','Репутация'],['scare','😱','Скримеры'],['prank','🃏','Пранки'],['rift','🌀','Разлом'],['event','⚔','Ивент'],['marks','🧿','Метки'],['ach','🏆','Ачивки']];
-function catCur(){let c=R.cat||lsGet('rfa_cat')||'home';if(c==='timer')c='plan';if(!CATS.some(x=>x[0]===c))c='home';return R.cat=c;}
+const CATS=[['winter','🎄','Ёлочка'],['home','📊','Обзор'],['plan','📅','Расписание'],['look','🎨','Вид'],['dlg','💬','Диалоги'],['quest','✧','Задания'],['rep','⚖','Репутация'],['scare','😱','Скримеры'],['prank','🃏','Пранки'],['rift','🌀','Разлом'],['event','⚔','Ивент'],['marks','🧿','Метки'],['ach','🏆','Ачивки']];
+function catCur(){let c=R.cat||lsGet('rfa_cat')||'winter';if(c==='timer')c='plan';if(!CATS.some(x=>x[0]===c))c='home';return R.cat=c;}
 function catBar(cur){return '<div class="rfa-cbw" id="rfa-cbw"><button class="rfa-ca l" title="Назад" aria-label="Назад">‹</button><div class="rfa-cats" id="rfa-cats">'+CATS.map(c=>'<button class="rfa-cat-b'+(c[0]===cur?' on':'')+'" onclick="RIFT.a.cat(\''+c[0]+'\')"><i>'+c[1]+'</i><span>'+c[2]+'</span></button>').join('')
   +'<button class="rfa-cat-b rfa-cat-t'+(TM.on?' on':'')+'" onclick="RIFT.test.open()"><i>🧪</i><span>Тест</span></button></div><button class="rfa-ca r" title="Дальше" aria-label="Дальше">›</button></div>';}
 /* на компьютере разделы листаются колесом мыши, перетаскиванием и стрелками */
@@ -8364,7 +8364,7 @@ function admRender(){
   if(['home','event','rift'].includes(cur))planLoad();
   requestAnimationFrame(()=>{p.querySelectorAll('textarea.ph-t,textarea.ed-ta').forEach(autoH);const on=p.querySelector('.rfa-cat-b.on');const bar=$('rfa-cats');if(on&&bar){const r=on.offsetLeft-bar.clientWidth/2+on.offsetWidth/2;bar.scrollLeft=Math.max(0,r);}catBarBind();});
 }
-const CAT_R={home:catHome,plan:catPlan,look:catLook,dlg:catDlg,quest:catQuest,rep:catRep,scare:catScare,prank:()=>window.PRANK?PRANK.adm():'<div class="rfa-box"><div class="rfa-note">Пранки не загрузились — обнови страницу.</div></div>',rift:catRift,event:catEvent,marks:catMarks,ach:catAch};
+const CAT_R={winter:()=>window.NYT?NYT.adm():'Ёлочка загружается…',home:catHome,plan:catPlan,look:catLook,dlg:catDlg,quest:catQuest,rep:catRep,scare:catScare,prank:()=>window.PRANK?PRANK.adm():'<div class="rfa-box"><div class="rfa-note">Пранки не загрузились — обнови страницу.</div></div>',rift:catRift,event:catEvent,marks:catMarks,ach:catAch};
 function godErrBox(){return '<div class="rfa-box"><div class="rfa-note">'+(R.godErr?'⚠️ '+esc(R.godErr):'Загрузка…')+'</div></div>';}
 function swR(on,label,onch,sub,id){return '<label class="rfa-sw"><input type="checkbox" '+(id?'id="'+id+'" ':'')+(on?'checked ':'')+(onch?'onchange="'+onch+'"':'')+'><i></i><span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></label>';}
 function fld(id,label,val,max,ph,hint){return '<div class="rfa-f"><label for="'+id+'">'+label+'</label><input type="text" id="'+id+'" maxlength="'+max+'" value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'">'+(hint?'<small>'+hint+'</small>':'')+'</div>';}
@@ -16118,5 +16118,7 @@ window.freshProfileThrottled=function(){
 <script src="media/snow.js?v=4" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
 <script src="media/brush.js?v=8" defer></script>
+<link rel="stylesheet" href="media/nytree.css?v=4">
+<script src="media/nytree.js?v=4" defer></script>
 </body>
 </html>
