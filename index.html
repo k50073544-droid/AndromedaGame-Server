@@ -4268,8 +4268,60 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       toGame({type:'andra-archive-result',success:r.success,admin:!!r.admin&&isAdmin(),progress,lore:r.lore||{}});
       if(!archiveQueue.size&&r.success){clearTimeout(archiveRetry);archiveRetry=0;}
     }
+    const leafKey=archiveStore+'.leaves';
+    let leafFound=[],leafVersion=0,leafRetry;
+    try{leafFound=JSON.parse(localStorage.getItem(leafKey)||'[]')}catch{}
+    async function loadLeaves(edit=null){
+      const version=++leafVersion;
+      try{
+        const {data}=await sb.rpc('hotel_leaves',{p_player:playerId,p_found:leafFound,p_edit:edit});
+        if(!archiveActive())return;
+        if(!data?.success)throw Error();
+        if(version===leafVersion||edit)toGame({type:'hotel-pages',...data});
+      }catch{
+        if(edit)toGame({type:'hotel-pages',success:false});
+        else if(archiveActive()){clearTimeout(leafRetry);leafRetry=setTimeout(()=>{if(archiveActive())loadLeaves()},12000)}
+      }
+    }
+    // A diary is local to the account on this browser. Images never leave the device.
+    let journalDB;
+    async function journal(entry){
+      try{
+        journalDB??=new Promise((resolve,reject)=>{
+          const req=indexedDB.open('hotelDiary1',1);
+          req.onupgradeneeded=()=>req.result.createObjectStore('runs');
+          req.onsuccess=()=>resolve(req.result);req.onerror=reject;
+        });
+        const db=await journalDB,tx=db.transaction('runs',entry?'readwrite':'readonly'),store=tx.objectStore('runs');
+        const prefix=archiveStore+'.run.';
+        if(entry)store.put(entry,prefix+entry.when);
+        const q=store.openCursor(IDBKeyRange.bound(prefix,prefix+'~'),'prev'),rows=[];
+        q.onsuccess=()=>{
+          const c=q.result;
+          if(c){if(rows.length<30)rows.push(c.value);else if(entry)c.delete();else return;c.continue()}
+        };
+        tx.oncomplete=()=>{if(archiveActive())toGame({type:'hotel-history',rows})};
+        tx.onabort=()=>toGame({type:'hotel-history',failed:true});
+      }catch{toGame({type:'hotel-history',failed:true})}
+    }
+    function moreArchive(d){
+      if(d.type==='andra-archive-open')loadLeaves();
+      if(d.type==='andra-archive-history')journal();
+      if(d.type==='andra-archive-record'&&Number.isSafeInteger(d.entry?.when)&&JSON.stringify(d.entry).length<240000)journal(d.entry);
+      if(!archiveIds.has(d.id)||!Number.isSafeInteger(d.n))return;
+      if(d.type==='andra-archive-leaf'&&d.n>=3){
+        const k=d.id+'.'+d.n;
+        if(!leafFound.includes(k))leafFound.push(k);
+        try{localStorage.setItem(leafKey,JSON.stringify(leafFound))}catch{}
+        loadLeaves();
+      }
+      if(d.type==='andra-archive-write'&&isAdmin()&&playerId&&typeof d.body==='string'&&d.body.length<=1200)
+        loadLeaves({id:d.id,n:d.n,body:d.body});
+    }
+
     const onHotelArchive=async e=>{
       if(e.source!==frameWin||!archiveActive())return;
+      moreArchive(e.data||{});
       const {type,id,bits,parts}=e.data||{};
       if(type==='andra-archive-open'){syncArchive();return;}
       if(!archiveIds.has(id))return;
