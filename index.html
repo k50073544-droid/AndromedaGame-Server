@@ -4166,6 +4166,44 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       iframe.dataset.hotel='';
       pauseHotelRadio(bgMusicAudio);
     }
+    // В sandbox игры localStorage недоступен. Храним только ожидающие подтверждения ключи.
+    const eggOwner=()=>currentUser?.id?'u.'+currentUser.id:currentGuestData?.id?'g.'+currentGuestData.id:null;
+    const owner=eggOwner();
+    const eggStore='hotel.pending.v1.'+owner;
+    function pendingEggs(add,remove){
+      if(!owner)return [];
+      try{
+        const saved=JSON.parse(localStorage.getItem(eggStore)||'[]');
+        const q=new Set(Array.isArray(saved)?saved:[]);
+        if(typeof add==='string'&&/^[a-z0-9_]{1,40}$/.test(add))q.add(add);
+        for(const id of remove||[])q.delete(id);
+        const ids=[...q].slice(-120);
+        if(add||remove)localStorage.setItem(eggStore,JSON.stringify(ids));
+        return ids;
+      }catch(_){return [];}
+    }
+    const onHotelEgg=async e=>{
+      if(e.source!==frameWin||g.code?.type!=='doors2d')return;
+      const {type:t,egg,request}=e.data||{};
+      if(t==='andra-doors-pending'){pendingEggs(egg);return;}
+      const gid=currentUser?null:(currentGuestData?.id||null);
+      const rpc={
+        'andra-doors-eggs':['doors_eggs_open',{p_guest_id:gid,p_tz:parseInt(e.data?.tz,10)||0}],
+        'andra-doors-egg':['doors_egg_claim',{p_session:String(e.data?.session||''),p_egg:String(egg||'').slice(0,40),p_guest_id:gid}],
+        'andra-doors-eggs-admin':['doors_eggs_admin',{p_guest_id:gid}],
+        'andra-doors-eggs-reset':['doors_eggs_reset',{p_guest_id:gid}]
+      };
+      if(!Object.hasOwn(rpc,t))return;
+      if(owner!==eggOwner()){toGame({type:t+'-result',egg,request,success:false,message:'need_login'});return;}
+      let r;
+      try{const q=await sb.rpc(...rpc[t]);if(!q.error)r=q.data;}catch(_){}
+      if(!r)r={success:false,message:'net'};
+      if(t==='andra-doors-eggs'&&r.success)r.pending=pendingEggs(null,Object.keys(r.found||{}));
+      if(t==='andra-doors-egg'&&(r.success||['cond','bad_egg'].includes(r.message)))pendingEggs(null,[egg]);
+      if(t==='andra-doors-eggs-reset'&&r.success){try{localStorage.removeItem(eggStore);}catch(_){}}
+      toGame({type:t+'-result',egg,request,...r});
+    };
+    if(g.code?.type==='doors2d')window.addEventListener('message',onHotelEgg);
     iframe.srcdoc=html;
     try{if(window.RIFT&&RIFT.gq)RIFT.gq.open(g,iframe);}catch(_){}
     if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStart(gameId,g.title,iframe,overlay);
@@ -4285,7 +4323,7 @@ const onMsg=async(e)=>{
       refreshTabletHeader();
     }
   }
-  {const t=e.data?.type,gid=currentUser?null:(currentGuestData?.id||null),F={'andra-doors-eggs':['doors_eggs_open',{p_guest_id:gid,p_tz:parseInt(e.data?.tz,10)||0}],'andra-doors-egg':['doors_egg_claim',{p_session:String(e.data?.session||''),p_egg:String(e.data?.egg||'').slice(0,40),p_guest_id:gid}],'andra-doors-eggs-admin':['doors_eggs_admin',{p_guest_id:gid}],'andra-doors-eggs-reset':['doors_eggs_reset',{p_guest_id:gid}]}[t];if(F){let r;try{const q=await sb.rpc(F[0],F[1]);r=q.error?{success:false,message:'net'}:q.data;}catch(_){r={success:false,message:'net'};}toGame({type:t+'-result',egg:e.data.egg,...(r||{success:false,message:'net'})});}}
+
   if(e.data?.type==='andra-fish-cat'){const{error:catErr}=await sb.rpc('fish_cat_steal',{p_amount:parseInt(e.data.amount,10)||0,p_guest_id:currentUser?null:(currentGuestData?.id||null)});if(!catErr){if(currentUser){const{data:fp}=await sb.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();if(fp)currentProfile=fp;}else if(currentGuestData?.id){const{data:fg}=await guestRow(currentGuestData.id);if(fg)currentGuestData=fg;}refreshTabletHeader();}}
     };
     const onRec=async(e)=>{
@@ -4321,7 +4359,7 @@ const onMsg=async(e)=>{
         if(iframe.pausedRadio===bgMusicAudio&&bgMusicAudio?.paused)bgMusicAudio.play().catch(()=>{});
         if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStop();
         trackGameOnline(null);
-        setTimeout(()=>{window.removeEventListener('message',onMsg);window.removeEventListener('message',onRec);},8000);
+        setTimeout(()=>{window.removeEventListener('message',onHotelEgg);window.removeEventListener('message',onMsg);window.removeEventListener('message',onRec);},8000);
       },400);
     };
   }catch(err){

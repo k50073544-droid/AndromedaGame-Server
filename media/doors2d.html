@@ -11452,36 +11452,73 @@ function mwInit(){MW.ready=1;mwInputInit();try{mwEggsInit();}catch(e){console.er
 /* сайт: andra-doors-eggs → doors_eggs_open, andra-doors-egg → doors_egg_claim, andra-doors-eggs-admin, andra-doors-eggs-reset */
 const MSV={on:0,st:'wait',sess:null,admin:0,total:0,q:[],inq:{},busy:0,wait:0,rules:null,test:0,warned:0,cur:null};
 function msvPost(m){try{if(window.parent&&window.parent!==window){window.parent.postMessage(m,'*');return true;}}catch(e){}return false;}
-function msvSaveQ(){try{lsSet('d2d_eggq',JSON.stringify(MSV.q.slice(0,120)));}catch(e){}}
-function msvLoadQ(){try{const a=JSON.parse(lsGet('d2d_eggq')||'[]');if(Array.isArray(a))for(const id of a)if(typeof id==='string'&&mwEgg(id)&&!MSV.inq[id]){MSV.q.push(id);MSV.inq[id]=1;}}catch(e){}}
-function msvOpen(){if(!MSV.on)MSV.st='wait';if(!msvPost({type:'andra-doors-eggs',tz:-new Date().getTimezoneOffset()})){MSV.st='off';mwWallRefresh();return;}
-  clearTimeout(MSV.ot);MSV.ot=setTimeout(()=>{if(!MSV.on){MSV.st='off';mwWallRefresh();}},9000);}
-/* находка → в очередь; засчитывается, только когда сервер подтвердит */
-function msvFound(id){if(MWS.f[id]||MSV.inq[id])return false;MSV.q.push(id);MSV.inq[id]=1;msvSaveQ();msvPump();return true;}
-function msvDone(id){const i=MSV.q.indexOf(id);if(i>=0)MSV.q.splice(i,1);delete MSV.inq[id];msvSaveQ();}
-function msvPump(){if(MSV.busy||!MSV.on||!MSV.sess||!MSV.q.length||Date.now()<MSV.wait)return;
-  const id=MSV.q[0];MSV.busy=1;MSV.cur=id;msvPost({type:'andra-doors-egg',session:MSV.sess,egg:id});
-  clearTimeout(MSV.bt);MSV.bt=setTimeout(()=>{MSV.busy=0;MSV.wait=Date.now()+4000;},12000);}
-function msvOnClaim(d){clearTimeout(MSV.bt);MSV.busy=0;const id=typeof d.egg==='string'?d.egg:MSV.cur;if(!id)return;
-  if(d.success){msvDone(id);MSV.wait=Date.now()+2100;if(!MWS.f[id]){MWS.f[id]=+d.at||Date.now();const e=mwEgg(id);if(e&&!d.already)mwKeyToast(e,'ok');MW.newKey=id;MW.newKeyT=MW.t;mwWallRefresh();mwItemLabels();setTimeout(mwMilestone,2600);}}
-  else{const m=String(d.message||'');
-    if(m==='slow'||m==='early'||m==='limit'){MSV.wait=Date.now()+Math.max(2,Math.min(900,+d.retry||2))*1000+250;if(m!=='slow'&&MSV.q.length>1)MSV.q.push(MSV.q.shift());}
-    else if(m==='no_session'){MSV.on=0;MSV.sess=null;MSV.wait=Date.now()+1500;msvOpen();}
-    else if(m==='net'){MSV.wait=Date.now()+8000;}
-    else msvDone(id);/* req / cond / bad_egg — сервер не засчитал */}
-  setTimeout(msvPump,60);}
+let eggRequest=0;
+const eggDue=new Map();
+function msvOffline(){
+  MSV.on=0;MSV.sess=null;MSV.st='off';mwWallRefresh();
+  clearTimeout(MSV.ot);MSV.ot=setTimeout(msvOpen,10000);
+}
+function msvOpen(){
+  clearTimeout(MSV.ot);MSV.st='wait';
+  MSV.openId=++eggRequest;
+  if(!msvPost({type:'andra-doors-eggs',request:MSV.openId,tz:-new Date().getTimezoneOffset()})){MSV.st='off';mwWallRefresh();return;}
+  MSV.ot=setTimeout(msvOffline,12000);
+}
+function msvQueue(id){
+  if(typeof id!=='string'||!mwEgg(id)||MWS.f[id]||MSV.inq[id])return false;
+  MSV.q.push(id);MSV.inq[id]=1;return true;
+}
+function msvFound(id){
+  if(!msvQueue(id))return false;
+  msvPost({type:'andra-doors-pending',egg:id});
+  mwWallRefresh();msvPump();return true;
+}
+function msvDone(id){
+  const i=MSV.q.indexOf(id);if(i>=0)MSV.q.splice(i,1);
+  delete MSV.inq[id];eggDue.delete(id);
+}
+function msvPump(){
+  if(MSV.busy||!MSV.on||!MSV.sess||Date.now()<MSV.wait)return;
+  const id=MSV.q.find(k=>!(eggDue.get(k)>Date.now()));if(!id)return;
+  MSV.busy=1;MSV.cur=id;MSV.claimId=++eggRequest;
+  msvPost({type:'andra-doors-egg',request:MSV.claimId,session:MSV.sess,egg:id});
+  MSV.bt=setTimeout(()=>{MSV.busy=0;MSV.cur=null;eggDue.set(id,Date.now()+4000);msvPump();},12000);
+}
+function msvOnClaim(d){
+  const id=MSV.cur;
+  if(!id||d.egg!==id||(d.request!=null&&d.request!==MSV.claimId))return;
+  clearTimeout(MSV.bt);MSV.busy=0;MSV.cur=null;
+  const m=d.message,e=mwEgg(id);
+  if(d.success){
+    msvDone(id);MSV.wait=Date.now()+2100;
+    for(const [k,v] of eggDue)if(v===Infinity)eggDue.delete(k);
+    if(!MWS.f[id]){
+      MWS.f[id]=+d.at||Date.now();if(e&&!d.already)mwKeyToast(e,'ok');
+      MW.newKey=id;MW.newKeyT=MW.t;mwItemLabels();setTimeout(mwMilestone,2600);
+    }
+  }else if(m==='early'||m==='slow'||m==='limit'){
+    const until=Date.now()+Math.max(2,Math.min(900,+d.retry||2))*1000+250;
+    if(m==='early')eggDue.set(id,until);else MSV.wait=until;
+  }else if(m==='no_session'){MSV.on=0;MSV.sess=null;MSV.wait=Date.now()+1500;msvOpen();}
+  else if(m==='need_login'){MSV.on=0;MSV.st='login';}
+  else if(m==='req'){eggDue.set(id,Infinity);mwKeyToast(e,'req');}
+  else if(m==='cond'||m==='bad_egg'){msvDone(id);mwKeyToast(e,m);}
+  else eggDue.set(id,Date.now()+8000);
+  mwWallRefresh();setTimeout(msvPump,60);
+}
 addEventListener('message',e=>{if(window.parent===window||e.source!==window.parent)return;const d=e.data;if(!d||typeof d!=='object'||typeof d.type!=='string')return;
-  if(d.type==='andra-doors-eggs-result'){clearTimeout(MSV.ot);
+  if(d.type==='andra-doors-eggs-result'){if(d.request!=null&&d.request!==MSV.openId)return;clearTimeout(MSV.ot);
     if(d.success&&d.session){MSV.on=1;MSV.st='ok';MSV.sess=String(d.session);MSV.admin=!!d.admin;MSV.total=+d.total||0;const f={};if(d.found&&typeof d.found==='object')for(const k in d.found)if(mwEgg(k))f[k]=+d.found[k]||1;MWS.f=f;
+      for(const id of d.pending||[])msvQueue(id);
       for(const id of MSV.q.slice())if(MWS.f[id])msvDone(id);if(!MSV.admin)MSV.test=0;try{if(typeof v3FillDeliveries==='function')v3FillDeliveries();}catch(e){}mwWallRefresh();mwItemLabels();msvPump();if(MSV.admin&&!MSV.rules)msvPost({type:'andra-doors-eggs-admin'});setTimeout(mwMilestone,3000);}
-    else{MSV.on=0;MSV.sess=null;MSV.st=d.message==='need_login'?'login':'off';mwWallRefresh();mwItemLabels();}}
+    else{MSV.on=0;MSV.sess=null;if(d.message==='need_login')MSV.st='login';else msvOffline();mwWallRefresh();mwItemLabels();}}
   else if(d.type==='andra-doors-egg-result')msvOnClaim(d);
   else if(d.type==='andra-doors-eggs-admin-result'){if(d.success&&Array.isArray(d.rules)){MSV.rules={};for(const r of d.rules)if(r&&r.e)MSV.rules[r.e]=r;mwWallRefresh();}}
-  else if(d.type==='andra-doors-eggs-reset-result'){if(d.success){MWS.f={};MW.cool={};MW.seen={};MSV.q=[];MSV.inq={};msvSaveQ();mwWallRefresh();mwItemLabels();mwKeyToast(null,'reset');}}});
+  else if(d.type==='andra-doors-eggs-reset-result'){if(d.success){MWS.f={};MW.cool={};MW.seen={};MSV.q=[];MSV.inq={};clearTimeout(MSV.bt);MSV.cur=null;MSV.busy=0;MSV.wait=0;eggDue.clear();mwWallRefresh();mwItemLabels();mwKeyToast(null,'reset');}}});
 setInterval(()=>{if(MSV.on)msvPump();},1500);
 /* сессию на сервере обновляем раз в 6 часов (сервер принимает находки 12 ч) */
 setInterval(()=>{if(MSV.on&&!document.hidden){MSV.on=0;msvOpen();}},6*3600*1000);
-function msvInit(){msvLoadQ();msvOpen();}
+function msvInit(){msvOpen();}
 /* ===================== эмблемы над ключами: эмаль в латунной оправе, у каждой пасхалки своя ===================== */
 /* рисуем в поле 100×100 (центр 50,50); эмаль внутри круга радиусом ~37 */
 let KG=null;const KGOLD='#f4d27c';
@@ -11844,7 +11881,7 @@ function kwBuild(){const m=$('menu');if(!m)return null;let p=$('mwJ');if(!p){p=d
 function kwRefresh(){const p=$('mwJ');if(!p||!KW.built)return;const n=mwNFound(),N=mwTotal();p.classList.toggle('test',!!MSV.test);
   p.querySelector('.kw-cnt b').innerHTML='Найдено <i>'+n+'</i> из '+N;p.querySelector('.kw-g i').style.width=(n/N*100)+'%';
   const st=p.querySelector('.kw-st');st.className='kw-st'+(MSV.test?' test':MSV.st==='ok'?'':' bad');
-  st.textContent=MSV.test?'ТЕСТ-РЕЖИМ: находки не сохраняются':MSV.st==='ok'?'Ключи хранятся на сервере отеля':MSV.st==='wait'?'Связь с сервером…':MSV.st==='login'?'Войди в аккаунт на сайте — иначе ключи не сохраняются':'Нет связи с сервером — ключи сейчас не сохраняются';
+  st.textContent=MSV.test?'ТЕСТ-РЕЖИМ: находки не сохраняются':MSV.st==='ok'?(MSV.q.length?'Ожидают подтверждения · '+MSV.q.length:'Ключи хранятся на сервере отеля'):MSV.st==='wait'?'Связь с сервером…':MSV.st==='login'?'Войди в аккаунт на сайте — иначе ключи не сохраняются':'Нет связи с сервером — ключи сейчас не сохраняются';
   const tb=p.querySelector('.kw-tbtn');tb.style.display=MSV.admin?'':'none';tb.classList.toggle('on',!!MSV.test);tb.textContent=MSV.test?'ТЕСТ ✓':'ТЕСТ';
   for(const sec of p.querySelectorAll('.kw-sec')){const s=sec.dataset.sec,ids=KW_LIST[s].split(' ');sec.style.display='';sec.querySelector('h3 em').textContent=ids.filter(i=>MWS.f[i]).length+'/'+ids.length;}
   const todo=[];for(const id in KW.cells){const C=KW.cells[id],f=!!MWS.f[id],sh=f||MSV.test,key=(f?1:0)+(sh?2:0)+(C.bk?n*4:0);C.el.classList.toggle('f',f);C.el.classList.toggle('nf',!f);C.el.classList.toggle('tx',!!MSV.test&&!f);C.el.classList.toggle('tf',!!MSV.test&&f);
@@ -11874,8 +11911,9 @@ function mwKeyToast(e,kind){const m=$('menu');if(!m)return;let d=$('mwKT');if(!d
   const sec=e&&e.id==='finale';let top,name,sub;
   if(kind==='reset'){top='Тест-режим';name='Ключи сброшены';sub='на сервере';}
   else if(kind==='test'){top='ТЕСТ · сработала';name=e.name;sub='не записано на сервер';}
+  else if(['req','cond','bad_egg'].includes(kind)){top='Пасхалка';name=e.name;sub=kind==='req'?'Сначала нужен другой ключ. Проверим снова после следующей находки':kind==='cond'?'Пока не выполнены условия получения ключа':'Сервер не распознал ключ';}
   else if(kind==='login'){top='Пасхалка!';name=e.name;sub='Войди в аккаунт, чтобы получить ключ';}
-  else if(kind==='off'){top='Пасхалка!';name=e.name;sub='Нет связи — ключ не сохранён';}
+  else if(kind==='off'){top='Пасхалка!';name=e.name;sub='Нет связи с сервером отеля';}
   else{top=sec?'Главный ключ!':'Новый ключ · '+mwNFound()+' из '+mwTotal();name=e.name;sub=e.desc||'';}
   d.className=kind==='test'||kind==='reset'?'test':(kind==='login'||kind==='off')?'warn':'';d.innerHTML='<canvas></canvas><div><small>'+top+'</small><b>'+kwEsc(name)+'</b>'+(sub?'<em>'+sub+'</em>':'')+'</div>';
   const cv=d.querySelector('canvas'),dp=kwDpr();cv.width=cv.height=Math.round(46*dp);if(e)kwMedal(cv,e.id,{found:kind!=='login'&&kind!=='off'||1,secret:sec});
@@ -12168,8 +12206,10 @@ function mwTrig(id,o,selected){
   if(exclusive&&EG.st&&EG.act!=='script')EG.D=Math.min(EG.D,EG.t+0.7);
   mwRun((function*(){
     if(exclusive)yield ()=>!EG.st&&shV('o')<=.02&&!mwGuestsPresent();
+    // Для этих сцен условие выполнено при запуске, до ухода персонажа.
+    if((id==='d006'||id==='carpet')&&!o?.nf)mwFound(id);
     yield* e.run(prop);
-    if(!(o&&o.nf))mwFound(id);
+    if(id!=='d006'&&id!=='carpet'&&!o?.nf)mwFound(id);
   })(),exclusive);
   return true;
 }
