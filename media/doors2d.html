@@ -8177,7 +8177,7 @@ function qStep(Q,dt,evs){
     const busy=Q.lureT&&(Q.st==='hunt'||Q.st==='alert'||Q.st==='search'||Q.st==='listen');
     for(const e of evs){if(e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
       if(busy||d>=HR)continue;const h=e.amt*(Q.lib?0.45+0.55*(1-d/HR):Math.pow(1-d/HR,1.3))*1.6;Q.sus+=h;if((e.step?e.r>=0.05:h>=0.1)&&(Q.st==='roam'||Q.st==='listen'||Q.st==='search')){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.fast=1;}
-      if(Q.st==='hunt'){Q.acc=(Q.acc||0)+h;if(Q.acc>=0.3){Q.acc=0;Q.hx=e.x;Q.hy=e.y;}}else if(h>=(Q.lastH||0)*0.6||Q.st==='roam'||Q.st==='listen'){Q.hx=e.x;Q.hy=e.y;Q.lastH=h;}}}
+      if(Q.st==='hunt'){Q.acc=(Q.acc||0)+h;if(Q.acc>=0.05){Q.acc=0;Q.hx=e.x;Q.hy=e.y;}}else if(h>=(Q.lastH||0)*0.6||Q.st==='roam'||Q.st==='listen'){Q.hx=e.x;Q.hy=e.y;Q.lastH=h;}}}
   Q.lastH=Math.max(0,(Q.lastH||0)-dt);
   Q.sus=Math.max(0,Math.min(1.4,Q.sus-dt*(Q.st==='hunt'?0.12:0.22)));
   if(Q.life>0&&Q.st!=='hunt'&&Q.st!=='attack'&&Q.st!=='alert'){Q.life-=dt;if(Q.life<=0&&Q.st!=='leave'){Q.st='leave';Q.t=0;qSnd.thread();}}
@@ -8759,7 +8759,10 @@ function drawDancer(g,o,t,dk,x0,y0){
   const toss=near*Math.max(0,Math.min(1,(beat-12)/4)),arc=4*toss*(near-toss);
   const bow=near*Math.sin(Math.PI*Math.max(0,Math.min(1,(beat-10)/2)));
   eggWeb(g,x0,y0,o.side,dk);
-  g.save();g.translate(cx,fy);g.scale(0.55,0.55);
+  /* в темноте паучка не видно: он проступает только там, куда падает свет (свеча, лампа) */
+  const lit=Math.max(0,Math.min(1,(0.9-dk)/0.3)),vis=lit*lit*(3-2*lit);
+  if(vis<0.02)return;
+  g.save();g.globalAlpha=vis;g.translate(cx,fy);g.scale(0.55,0.55);
   g.lineJoin=g.lineCap='round';
   function oval(x,y,rx,ry,col){
     g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();
@@ -8773,10 +8776,10 @@ function drawDancer(g,o,t,dk,x0,y0){
   if(near>0.02){
     for(let i=0;i<3;i++){
       const u=(beat/4+i/3)%1;
-      g.globalAlpha=near*Math.sin(u*Math.PI);g.fillStyle=i===1?'#ffc6ed':'#ffdf89';
+      g.globalAlpha=vis*near*Math.sin(u*Math.PI);g.fillStyle=i===1?'#ffc6ed':'#ffdf89';
       g.font='bold 10px Georgia,serif';g.fillText(i%2?'♪':'♫',(i-1)*15+Math.sin(7*u)*4-4,-23-u*20);
     }
-    g.globalAlpha=1;
+    g.globalAlpha=vis;
   }
   g.translate(0,-jump*9);
   const x=rock*3,y=-11-2*tap+bow*3+Math.sin(t*3)*0.55*(1-near);
@@ -14355,7 +14358,7 @@ queenRoom=function(R,force,o){if(!R)return false;if(R.type!=='biglib'&&!force)re
 q4Trail1=function(){};
 const QW17={ph:[],phT:0};
 function qWant17(Q){const R=Q.R,F=furnTiles16(),W=M.w;let best=null,bs=-1e9;Q.mem17=(Q.mem17||[]).filter(m=>tNow-m.t<25);Q.vis17=Q.vis17||new Map();
-  const ph=QW17.ph.length?QW17.ph[0]:null,toward=!P.hidden&&ph&&Math.random()<0.3;
+  const ph=null,toward=false;/* к игроку не тянется: бродит сама, идёт только туда, где слышала шум */
   for(let i=0;i<70;i++){const p=qRandTile(R);if(!p)break;const tx=Math.floor(p[0]/T),ty=Math.floor(p[1]/T);if(F[ty*W+tx]&&i<60)continue;
     const d=Math.hypot(p[0]-Q.x,p[1]-Q.y);if(d<T*2.5)continue;
     let s=-Math.abs(d-T*9)/T*0.25+Math.random()*1.2;
@@ -14508,32 +14511,25 @@ function qxGo(Q,dt,spd){if(!Q.path||!Q.path.length){Q.spd=0;return true;}
     if(d<4){Q.path.shift();continue;}qxFace(Q,p[0],p[1],spd>150?14:8,dt);
     const s=Math.min(d,left);Q.x+=dx/d*s;Q.y+=dy/d*s;left-=s;Q.walk+=s*0.09;if(s<d)break;Q.path.shift();}
   if(!Q.path.length)Q.spd=0;return !Q.path.length;}
-/* чутьё: вибрация пола лапами + хватка в погоне */
+/* чутьё: лапами чует только вплотную и только когда ты двигаешься. Тихого (стоишь/крадёшься в стороне) — не чует и не целится в него:
+   в погоне идёт туда, где шумели в последний раз (это делает штатный слух), а потом ищет вокруг этого места */
 function qxFeel(Q,dt){
   if(P.hidden||state!=='play'||Q.cd>0)return;
   const st=Q.st,dx=P.x-Q.x,dy=P.y-Q.y,d=Math.hypot(dx,dy),sneak=sneakOn(),mov=!!P.moving||QX.sp>14;
-  const awake=st==='hunt'||st==='alert'||st==='search',big=Q.lib||(Q.R&&Q.R.type==='biglib');
+  const awake=st==='hunt'||st==='alert'||st==='search';
   const goAttack=()=>{Q.st='attack';Q.t=0;Q.lunge=1;Q.hit=0;Q.path=null;Q.spd=0;Q.s18=null;try{qSnd.clicks(0.5);}catch(e){}};
-  /* наступил на лапы — чувствует, даже если крадёшься или стоишь */
+  /* наступил на лапы — чувствует, даже если стоишь тихо */
   if(d<T*0.72&&(st==='roam'||st==='listen'||st==='search')){goAttack();return;}
-  /* в погоне дотягивается лапами: длиннее, чем раньше, и не зависит от Shift */
+  /* в погоне дотягивается лапами, когда ты уже вплотную */
   if(st==='hunt'){const reach=(sneak&&!mov)?T*0.82:T*1.0+(Q.spd>150?T*0.18:0);if(d<reach){goAttack();return;}}
-  /* вибрация пола: чем ближе — тем быстрее понимает, где ты. Тихий шаг слышен только вплотную */
-  let R=mov?(sneak?T*2.4:T*4.4):T*1.2;if(awake)R*=1.25;if(big)R*=1.1;
+  /* вибрация пола: только если ходишь прямо рядом с ней (на цыпочках — ещё ближе). Стоишь на месте — для неё тебя нет */
+  let R=mov?(sneak?T*1.5:T*2.6):0;if(awake)R*=1.2;
   if(Q.lureT&&awake&&d>T*1.3)R=0;
   if(d<R){const k=1-d/R,lead=mov?Math.min(0.25,d/420):0;
     Q.sus=Math.min(1.4,Q.sus+dt*(mov?5.2:3.0)*k);
     if(d<T*1.3)Q.lureT=0;
     Q.hx=P.x+QX.vx*lead;Q.hy=P.y+QX.vy*lead;Q.fast=1;Q.trk18=tNow;Q.pvx=QX.vx;Q.pvy=QX.vy;
     const sn=qxSnap(Q.R,Q.hx,Q.hy);if(sn){Q.hx=sn[0];Q.hy=sn[1];}}
-  /* в погоне держит тебя «на лапах»: идёт на упреждение, чаще перестраивает путь, а вблизи — напрямик */
-  if(st==='hunt'&&(!Q.lureT||d<T*1.3)){
-    const trackR=(mov?(sneak?T*4.6:T*12):T*2.4)*(big?1.2:1);
-    if(d<trackR){const lead=mov?Math.min(0.28,d/420):0;let tx=P.x+QX.vx*lead,ty=P.y+QX.vy*lead;
-      const sn=qxSnap(Q.R,tx,ty);if(sn){tx=sn[0];ty=sn[1];}
-      Q.hx=tx;Q.hy=ty;Q.trk18=tNow;Q.pvx=QX.vx;Q.pvy=QX.vy;Q.t=Math.min(Q.t,3.5);
-      if(d<T*2.2&&qxClear(Q.R,Q.x,Q.y,tx,ty)){Q.path=[[tx,ty]];Q.pt=0.12;}
-      else Q.pt=Math.min(Q.pt,d<T*6?0.09:0.22);}}
   /* цель погони всегда на полу комнаты — иначе путь не строится и она сразу «теряет» тебя */
   if(st==='hunt'){const sn=qxSnap(Q.R,Q.hx,Q.hy);if(sn){Q.hx=sn[0];Q.hy=sn[1];}}
 }
@@ -14570,7 +14566,7 @@ qStep=function(Q,dt,evs){
   if(here&&dt>0){const s=Q.st;if(s==='roam'||s==='listen'||s==='alert'||s==='hunt'||s==='search'){try{qxFeel(Q,dt);}catch(e){console.error(e);}}}
   if(Q.st==='search'&&!Q.lureT){
     let fin=false;
-    try{if(!Q.s18){Q.s18=qxSearchPlan(Q);Q.sus=Math.min(Q.sus,0.62);}fin=qxSearchStep(Q,dt);}catch(e){console.error(e);Q.s18=null;fin=true;}
+    try{if(!Q.s18){Q.s18=qxSearchPlan(Q);Q.sus=Math.min(Q.sus,0.62);if(!QN.searchTold&&here){QN.searchTold=1;gameLater(()=>{if(mode==='run')toast('Ты затих — она ищет там, где ты шумел в последний раз. Отойди тихо!',3200);},300);}}fin=qxSearchStep(Q,dt);}catch(e){console.error(e);Q.s18=null;fin=true;}
     /* штатный код отрабатывает слух и приманки, но не крутит её на месте */
     Q.st='qxs';
     try{qStep18(Q,dt,evs);}finally{if(Q.st==='qxs')Q.st='search';}
@@ -14582,17 +14578,10 @@ qStep=function(Q,dt,evs){
   return qStep18(Q,dt,evs);};
 const queenTick18=queenTick;
 queenTick=function(dt){try{qxTrack(dt);}catch(e){}return queenTick18(dt);};
-/* бродя, иногда уходит в сторону игрока — не к нему самому, а «туда, где кто-то есть» */
-const qWant18=qWant17;
-qWant17=function(Q){
-  try{if(mode==='run'&&!Q.R.tut&&!P.hidden&&qHere(Q)&&Math.random()<0.16&&Math.hypot(P.x-Q.x,P.y-Q.y)>T*4){
-    const F=furnTiles16(),W=M.w;
-    for(let i=0;i<20;i++){const a=Math.random()*6.283,r=T*(3.5+Math.random()*3.5),s=qxSnap(Q.R,P.x+Math.cos(a)*r,P.y+Math.sin(a)*r);
-      if(s&&!F[Math.floor(s[1]/T)*W+Math.floor(s[0]/T)])return s;}}}catch(e){}
-  return qWant18(Q);};
+/* бродя, к игроку не уходит — только по своим делам и на услышанный шум */
 const monShift18=monShift;monShift=function(dx,dy){monShift18(dx,dy);dy=dy||0;QX.lx-=dx;QX.ly-=dy;
   for(const Q of QL){if(Q.s18)Q.s18.pts.forEach(p=>{p.x-=dx;p.y-=dy;if(p.fx!=null){p.fx-=dx;p.fy-=dy;}});}};
-DEATH.queen=['Королева услышала тебя','Она слепая: слышит шаги и чувствует лапами всё, что рядом — даже тихий шаг. Держись от неё подальше, крадись ('+(TOUCH?'кнопка «Тихо»':'Shift')+') или спрячься в шкаф.'];
+DEATH.queen=['Королева услышала тебя','Она слепая: слышит шаги, а лапами чует только вплотную. Замри или крадись ('+(TOUCH?'кнопка «Тихо»':'Shift')+') — она пойдёт искать туда, где ты шумел. Или спрячься в шкаф.'];
 
 
 /* ================= 18: БИБЛИОТЕКА, ПРЕДМЕТЫ, АНИМАЦИИ И ЗВУК ================= */
