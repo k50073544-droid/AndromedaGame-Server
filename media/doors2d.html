@@ -14985,6 +14985,100 @@ monEntities=function(L,t,vis){monEntities27(L,t,vis);
       L.push({y:(d.y-1)*T-1,lx,ly,f:dk=>drawSouthDoor27(g0,d,t,dk)});}
   }catch(e){console.error(e);}};
 
+/* ================= ПАТЧ: Королева — лапы, чутьё вплотную, один укус, побег ================= */
+/* 1. шаги Извилины больше не звучат (на шум для Королевы это не влияет — слух считается по скорости) */
+SND.step=function(){};
+
+/* 2. один укус — смерть */
+qBite=function(Q){
+  if(P.hidden)return;
+  if(Q.R.tut){try{tutQueenCaught(Q);}catch(e){}return;}
+  if(ADM.god){qSnd.screech(1);hurt(1,'queen');return;}
+  killBy('queen');
+};
+
+/* 3. геометрия: где у Королевы лапы и тело (в мировых координатах) */
+const QK={ALERT:0.85,CREEP:105,NEAR:T*0.5,FOOT:7,LR:[4.5,4,3]};
+function qSegD(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;let u=l2>0?((px-a[0])*dx+(py-a[1])*dy)/l2:0;u=Math.max(0,Math.min(1,u));return Math.hypot(px-(a[0]+dx*u),py-(a[1]+dy*u));}
+function qModel(Q){
+  const b=Q.gait;if(!b||Q.hang>0.02)return null;
+  const c=Math.cos(Q.ang),s=Math.sin(Q.ang),rear=Q.rear||0,sc=QSC*(1+rear*0.08)*(1+Q.lunge*0.18),ox=Q.x,oy=Q.y-6;
+  const Wd=(x,y)=>[ox+(x*c-y*s)*sc,oy+(x*s+y*c)*sc],legs=[];
+  for(const f of b.feet){
+    const i=f.i,sd=f.side,hx=6-i*3.6,hy=sd*11,up=i<2?rear*(1-i*0.45):0;
+    const dx=f.x-Q.x,dy=f.y-Q.y+6-9*f.lift;
+    let x=(dx*c+dy*s)/sc-hx,y=(dy*c-dx*s)/sc-hy;
+    x+=(82-x)*up;y+=(sd*(27+24*i)-y)*up;
+    const dist=Math.hypot(x,y)||1,reach=dist,ux=x/dist,uy=y/dist,L1=42-i,L2=63-i;
+    const along=(reach*reach+L1*L1-L2*L2)/(2*Math.max(24,reach));
+    const bend=sd*(i-1.5)*0.34,height=Math.sqrt(Math.max(0,L1*L1-along*along));
+    const extension=Math.max(15,Math.min(L1,along)),rise=height*0.12+f.lift*10;
+    const kx=hx+ux*extension+uy*bend*height-s*rise,ky=hy+uy*extension-ux*bend*height-c*rise;
+    const tx=hx+ux*reach,ty=hy+uy*reach,hook=sd*(i<2?1:-1)*8;
+    const ax=tx+(kx-tx)*0.34+uy*hook,ay=ty+(ky-ty)*0.34-ux*hook;
+    legs.push({p:[Wd(hx,hy),Wd(kx,ky),Wd(ax,ay),Wd(tx,ty)],lift:f.lift});
+  }
+  return{legs,a:Wd(-44,0),b:Wd(30,0),rb:24*sc};
+}
+/* leg — наступил на лапу, стоящую на полу; near — расстояние до «модельки» (тело + все лапы) */
+function qReach(Q){
+  const m=qModel(Q);if(!m)return null;
+  let leg=1e9,near=Math.max(0,qSegD(P.x,P.y,m.a,m.b)-m.rb),body=near;
+  for(const L of m.legs)for(let k=0;k<3;k++){
+    const d=qSegD(P.x,P.y,L.p[k],L.p[k+1])-QK.LR[k];
+    if(d<near)near=d;
+    if(L.lift<0.5&&d-QK.FOOT<leg)leg=d-QK.FOOT;
+  }
+  return{leg,near,body};
+}
+
+/* 4. она почувствовала тебя телом — кричит, встаёт на дыбы, потом бежит. Направления она не знает */
+function qFeel(Q,why){
+  const sn=qxSnap(Q.R,P.x,P.y);
+  Q.hx=sn?sn[0]:P.x;Q.hy=sn?sn[1]:P.y;
+  Q.sus=1.4;Q.lureT=0;Q.fast=1;Q.trk18=tNow;Q.pvx=0;Q.pvy=0;Q.heard20=tNow;
+  Q.st='alert';Q.t=0;Q.al20=0;Q.pt=0;Q.acc=0;Q.scream=1;Q.path=null;Q.s18=null;
+  try{qSnd.screech(1);}catch(e){}
+  shake=Math.max(shake,7);MON.flick=Math.max(MON.flick,1);
+  if(!QN.legTold20){QN.legTold20=1;gameLater(()=>toast(why==='leg'?'Ты наступил на лапу! Беги к шкафу или тихо уходи прочь (Shift)':'Она чует тебя рядом, даже на цыпочках! Уходи тихо (Shift) или в шкаф',3200),250);}
+}
+
+/* 5. обёртка шага Королевы */
+const qStep20=qStep;
+qStep=function(Q,dt,evs){
+  if(mode!=='run'||!Q.R||Q.R.tut||Q.stun>0||Q.gone||!(dt>0))return qStep20(Q,dt,evs);
+  const st0=Q.st;let here=false;try{here=qHere(Q);}catch(e){}
+
+  /* слышит ли она тебя прямо сейчас (свежий шум) */
+  if(here&&Q.cd<=0){const HR=Q.lib?T*60:T*9,LR=(Q.lib||(Q.R&&Q.R.type==='biglib'))?T*80:T*14;
+    for(const e of evs){const d=Math.hypot(e.x-Q.x,e.y-Q.y);if(e.lure?d<LR:d<HR){Q.heard20=tNow;break;}}}
+
+  /* лапы и «модель»: наступил — чувствует; рядом и двигаешься — чувствует, даже на Shift */
+  if(here&&state==='play'&&!P.hidden&&Q.cd<=0&&(st0==='roam'||st0==='listen'||st0==='search')){
+    const r=qReach(Q);
+    if(r){
+      const moving=!!P.moving;
+      if(r.leg<0||r.body<=0){Q.leg20=(Q.leg20||0)+dt*(moving?1:0.6);}else Q.leg20=Math.max(0,(Q.leg20||0)-dt*2);
+      if(r.near<QK.NEAR&&moving){Q.near20=(Q.near20||0)+dt;}else Q.near20=Math.max(0,(Q.near20||0)-dt*1.5);
+      if(Q.leg20>0.18){Q.leg20=0;Q.near20=0;qFeel(Q,'leg');return;}
+      if(Q.near20>0.35){Q.leg20=0;Q.near20=0;qFeel(Q,'near');return;}
+    }
+  }else{Q.leg20=0;Q.near20=0;}
+
+  /* пауза на крик дольше — есть время сорваться с места */
+  if(st0==='alert'){Q.al20=(Q.al20||0)+dt;if(Q.al20<QK.ALERT)Q.t=0;else Q.t=Math.max(Q.t,0.31);}else Q.al20=0;
+
+  /* погоня: пока слышит шум — бежит на полной скорости без устали, шумом не убежать; затихнешь — ползёт на последний звук */
+  const run0=QSPD.run,runL0=QSPD.runLib;
+  if(st0==='hunt'){
+    const fresh=tNow-(Q.heard20||-99)<0.5;
+    if(!fresh){QSPD.run=QK.CREEP;QSPD.runLib=QK.CREEP;}
+  }
+  try{return qStep20(Q,dt,evs);}finally{QSPD.run=run0;QSPD.runLib=runL0;}
+};
+
+DEATH.queen=['Королева убила одним укусом','Её укус смертелен. Не ходи по её лапам и рядом с ней — даже с '+(TOUCH?'кнопкой «Тихо»':'Shift')+' она чует вплотную. Если заметила: не беги шумно — иди тихо прочь от места, где шумел, или прячься в шкаф. Шумом от неё не убежать.'];
+
 loadPrefs(lsGet(prefKey));
 requestRun(true);
 requestAnimationFrame(loop);
