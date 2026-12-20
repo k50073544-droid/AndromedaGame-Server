@@ -386,23 +386,36 @@ body.inmenu #throwb,body.cine #throwb,body.scare #throwb,body.invopen #throwb{di
 #restCard input:checked{background:#835326;border-color:#ffc878}
 #restCard input:checked:before{transform:translateX(20px);background:#ffe5a0}
 #restCard hr{border:0;border-top:1px solid #82623980;margin:10px 0}
-#restBack{width:100%;margin-top:16px;border-radius:10px;border:1px solid #ffe4a3;background:linear-gradient(#ffe4a1,#cc9048);color:#361c0b;box-shadow:0 3px #75421b,inset 0 0 0 2px #c38d47;font:bold 18px Georgia;height:45px;cursor:pointer}
+#restActions{display:flex;gap:12px;margin-top:16px}
+#restActions button{height:45px}
+#restExit{flex:2;border-radius:10px;border:1px solid #b68b53;background:linear-gradient(#422d1a,#26160e);color:#f1d29a;box-shadow:0 3px #100905;font:bold 17px Georgia;cursor:pointer}
+#restExit:hover{filter:brightness(1.2)}
+#restCard.confirm #restExit{order:1;border-color:#c78264;background:linear-gradient(#773524,#461a15);color:#ffe0c5}
+#restWarning{margin:18px auto 23px;font:500 15px/1.5 system-ui;color:#ebd6b7;text-wrap:balance}
+#restBack{flex:3;border-radius:10px;border:1px solid #ffe4a3;background:linear-gradient(#ffe4a1,#cc9048);color:#361c0b;box-shadow:0 3px #75421b,inset 0 0 0 2px #c38d47;font:bold 18px Georgia;cursor:pointer}
 #restBack:hover,#restKey:hover{filter:brightness(1.13)}
 #restCard.small{padding:10px 23px}
 #restCard.small label{min-height:35px}
 #restCard.small hr{margin:4px 0}
 #restCard.small #restTitle{font-size:23px;margin:2px}
-#restCard.small #restBack{height:36px;margin-top:6px}
+#restCard.small #restActions{margin-top:6px}
+#restCard.small #restActions button{height:38px;font-size:16px}
 </style>
 <button id="restKey" hidden type="button" aria-label="Пауза и настройки" title="Пауза и настройки (Esc)">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M5 4h5v16H5zm9 0h5v16h-5z"/><path class="sliders" d="M2 5h4V3h4v6H6V7H2zm10 0h10v2H12zM2 11h11v2H2zm13-2h4v2h3v2h-3v2h-4zM2 17h6v-2h4v6H8v-2H2zm12 0h8v2h-8z"/></svg></button>
 <div id="rest" hidden role="dialog" aria-modal="true" aria-labelledby="restTitle">
 <div id="restCard"><header>◆ ОТЕЛЬ ◆</header><h2 id="restTitle">Пауза</h2>
+<div id="restOptions">
 <label class="vol">Музыка<input id="volMusic" type="range" min="0" max="100"><output for="volMusic"></output></label>
 <label class="vol">Эффекты<input id="volFx" type="range" min="0" max="100"><output for="volFx"></output></label><hr>
 <label>Тряска камеры<input id="camMotion" type="checkbox"></label>
 <label>Автопауза при сворачивании<input id="autoRest" type="checkbox"></label>
-<button type="button" id="restBack">Продолжить</button></div></div>
+</div>
+<p id="restWarning" hidden></p>
+<div id="restActions">
+<button type="button" id="restExit" hidden>В меню</button>
+<button type="button" id="restBack">Продолжить</button>
+</div></div></div>
 
 <div id="load" class="ui"><div>ОТЕЛЬ ОТКРЫВАЕТ ДВЕРИ…</div></div>
 </div>
@@ -484,7 +497,8 @@ function editPref(e){
 rest.addEventListener('input',editPref);
 function layoutRest(){
   $('restCard').classList.toggle('small',H<390);
-  $('restCard').style.transform='scale('+Math.min(1,(H-10)/280)+')';
+  const card=$('restCard');
+  card.style.transform='scale('+Math.min(1,(H-10)/card.offsetHeight)+')';
 }
 function syncRestKey(){
   const menu=state==='menu';
@@ -495,6 +509,40 @@ function syncRestKey(){
   const right=isAdmin?'55px':'9px';
   if(restKey.style.right!==right)restKey.style.right=right;
 }
+function restPage(confirmExit){
+  $('restCard').classList.toggle('confirm',confirmExit);
+  $('restOptions').hidden=confirmExit;
+  $('restWarning').hidden=!confirmExit;
+  $('restTitle').textContent=confirmExit?'Выйти в меню?':paused?'Пауза':'Настройки';
+  $('restExit').hidden=!paused;
+  $('restExit').textContent=confirmExit?'Выйти':'В меню';
+  $('restBack').textContent=confirmExit?'Остаться':paused?'Продолжить':'Готово';
+  if(confirmExit){
+    $('restWarning').textContent=mode==='tut'?'Обучение придётся начать заново.':'Текущий забег завершится. Продолжить с этой двери не получится.';
+    rest.setAttribute('aria-describedby','restWarning');
+  }else rest.removeAttribute('aria-describedby');
+  layoutRest();
+  $('restBack').focus({preventScroll:true});
+}
+function restLeave(){
+  if(!paused||rest.hidden)return;
+  if($('restWarning').hidden){restPage(true);return;}
+  // При смене сцены не возобновляем музыку погони и не переносим временные эффекты.
+  musStop();
+  closeCode();toggleInv(false);toggleAdm(false);
+  for(const id of ['note','toast','hname','tut'])$(id).classList.remove('on');
+  clearTimeout(preT);camF=null;shake=0;
+  THROWN.length=VFALL.length=0;LCUT.pend=null;
+  P.boost=P.swing=0;P.hidden=null;P.moving=false;
+  SNK.hold=false;SNK.pid=null;SNK.k=0;SNK.btn?.classList.remove('on');
+  // На сайте новый забег требует свежего билета. В автономном файле нет ответа от родителя.
+  if(parent===window)showMenu();
+  else requestRun(true);
+}
+function restContinue(){
+  if(!$('restWarning').hidden)restPage(false);
+  else closeRest();
+}
 function openRest(){
   if(!rest.hidden||!['menu','play','code'].includes(state))return;
   paused=state!=='menu';
@@ -504,10 +552,7 @@ function openRest(){
     joy.id=null;joy.dx=joy.dy=0;
     silenceTab();
   }
-  $('restTitle').textContent=paused?'Пауза':'Настройки';
-  $('restBack').textContent=paused?'Продолжить':'Готово';
-  rest.hidden=false;syncRestKey();layoutRest();
-  $('restBack').focus({preventScroll:true});
+  rest.hidden=false;syncRestKey();restPage(false);
 }
 function closeRest(){
   if(rest.hidden)return;
@@ -520,15 +565,16 @@ function closeRest(){
   syncRestKey();$('restBack').blur();
 }
 restKey.onclick=openRest;
-$('restBack').onclick=closeRest;
+$('restBack').onclick=restContinue;
+$('restExit').onclick=restLeave;
 addEventListener('resize',()=>{if(!rest.hidden)layoutRest();});
 addEventListener('keydown',e=>{
   const esc=e.key==='Escape',shortcut=esc||e.code==='KeyP';
   if(!rest.hidden){
     e.stopImmediatePropagation();
-    if(shortcut){e.preventDefault();if(!e.repeat)closeRest();}
+    if(shortcut){e.preventDefault();if(!e.repeat)restContinue();}
     if(e.key==='Tab'){
-      const items=[...rest.querySelectorAll('input,button')];
+      const items=[...rest.querySelectorAll('input,button')].filter(el=>!el.closest('[hidden]'));
       const i=items.indexOf(document.activeElement);
       items[(i+(e.shiftKey?-1:1)+items.length)%items.length].focus();
       e.preventDefault();
@@ -9970,7 +10016,8 @@ function mnHull(pts){const p=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o
   for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}lo.pop();up.pop();return lo.concat(up);}
 function mnLine(g,a,b,col,w){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
 const MN_DD=0.085;/* глубина дверной ниши */
-function mnD(s,Y,z){return mnP(s*(MWX+MN_DD),Y,z);}
+function mnRecess(z){return Math.min(MN_DD,0.19/z);}
+function mnD(s,Y,z){return mnP(s*(MWX+mnRecess(z)),Y,z);}
 /* табличка с номером: выступает из стены — тень, латунная фаска, два шурупа */
 function mnPlate(g,s,zc,Y0,Y1,hw,txt,f){const za=zc-hw,zb=zc+hw,n=s<0?za:zb,fa=s<0?zb:za,L=0.25+0.75*f;
   const sh=0.016,sz=0.012;mnQuad(g,mnW(s,Y0+sh,n+sz),mnW(s,Y0+sh,fa+sz),mnW(s,Y1+sh,fa+sz),mnW(s,Y1+sh,n+sz),'rgba(0,0,0,'+(0.5*f)+')');
@@ -10005,7 +10052,7 @@ function mnDoor(g,s,z0,z1,f,ajar){const L=0.18+0.82*f,top=-0.44,X=s*(MWX+MN_DD),
     return {s,z0,z1,f,eye:[s*(MWX+0.3),-0.08,zE]};}
   mnDoorIn(g,s,z0,z1,f,0,null);return null;}
 /* полотно двери в нише, откосы и (если есть) комната за ним */
-function mnDoorIn(g,s,z0,z1,f,th,room){const L=0.18+0.82*f,top=-0.44,X=s*(MWX+MN_DD),sc=mnP(0,0.01,(z0+z1)/2)[1]-mnP(0,0,(z0+z1)/2)[1];
+function mnDoorIn(g,s,z0,z1,f,th,room){const L=0.18+0.82*f,top=-0.44,X=s*(MWX+mnRecess(z1)),sc=mnP(0,0.01,(z0+z1)/2)[1]-mnP(0,0,(z0+z1)/2)[1];
   g.save();mnPoly(g,[mnW(s,top,z0),mnW(s,MFY,z0),mnW(s,MFY,z1),mnW(s,top,z1)]);g.clip();g.fillStyle='#030101';g.fillRect(-9999,-9999,99999,99999);
   if(room)room(g);
   /* порожек в нише: без него под приоткрытым полотном зияла чёрная щель */
@@ -10016,6 +10063,8 @@ function mnDoorIn(g,s,z0,z1,f,th,room){const L=0.18+0.82*f,top=-0.44,X=s*(MWX+MN
   mnQuad(g,mnW(s,top,z0),mnW(s,top,z1),mnD(s,top,z1),mnD(s,top,z0),mnCol('#120804',L));
   /* полотно на петлях у ближнего косяка; th — насколько открыто внутрь комнаты */
   const w=z1-z0,A=[X,z0],B=[X+s*w*Math.sin(th),z0+w*Math.cos(th)],nx=s*Math.cos(th),nz=-Math.sin(th);
+  // После поворота за косяк полотно не должно рисоваться обратной стороной на стене.
+  if(Math.abs(B[0])/B[1]>=Math.abs(X)/z0){g.restore();return;}
   const pt=(u,Y,o)=>{o=o||0;return mnP(A[0]+(B[0]-A[0])*u-nx*o,Y,A[1]+(B[1]-A[1])*u-nz*o);};
   mnQuad(g,pt(0,top),pt(0,MFY),pt(1,MFY),pt(1,top),mnCol('#3c2412',L));
   mnPanel(g,pt,0.13,0.87,-0.33,0.17,L);mnPanel(g,pt,0.13,0.87,0.27,0.79,L);
@@ -10069,14 +10118,17 @@ function mnMaps(lamps){const P=MENU.P,pad=MENU.pad,q=Math.min(0.5,Math.sqrt(1500
       ld[o]=255*cI;ld[o+1]=170*cI;ld[o+2]=96*cI;ld[o+3]=255;ad[o+3]=Math.min(255,255*ao);}}
   lx.putImageData(LI,0,0);ax.putImageData(AI,0,0);return{lc,ac};}
 /* двери парами — друг напротив друга, как в настоящем отеле */
-const MN_DZ=[1.3,3.25,5.2,7.15,9.1,11.05],MN_DW=0.62;
+const MN_DZ=[1.3,2.93,5.2,7.45,9.35,11.16],MN_DW=0.62;
 const MN_AJAR=[0,1];/* ближняя правая дверь (002) приоткрыта — там живёт постоялец */
 const MN_LEAK=[2,-1];/* из-под левой двери третьей пары пробивается свет, иногда по нему проходит тень */
 function mnBuild(){
-  const key=W+'x'+H+'x'+DPR;if(MENU.key===key&&MENU.c)return;MENU.key=key;
+  const key=W+'x'+H+'x'+DPR+'x'+isAdmin;if(MENU.key===key&&MENU.c)return;MENU.key=key;
   const pad=MENU.pad,cw=W+pad*2,ch=H+pad*2,c=mkC(Math.max(1,Math.round(cw*DPR)),Math.max(1,Math.round(ch*DPR))),g=c.getContext('2d');
   g.scale(DPR,DPR);g.translate(pad,pad);
-  MENU.P={cx:W/2,cy:H*0.45,F:Math.max(W*0.5,H*0.92)};
+  // Верхний угол номера 002 должен быть левее либо ниже кнопок в углу.
+  const plateZ=MN_DZ[0]+MN_DW/2-.15,cy=H*.45;
+  const safeF=plateZ*Math.max((W/2-(isAdmin?104:58))/MWX,(cy-55)/.665);
+  MENU.P={cx:W/2,cy,F:Math.min(W*.507,H*.96,Math.max(W*.35,safeF))};
   g.fillStyle='#050302';g.fillRect(-pad,-pad,cw,ch);
   /* потолок, пол, ковёр */
   mnQuad(g,mnP(-MWX,MCY,MZ0),mnP(MWX,MCY,MZ0),mnP(MWX,MCY,MZE),mnP(-MWX,MCY,MZE),mnGY(g,MCY,'#140d09',0.3,0.7));
@@ -10384,11 +10436,22 @@ function rsTargets(){const A=MENU.ajar,s=A.s,t=EG.t,D=EG.D,T=EG.T,R=EG.rig||(EG.
   /* пока появляется реплика — губы шевелятся */
   if(EG.ma>0.5&&EG.pma<=0.5)EG.talk=0.8;EG.pma=EG.ma;
   if(EG.talk>0&&!EG.shush&&T.gum<0.05)T.mouth=Math.max(T.mouth,0.12+0.4*Math.abs(Math.sin(EG.talk*15)));}
-function mnEggTap(){try{ac();}catch(e){}if(EG.st)return;let i=Math.floor(Math.random()*RES_SAY.length);if(RES_SAY[i]===EG.msgLast)i=(i+1)%RES_SAY.length;EG.msgLast=RES_SAY[i];
+// Один персонаж не может одновременно идти по коридору и выглядывать из 002.
+// В конце некоторых сцен герои уходят независимо от основного сценария.
+function mwGuestsPresent(){return MW.acts.some(a=>a.kind==='shini'||a.kind==='andra'||a.kind==='iz');}
+function shOccupied(){return MW.busy||EG.thOv!=null||mwGuestsPresent();}
+function mnEggTap(){try{ac();}catch(e){}
+  if(shOccupied()){mwSnd(EG.thOv===0?'rattle':'knock',.55);return;}
+  if(EG.st)return;let i=Math.floor(Math.random()*RES_SAY.length);if(RES_SAY[i]===EG.msgLast)i=(i+1)%RES_SAY.length;EG.msgLast=RES_SAY[i];
   setTimeout(()=>rsSnd('creak'),40);rsStart('peek',RES_SAY[i],true);}
 function mnEggStep(dt){const A=MENU.ajar;if(!A)return;mnTV(dt);EG.shake=Math.max(0,EG.shake-dt*1.6);EG.flash=Math.max(0,EG.flash-dt*2.6);EG.cool=Math.max(0,EG.cool-dt);EG.talk=Math.max(0,EG.talk-dt);
-  if(EG.sign){EG.signT-=dt;if(EG.signT<=0&&!EG.st)rsStart('sign');}
-  if(!EG.st){EG.next-=dt;const Y=MENU.eyes;if(EG.next<=0&&!Y.on&&!MW.busy){const pool=RES_ACTS.filter(a=>a!==EG.last);rsStart(pool[Math.floor(Math.random()*pool.length)]);}}
+  if(!shOccupied()){
+    if(!EG.st&&EG.flipPending){EG.flipPending=false;rsStart('flip');}
+    if(EG.sign){EG.signT-=dt;if(EG.signT<=0&&!EG.st)rsStart('sign');}
+  }else if(MENU.eyes.on){
+    MENU.eyes.on=0;MENU.eyes.a=0;MENU.eyes.next=9+Math.random()*12;
+  }
+  if(!EG.st){EG.next-=dt;const Y=MENU.eyes;if(EG.next<=0&&!Y.on&&!shOccupied()){const pool=RES_ACTS.filter(a=>a!==EG.last);rsStart(pool[Math.floor(Math.random()*pool.length)]);}}
   EG.sacT-=dt;if(EG.sacT<=0){EG.sacT=0.45+Math.random()*1.4;EG.sac=[(Math.random()-0.5)*0.2,(Math.random()-0.5)*0.14];}
   if(EG.st){EG.t+=dt;rsTargets();if(EG.t>=EG.D){const ea=EG.act;EG.st=0;EG.act='';EG.ma=0;EG.scrF=null;EG.next=16+Math.random()*14;EG.cool=4;MENU.eyes.next=Math.max(MENU.eyes.next,7);if(ea&&ea!=='script'&&typeof mwFound==='function'&&!MW.busy)mwFound('sh_'+ea);}}
   if(!EG.st){const T=EG.T;T.o=0;T.ha=0;T.fa=0;T.lean=0;T.tilt=0;T.crouch=0;T.glass=0;T.gum=0;T.paper=0;T.spark=0;T.lid=0;T.mouth=0;T.brow=0;T.frown=0;
@@ -10420,10 +10483,7 @@ function shRig(A){const s=A.s,F=MENU.P.F,zh=A.z1-0.14,u=SH_RW*F/zh,k=u/12,o=shV(
     xd:mnP(s*MWX,0,zh)[0],foot:mnP(s*(MWX+0.15),MFY-jm,zh)[1],floor:mnP(0,MFY,zh)[1],jm};}
 /* ---------- рисование Шини ---------- */
 /* где Шини видно: щель между дальним косяком и краем полотна + всё, что уже высунулось в коридор */
-function shClip(g,A,R){const s=A.s,top=-0.44,w=A.z1-A.z0,X=s*(MWX+MN_DD),th=EG.th,B=[X+s*w*Math.sin(th),A.z0+w*Math.cos(th)];
-  const q=[mnW(s,top,A.z1),mnW(s,MFY,A.z1),mnP(B[0],MFY,B[1]),mnP(B[0],top,B[1])],rb=s>0?[[-1e4,-1e4],[R.xd,-1e4],[R.xd,1e5],[-1e4,1e5]]:[[R.xd,-1e4],[1e5,-1e4],[1e5,1e5],[R.xd,1e5]];
-  const ar=p=>{let a=0;for(let i=0;i<p.length;i++){const j=(i+1)%p.length;a+=p[i][0]*p[j][1]-p[j][0]*p[i][1];}return a;},fix=p=>ar(p)<0?p.slice().reverse():p;
-  g.beginPath();for(const p of [fix(q),fix(rb)]){g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);g.closePath();}g.clip();return q;}
+function shClip(g,A,R){mwPortal(g,A,EG.th,R.xd);}
 function shDraw(g,A){const R=EG.rig||shRig(A),s=R.s,u=R.u,k=R.k,T=TV4;EG.head=R.head;EG.u=u;
   if(EG.handOnly){if(EG.knockW>0.001)shKnockHand(g,A,R);return;}
   const o=R.o,fa=sm01(o/0.06);if(fa<0.01)return;
@@ -10571,7 +10631,7 @@ function mnRoom(g,A){const s=A.s,X0=MWX+MN_DD,XB=MWX+1.9,yc=-0.66,F=MFY,z0=A.z0-
     lg.addColorStop(0,'rgba(255,190,120,0.2)');lg.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=lg;mnPoly(g,[a,b,c,d]);g.fill();}}
 /* живой свет комнаты: телевизор мерцает на стене и кровати, гирлянда переливается; отсвет телевизора — на полу коридора */
 function mnRoomLive(g,A,t){const s=A.s,top=-0.44,w=A.z1-A.z0,X=s*(MWX+MN_DD),th=EG.th,B=[X+s*w*Math.sin(th),A.z0+w*Math.cos(th)],T=TV4,F=MENU.P.F,X0=MWX+MN_DD,z1=A.z1+0.85,o=EG.open;
-  g.save();mnPoly(g,[mnD(s,top,A.z1),mnD(s,MFY,A.z1),mnP(B[0],MFY,B[1]),mnP(B[0],top,B[1])]);g.clip();
+  g.save();mwPortal(g,A,th,null);
   mnRoomWalker(g,A,t);g.globalCompositeOperation='lighter';
   {const c=mnP(s*(X0+1.0),0.32,z1),R=1.15*F/z1,gr=g.createRadialGradient(c[0],c[1],0,c[0],c[1],R);gr.addColorStop(0,'rgba('+T.c+','+(0.26*T.v)+')');gr.addColorStop(0.5,'rgba('+T.c+','+(0.09*T.v)+')');gr.addColorStop(1,'rgba('+T.c+',0)');g.fillStyle=gr;g.fillRect(c[0]-R,c[1]-R,2*R,2*R);}
   {const lp=mnP(s*(X0+0.62),0.6,z1-0.17),R=0.32*F/z1,gr=g.createRadialGradient(lp[0],lp[1],0,lp[0],lp[1],R);gr.addColorStop(0,'rgba(255,190,120,0.3)');gr.addColorStop(1,'rgba(255,170,100,0)');g.fillStyle=gr;g.fillRect(lp[0]-R,lp[1]-R,2*R,2*R);}
@@ -10615,15 +10675,24 @@ function mnSign(g,x,y,sz,rot){g.save();g.translate(x,y);g.rotate(rot);const w=sz
   if(sz>14){g.fillStyle='#f3e2b8';g.textAlign='center';g.textBaseline='middle';g.font='700 '+(sz*0.1)+'px Georgia,serif';g.fillText('НЕ',0,sz*0.26);g.fillText('БЕСПО-',0,sz*0.38);g.fillText('КОИТЬ',0,sz*0.5);g.font='italic 700 '+(sz*0.12)+'px Georgia,serif';g.fillText('zZ',0,sz*0.65);}
   g.restore();}
 /* тень Шини на полотне двери: свет бра падает из коридора слева сверху */
-function shShadow(g,A){const R=EG.rig;if(!R||EG.handOnly||!(EG.st||shV('o')>0.02))return;const a=sm01((R.o-0.25)/0.45);if(a<0.02)return;
+function shShadow(g,A){if(!mnHandleVisible(A))return;const R=EG.rig;if(!R||EG.handOnly||!(EG.st||shV('o')>0.02))return;const a=sm01((R.o-0.25)/0.45);if(a<0.02)return;
   const s=A.s,u=R.u,top=-0.44,w=A.z1-A.z0,X=s*(MWX+MN_DD),th=EG.th,B=[X+s*w*Math.sin(th),A.z0+w*Math.cos(th)];
-  g.save();mnPoly(g,[mnP(X,top,A.z0),mnP(X,MFY,A.z0),mnP(B[0],MFY,B[1]),mnP(B[0],top,B[1])]);g.clip();
+  g.save();mnOpening(g,A);mnPoly(g,[mnP(X,top,A.z0),mnP(X,MFY,A.z0),mnP(B[0],MFY,B[1]),mnP(B[0],top,B[1])]);g.clip();
   const blob=(x,y,rx,ry,al)=>{g.save();g.translate(x,y);g.scale(rx,ry);const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba(6,3,2,'+al+')');gr.addColorStop(0.55,'rgba(6,3,2,'+(al*0.7)+')');gr.addColorStop(1,'rgba(6,3,2,0)');g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();};
   const dx=s*u*0.75,dy=u*0.3;blob(R.head[0]+dx,R.head[1]+dy,u*1.4,u*1.5,0.3*a);blob(R.neck[0]+dx,R.neck[1]+u*0.95+dy,u*1.1,u*1.3,0.26*a);
   g.restore();}
 /* всё, что Шини делает в коридоре: табличка на ручке, сама Шини, самолётик */
+function mnOpening(g,A){
+  const s=A.s;
+  mnPoly(g,[mnW(s,-.44,A.z0),mnW(s,MFY,A.z0),mnW(s,MFY,A.z1),mnW(s,-.44,A.z1)]);
+  g.clip();
+}
+function mnHandleVisible(A){
+  const p=rsHook(A),x=A.s*p[0]/p[2];
+  return x<=MWX/A.z0&&x>=MWX/A.z1;
+}
 function mnResFront(g,t){const A=MENU.ajar;if(!A)return;const s=A.s,F=MENU.P.F;
-  if(EG.sign){const hk=rsHook(A),p=mnP(hk[0],hk[1],hk[2]),sw=EG.swT||0;mnSign(g,p[0],p[1],SH_SIGN*F/hk[2],0.035*Math.sin(t*1.7)+(sw<5?0.34*Math.exp(-sw*1.5)*Math.sin(sw*7.5):0));mnLever(g,A);}
+  if(EG.sign&&mnHandleVisible(A)){g.save();mnOpening(g,A);const hk=rsHook(A),p=mnP(hk[0],hk[1],hk[2]),sw=EG.swT||0;mnSign(g,p[0],p[1],SH_SIGN*F/hk[2],0.035*Math.sin(t*1.7)+(sw<5?0.34*Math.exp(-sw*1.5)*Math.sin(sw*7.5):0));mnLever(g,A);g.restore();}
   shShadow(g,A);
   if(EG.st||shV('o')>0.02)shDraw(g,A);
   for(const q of EG.proj){const p=mnP(q.p[0],q.p[1],q.p[2]);if(q.p[2]<0.6)continue;
@@ -10660,7 +10729,7 @@ function drawMenuScene(t){
   mnBuild();mnLayout();const g=ctx,P=MENU.P,dt=Math.min(0.05,Math.max(0,t-(MENU.lt||t)));MENU.lt=t;
   g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#030202';g.fillRect(0,0,W,H);
   mnEggStep(dt);mwStep(dt,t);const shk=prefs.camMotion?EG.shake*EG.shake*9+MW.shk*MW.shk*9:0;
-  const sx=Math.sin(t*0.31)*3+(Math.random()-0.5)*shk,sy=Math.sin(t*0.23)*2+(Math.random()-0.5)*shk;g.save();g.translate(sx,sy);
+  const sx=Math.sin(t*0.31)*3+(Math.random()-0.5)*shk,sy=Math.sin(t*0.23)*2+(Math.random()-0.5)*shk;MENU.sx=sx;MENU.sy=sy;g.save();g.translate(sx,sy);
   g.drawImage(MENU.c,-MENU.pad,-MENU.pad,W+MENU.pad*2,H+MENU.pad*2);
   mwDoors(g,t);mwWorldPre(g,t);
   const A4=MENU.ajar;if(A4){mnAjarDraw(g,A4,t);mnResFront(g,t);}
@@ -10697,7 +10766,7 @@ function drawMenuScene(t){
   /* силуэт за дверью: проходит мимо щели */
   if(S.on&&blk>0.05){g.fillStyle='rgba(0,0,0,'+(0.85*blk)+')';const w=Math.max(2,E.w*0.14);g.fillRect(E.x-w,E.y0+(E.y1-E.y0)*0.05,w*2,(E.y1-E.y0)*0.95);}
   /* глаза в приоткрытой двери */
-  const A=MENU.ajar,Y=MENU.eyes;if(A){if(!EG.st&&EG.cool<=0&&!MW.busy){Y.next-=dt;if(Y.next<=0&&!Y.on){Y.on=1;Y.t=0;}}if(Y.on){Y.t+=dt;if(Y.t>3.4){Y.on=0;Y.next=9+Math.random()*12;}}Y.a=Y.on?Math.min(1,Y.t*2.5,(2.6-Y.t)*3):0;
+  const A=MENU.ajar,Y=MENU.eyes;if(A){if(!EG.st&&EG.cool<=0&&!shOccupied()){Y.next-=dt;if(Y.next<=0&&!Y.on){Y.on=1;Y.t=0;}}if(Y.on){Y.t+=dt;if(Y.t>3.4){Y.on=0;Y.next=9+Math.random()*12;}}Y.a=Y.on?Math.min(1,Y.t*2.5,(2.6-Y.t)*3):0;
     }
   mnEggDraw(g,t);
   mwScreenFx(g,t);
@@ -10911,7 +10980,7 @@ function mwGetC(k){return MWS.c[k]||0;}
 function mwNFound(){let n=0;for(const k in MWS.f){const e=mwEgg(k);if(e&&!e.secret)n++;}return n;}
 /* сценарии — генераторы: yield число = подождать секунды, yield функция = ждать, пока не вернёт true */
 function mwRun(gen,busy){const s={it:gen,w:0,until:null,busy:!!busy};MW.scr.push(s);if(busy)MW.busy++;return s;}
-function mwStepScripts(dt){for(let i=MW.scr.length-1;i>=0;i--){const s=MW.scr[i];if(!s)continue;if(s.w>0){s.w-=dt;if(s.w>0)continue;}if(s.until){let ok=false;try{ok=s.until();}catch(e){ok=true;}if(!ok)continue;s.until=null;}
+function mwStepScripts(dt){mwNextGuest();for(let i=MW.scr.length-1;i>=0;i--){const s=MW.scr[i];if(!s)continue;if(s.w>0){s.w-=dt;if(s.w>0)continue;}if(s.until){let ok=false;try{ok=s.until();}catch(e){ok=true;}if(!ok)continue;s.until=null;}
     let r;try{r=s.it.next();}catch(e){console.error(e);r={done:true};}
     if(r.done){const j=MW.scr.indexOf(s);if(j>=0)MW.scr.splice(j,1);if(s.busy)MW.busy=Math.max(0,MW.busy-1);continue;}
     const v=r.value;if(typeof v==='number')s.w=v;else if(typeof v==='function')s.until=v;}}
@@ -10972,7 +11041,7 @@ function mwDoor(n){return MW.doors[n]||(MW.doors[n]={n,th:0,tg:0,sh:0,sp:6,room:
 function mwOpen(n,th,sp){const D=mwDoor(n);if(D.tg<0.01&&th>0.01)mwSnd('creak',0.8);D.tg=th;D.sp=sp||6;return ()=>Math.abs(D.th-D.tg)<0.03;}
 function mwClose(n,slam){const D=mwDoor(n);D.tg=0;D.sp=slam?14:6;D.slam=slam?1:0;return ()=>D.th<0.01;}
 function mwDoorTh(n){return n===2?EG.th:(MW.doors[n]?MW.doors[n].th:0);}
-function mwLeafB(G,th){const X=G.s*(MWX+MN_DD),w=G.z1-G.z0;return [X+G.s*w*Math.sin(th),G.z0+w*Math.cos(th)];}
+function mwLeafB(G,th){const X=G.s*(MWX+mnRecess(G.z1)),w=G.z1-G.z0;return [X+G.s*w*Math.sin(th),G.z0+w*Math.cos(th)];}
 const RTH={andra:{w:['#140724','#241040','#10061c'],fl:'#0c0614',lt:'170,120,255',deco:'stars'},iz:{w:['#061616','#0f2a2a','#051010'],fl:'#061010',lt:'90,220,200',deco:'fur'},
   disco:{w:['#1a0a1a','#2a1030','#120812'],fl:'#0e060e',lt:'255,120,220',deco:'disco'},dflt:{w:['#140c09','#211611','#100907'],fl:'#0b0705',lt:'255,190,120',deco:'win'}};
 function mwRoomG(g,G,D,t){const s=G.s,X0=MWX+MN_DD,XB=MWX+1.8,yc=-0.66,F=MFY,z0=G.z0-0.6,z1=G.z1+0.85,R=RTH[D.room]||RTH.dflt,P=(X,Y,z)=>mnP(s*X,Y,z),Q=(pts,f)=>{mnPoly(g,pts.map(p=>P(p[0],p[1],p[2])));g.fillStyle=f;g.fill();};
@@ -11016,10 +11085,29 @@ function mwActStep(a,dt){a.t+=dt;if(!a.keep&&a.t>75){mwKill(a);return;}a.blinkT-
   if(a.emote){a.emote.t+=dt;if(a.emote.t>a.emote.d)a.emote=null;}
   if(a.fadeFar&&a.z>9.4)a.alpha=Math.max(0,a.alpha-dt*1.2);
   if(a.fn)a.fn(a,dt);}
-function mwActClip(g,a){const G=mwDG(a.door),th=mwDoorTh(a.door),B=mwLeafB(G,th),top=-0.44,xd=mnP(G.s*MWX,0,a.z)[0];
-  const q=[mnW(G.s,top,G.z1),mnW(G.s,MFY,G.z1),mnP(B[0],MFY,B[1]),mnP(B[0],top,B[1])],rb=G.s>0?[[-1e4,-1e4],[xd,-1e4],[xd,1e5],[-1e4,1e5]]:[[xd,-1e4],[1e5,-1e4],[1e5,1e5],[xd,1e5]];
-  const ar=p=>{let s=0;for(let i=0;i<p.length;i++){const j=(i+1)%p.length;s+=p[i][0]*p[j][1]-p[j][0]*p[i][1];}return s;},fix=p=>ar(p)<0?p.slice().reverse():p;
-  g.beginPath();for(const p of [fix(q),fix(rb)]){g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);g.closePath();}g.clip();}
+// Внутри комнаты видна только щель. После пересечения порога открывается
+// часть силуэта со стороны коридора, но не область за ближним косяком.
+function mwPortal(g,G,th,edge){
+  const s=G.s,B=mwLeafB(G,th),near=mnW(s,0,G.z0)[0],far=mnD(s,0,G.z1)[0];
+  const leaf=mnP(B[0],0,B[1])[0],stop=s*Math.min(s*near,s*leaf);
+  g.beginPath();
+  if(th>.001&&s*(stop-far)>0){
+    const top=x=>MENU.P.cy-.44*Math.abs(x-MENU.P.cx)/MWX;
+    const floor=x=>MENU.P.cy+MFY*Math.abs(x-MENU.P.cx)/MWX;
+    const x0=Math.min(far,stop),x1=Math.max(far,stop);
+    g.moveTo(x0,top(x0));g.lineTo(x1,top(x1));g.lineTo(x1,floor(x1));g.lineTo(x0,floor(x0));g.closePath();
+  }
+  if(edge!=null&&th>.001){
+    const x=s*Math.min(s*near,s*edge);
+    if(s>0)g.rect(-W,-H,W+x,3*H);
+    else g.rect(x,-H,2*W-x,3*H);
+  }
+  g.clip();
+}
+function mwActClip(g,a){
+  const G=mwDG(a.door),x=mnP(G.s*MWX,0,a.z)[0];
+  mwPortal(g,G,mwDoorTh(a.door),x);
+}
 function mwActDraw(g,a){const F=MENU.P.F;if(a.z<0.8||a.alpha<0.01)return;const k=SH_RW*F/a.z/12*(a.sc||1),p=mnP(a.X,MFY,a.z);a.sx=p[0];a.sy=p[1];a.k=k;a.hy=p[1]+((a.hop||0)-MW_HEAD[a.kind]*(a.sc||1))*k-(a.Y||0)*F/a.z;
   g.save();g.globalAlpha*=a.alpha;if(a.door)mwActClip(g,a);g.translate(p[0],p[1]-(a.Y||0)*F/a.z);if(a.spin)g.scale(Math.cos(a.spin),1);if(a.flipY)g.rotate(Math.PI);
   if(a.rot){g.translate(0,-28*k);g.rotate(a.rot);g.translate(0,28*k);}
@@ -11198,7 +11286,7 @@ function mwCounterBase(L){const top=L.top-L.ch*0.12,c=mkC(Math.max(1,Math.ceil(W
 /* латунная табличка, лежащая на столе перед вещью (в перспективе) */
 function mwPlaque(g,it,L){const tut=it.id==='book'&&lsGet('d2d_tut')!=='1',txt=it.lab+(it.id==='journal'?' '+mwNFound()+'/'+mwTotal():'')+(tut?' ★':''),fs=Math.max(9.5,Math.min(13.5,L.u*8.6*(0.9+0.2*it.u*it.u)));
   const rec=it.id==='key'&&INF.best>1,p=mwDeskPt(L,it.u,Math.min(0.9,it.d+0.37)),cx=p[0],cy=p[1];g.save();g.font='800 '+fs+'px Georgia,"Times New Roman",serif';const tw=g.measureText(txt).width,w=tw+fs*1.9,h=fs*1.75+(rec?fs*0.95:0);
-  g.translate(cx,cy);const sk=(cx-L.cx)/L.hw*0.08;g.transform(1,0,sk,0.86,0,0);
+  g.translate(cx,cy);g.scale(Math.min(1,L.hw*(it.id==='key'?0.21:0.28)/w),1);const sk=(cx-L.cx)/L.hw*0.08;g.transform(1,0,sk,0.86,0,0);
   g.fillStyle='rgba(0,0,0,0.45)';g.beginPath();if(g.roundRect)g.roundRect(-w/2+1.5,-h/2+2.5,w,h,fs*0.3);else g.rect(-w/2,-h/2,w,h);g.fill();
   const pg=g.createLinearGradient(0,-h/2,0,h/2);pg.addColorStop(0,'#fff0bc');pg.addColorStop(0.35,'#dcae58');pg.addColorStop(0.75,'#9a6a26');pg.addColorStop(1,'#d8aa58');g.fillStyle=pg;g.beginPath();if(g.roundRect)g.roundRect(-w/2,-h/2,w,h,fs*0.3);else g.rect(-w/2,-h/2,w,h);g.fill();
   g.strokeStyle='rgba(70,40,8,0.85)';g.lineWidth=1;g.stroke();g.strokeStyle='rgba(255,246,210,0.55)';g.lineWidth=0.8;g.beginPath();if(g.roundRect)g.roundRect(-w/2+2,-h/2+2,w-4,h-4,fs*0.22);else g.rect(-w/2+2,-h/2+2,w-4,h-4);g.stroke();
@@ -11232,7 +11320,7 @@ function mwCabDraw(g,st,t){const n=mwNFound(),N=mwTotal(),open=st.a>0?Math.min(1
   g.fillStyle='#c99a48';g.fillRect(-18,-1.4,36,1.4);}
 /* ---------- вещи ---------- */
 function mwItemSprite(it,u){const key=it.id+'|'+u.toFixed(3)+'|'+DPR+'|'+(it.id==='coffee'?mwGetC('coffee'):it.id==='journal'?mwNFound():it.id==='lamp'?(MW.lampOff?1:0):it.id==='tray'?(V3.dq[0]||''):0),C=MW.itc||(MW.itc={});if(C[it.id]&&C[it.id].key===key)return C[it.id];
-  const x0=-it.w*0.95,x1=it.w*0.95,y0=-it.h-34,y1=10,c=mkC(Math.max(1,Math.ceil((x1-x0)*u*DPR)),Math.max(1,Math.ceil((y1-y0)*u*DPR))),g=c.getContext('2d');g.scale(u*DPR,u*DPR);g.translate(-x0,-y0);
+  const x0=-it.w*0.95,x1=it.w*0.95,y0=-it.h-34,y1=it.id==='key'?20:10,c=mkC(Math.max(1,Math.ceil((x1-x0)*u*DPR)),Math.max(1,Math.ceil((y1-y0)*u*DPR))),g=c.getContext('2d');g.scale(u*DPR,u*DPR);g.translate(-x0,-y0);
   {const gr=g.createRadialGradient(0,2,0,0,2,it.w*0.6);gr.addColorStop(0,'rgba(0,0,0,0.55)');gr.addColorStop(1,'rgba(0,0,0,0)');g.save();g.scale(1,0.3);g.fillStyle=gr;g.fillRect(-it.w,-it.w,it.w*2,it.w*2);g.restore();}
   MW.stat=1;try{MW_IT_DRAW[it.id](g,{hov:0,a:0},0);}catch(e){console.error(e);}MW.stat=0;return (C[it.id]={key,c,x0,y0,w:x1-x0,h:y1-y0});}
 function mwItemDraw(g,it,L,t){const u=it.s,st=it.st,h=st.hov,x=it.cx,y=it.by-h*3*u,live=st.a>0||h>0.02||(it.id==='phone'&&MW.ring>0);g.save();g.translate(x,y);
@@ -11310,17 +11398,24 @@ function mwCounter(g,t){const L=mwCL(),dt=Math.min(0.05,Math.max(0,t-(MW.ct||t))
 function mwPip(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))c=!c;}return c;}
 function mwHitTest(x,y){const L=mwCL();
   for(let i=L.items.length-1;i>=0;i--){const it=L.items[i];if(!it.st.hide&&x>=it.x0&&x<=it.x1&&y>=it.y0&&y<=it.y1)return {type:'item',id:it.id};}
-  {const v3h=v3Hit(x,y);if(v3h)return v3h;}
-  if(y>mwDeskY(L,x)-mwDeskLH(L,x))return {type:'counter'};
+  const screenX=x,screenY=y;
+  x-=MENU.sx||0;y-=MENU.sy||0;
+  {const v3h=v3Hit(x,y,screenX,screenY);if(v3h)return v3h;}
+  if(screenY>mwDeskY(L,screenX)-mwDeskLH(L,screenX))return {type:'counter'};
   for(const q of EG.proj){if(q.k!=='plane')continue;const p=mnP(q.p[0],q.p[1],q.p[2]),r=Math.max(22,0.16*MENU.P.F/q.p[2]);if(Math.hypot(x-p[0],y-p[1])<r)return {type:'plane'};}
-  if(EG.sign&&MENU.ajar){const hk=rsHook(MENU.ajar),p=mnP(hk[0],hk[1],hk[2]),sz=SH_SIGN*MENU.P.F/hk[2];if(x>p[0]-sz*0.3&&x<p[0]+sz*0.3&&y>p[1]-sz*0.2&&y<p[1]+sz*0.85)return {type:'sign'};}
+  if(EG.sign&&MENU.ajar&&mnHandleVisible(MENU.ajar)){const hk=rsHook(MENU.ajar),p=mnP(hk[0],hk[1],hk[2]),sz=SH_SIGN*MENU.P.F/hk[2];if(x>p[0]-sz*0.3&&x<p[0]+sz*0.3&&y>p[1]-sz*0.2&&y<p[1]+sz*0.85)return {type:'sign'};}
   const As=MW.acts.slice().sort((a,b)=>a.z-b.z);for(const a of As){if(!a.k||a.alpha<0.3||a.noHit)continue;const w=(a.kind==='iz'?16:13)*a.k;if(x>a.sx-w&&x<a.sx+w&&y>a.hy-14*a.k&&y<a.sy+2*a.k)return {type:'actor',a};}
   if(MENU.ajar&&(EG.st||shV('o')>0.3)&&EG.head){const u=EG.u||20;if(Math.hypot(x-EG.head[0],y-EG.head[1])<u*1.5)return {type:'shini'};}
-  for(const s0 of MENU.sc||[]){if(Math.hypot(x-s0.c[0],y-s0.c[1])<Math.max(14,s0.r*1.8))return {type:'sconce',i:MENU.sc.indexOf(s0),sc:s0};}
   for(let n=1;n<=12;n++){const G=mwDG(n),zc=G.z0+MN_DW/2,pl=[mnW(G.s,-0.68,zc-0.17),mnW(G.s,-0.68,zc+0.17),mnW(G.s,-0.55,zc+0.17),mnW(G.s,-0.55,zc-0.17)];if(mwPip(x,y,pl))return {type:'plate',n};}
+  let lamp=null,dist=Infinity;
+  for(const sc of MENU.sc||[]){
+    const d=Math.hypot(x-sc.c[0],y-sc.c[1]);
+    if(d<dist&&d<Math.max(14,sc.r*1.8)){lamp=sc;dist=d;}
+  }
+  if(lamp)return {type:'sconce',i:MENU.sc.indexOf(lamp),sc:lamp};
   for(let n=1;n<=12;n++){const G=mwDG(n),pl=[mnW(G.s,-0.52,G.z0-0.05),mnW(G.s,MFY,G.z0-0.05),mnW(G.s,MFY,G.z1+0.05),mnW(G.s,-0.52,G.z1+0.05)];if(mwPip(x,y,pl))return {type:'door',n};}
   const E=MENU.end;if(E&&Math.abs(x-E.x)<Math.max(26,E.w*1.4)&&y>E.y0-12&&y<E.y1+6)return {type:'end'};
-  const lg=$('logo');if(lg){const r=lg.getBoundingClientRect(),a=toLocal(r.left,r.top),b=toLocal(r.right,r.bottom),x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);if(x>x0&&x<x1&&y>y0&&y<y1)return {type:'logo'};}
+  const lg=$('logo');if(lg){const r=lg.getBoundingClientRect(),a=toLocal(r.left,r.top),b=toLocal(r.right,r.bottom),x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);if(screenX>x0&&screenX<x1&&screenY>y0&&screenY<y1)return {type:'logo'};}
   if(mwPip(x,y,[mnP(-0.55,MFY,1.0),mnP(0.55,MFY,1.0),mnP(0.5,MFY,MZE),mnP(-0.5,MFY,MZE)]))return {type:'carpet'};
   if(mwPip(x,y,[mnP(-MWX,MCY,0.8),mnP(MWX,MCY,0.8),mnP(MWX,MCY,MZE),mnP(-MWX,MCY,MZE)]))return {type:'ceiling'};
   if(mwPip(x,y,[mnP(-MWX,MFY,0.8),mnP(MWX,MFY,0.8),mnP(MWX,MFY,MZE),mnP(-MWX,MFY,MZE)]))return {type:'floor'};
@@ -11821,7 +11916,7 @@ const MW_DEMO={
   hug:function*(){mwTrig('hug');yield 0.2;yield ()=>!MW.busy;},
   idle180:function*(){mwTrig('idle180');yield 4;MW.lastIn=MW.t;yield ()=>!MW.busy;}};
 /* аварийная уборка сцены (если сценка ждёт действий игрока) */
-function mwTestClean(){MW.lastIn=MW.t;for(let i=MW.scr.length-1;i>=0;i--){const s=MW.scr[i];if(s.busy||s.tst)MW.scr.splice(i,1);}MW.busy=0;for(const a of MW.acts.slice())mwKill(a);for(const k in MW.doors)MW.doors[k].tg=0;EG.thOv=null;MW.dark=0;MW.disco=0;MW.snow=0;MW.tint=0;MW.nap=null;}
+function mwTestClean(){mwWaiting.clear();EG.flipPending=false;MW.lastIn=MW.t;for(let i=MW.scr.length-1;i>=0;i--){const s=MW.scr[i];if(s.busy||s.tst)MW.scr.splice(i,1);}MW.busy=0;for(const a of MW.acts.slice())mwKill(a);for(const k in MW.doors)MW.doors[k].tg=0;EG.thOv=null;MW.dark=0;MW.disco=0;MW.snow=0;MW.tint=0;MW.nap=null;}
 /* «все подряд»: по очереди каждая из 100, со счётчиком */
 function kwAutoStart(){if(!MSV.test)return;const ids=Object.values(KW_LIST).join(' ').split(' ');KW.auto={ids,i:0};mwJournal(false);
   mwRun((function*(){while(KW.auto&&KW.auto.i<KW.auto.ids.length){const id=KW.auto.ids[KW.auto.i],e=mwEgg(id);mwTestBadge('ТЕСТ '+(KW.auto.i+1)+'/'+KW.auto.ids.length+' · '+(e?e.name:id));mwTestReset();
@@ -11929,8 +12024,8 @@ MW_EGGS=[
 {id:'svid',ic:'❤',name:'Свидание в 002',hint:'Постучи в самую первую дверь слева',desc:'Андра пришёл к Шини. Дверь заперта, сердечки летят',run:eggSvid,cd:40},
 {id:'d003',ic:'👀',name:'Сосед из 003',hint:'Кто живёт за дверью 003?',desc:'Извилина прячется от Шини',run:function*(){const G=mwDG(3);yield mwOpen(3,0.45,8);const a=mwActor('iz',{X:G.s*(MWX+0.18),z:dzc(3)+0.16,door:3,face:'front'});mwEmote(a,'!',1.2);yield 0.5;mwSay(a,'Тсс… я прячусь от Шини',2.2);yield 2.4;yield mwGo(a,G.s*(MWX+0.5),dzc(3)+0.2,1.6,1);mwKill(a);yield mwClose(3,1);}},
 {id:'d004',ic:'🏃',name:'Побег от Извилины',hint:'Дверь 004 скрывает погоню',desc:'Шини убегает, Извилина хочет обнимашек',run:function*(){const sh=yield* doorOut('shini',4,{run:1,spd:1.8,keep:1});mwSay(sh,'Не догонишь!',1.6);mwRun(walkAway(sh,1.9,1));yield 0.6;const iz=yield* doorOut('iz',4,{run:1,spd:1.7});mwSay(iz,'Обнимашки!',1.6);yield* walkAway(iz,1.8,1);}},
-{id:'d005',ic:'🎂',name:'Сюрприз в 005',hint:'Под дверью 005 горит свет. Постучи трижды',desc:'Андра с тортом и конфетти',run:function*(){const G=mwDG(5),D=mwDoor(5);D.room='disco';D.lit=1;yield mwOpen(5,1.1,7);mwSnd('tada');confetti(G.s*(MWX-0.2),0.2,dzc(5),40);const a=mwActor('andra',{X:G.s*(MWX-0.1),z:dzc(5)+0.1,door:5,prop:'cake'});yield mwGo(a,G.s*(MWX-0.35),dzc(5),1);a.door=0;mwSay(a,'СЮРПРИЗ!',1.8);mwHop(a,60);yield 1.9;yield* doorIn(a,5);D.room='dflt';D.lit=0;}},
-{id:'d006',ic:'🍕',name:'Доставка',hint:'Кто-то в 006 заказал пиццу',desc:'Извилина без чаевых',run:function*(){const z=dzc(6),a=mwActor('iz',{X:0.2,z:12.2,alpha:0,prop:'pizza'});mwRun(fadeIn(a));yield mwGo(a,MWX-0.36,z,1.2);a.face='side';a.dir=1;yield* knock(a,6,3);yield mwOpen(6,0.5,8);yield 0.4;a.prop=null;mwSnd('swish');yield mwClose(6,1);a.face='front';a.dir=0;yield 0.3;mwSay(a,'А чаевые?!',1.8);mwEmote(a,'angry',1.6);yield 1.9;yield* walkAway(a,1.1);}},
+{id:'d005',ic:'🎂',name:'Сюрприз в 005',hint:'Под дверью 005 горит свет. Постучи трижды',desc:'Андра с тортом и конфетти',run:function*(){const G=mwDG(5),D=mwDoor(5);D.room='disco';D.lit=1;yield mwOpen(5,1.1,7);mwSnd('tada');confetti(G.s*(MWX-0.2),0.2,dzc(5),40);const a=mwActor('andra',{X:G.s*(MWX-0.1),z:dzc(5)+0.1,door:5,prop:'cake',propY:10,armL:[-6,11.8],arm:[6,11.8]});yield mwGo(a,G.s*(MWX-0.55),dzc(5),1);a.door=0;a.dir=0;a.face='front';mwSay(a,'СЮРПРИЗ!',1.8);mwHop(a,60);yield 1.9;yield* doorIn(a,5);D.room='dflt';D.lit=0;}},
+{id:'d006',ic:'🍕',name:'Доставка',hint:'Кто-то в 006 заказал пиццу',desc:'Извилина без чаевых',run:function*(){const z=dzc(6),a=mwActor('iz',{X:0.2,z:12.2,alpha:0,prop:'pizza'});mwRun(fadeIn(a));yield mwGo(a,MWX-0.55,z,1.2);a.face='side';a.dir=1;yield* knock(a,6,3);yield mwOpen(6,0.5,8);yield 0.4;a.prop=null;mwSnd('swish');yield mwClose(6,1);yield mwGo(a,.4,z-.14,.95);a.face='front';a.dir=0;mwSay(a,'А чаевые?!',1.8);mwEmote(a,'angry',1.6);yield 1.9;yield* walkAway(a,1.1);}},
 {id:'d007',ic:'❓',name:'Не тот этаж',hint:'Дверь 007 открывается не туда',desc:'Андра заблудился',run:function*(){const a=yield* doorOut('andra',7,{keep:1});a.face='front';mwEmote(a,'?',1.6);a.dir=-1;yield 0.6;a.dir=1;yield 0.6;mwSay(a,'Это не мой этаж…',1.8);yield 1.9;yield* doorIn(a,7);}},
 {id:'d008',ic:'🥁',name:'Ритм',hint:'Постучи в 008 и ответь ей в такт',desc:'Тук-тук-тук-тук-тук… тук-тук!',run:function*(){mwSnd('tada');const G=mwDG(8);confetti(G.s*(MWX-0.2),0.1,dzc(8),36);yield mwOpen(8,0.6,8);const a=mwActor('shini',{X:G.s*(MWX+0.15),z:dzc(8)+0.15,door:8});mwSay(a,'Ритм у тебя есть!',2);mwHop(a,50);yield 2.2;mwKill(a);yield mwClose(8);}},
 {id:'d009',ic:'🍃',name:'Сквозняк',hint:'В 009 открыто окно',desc:'Бумаги и листья по всему коридору',run:function*(){const G=mwDG(9),z=dzc(9);mwSnd('whoosh',1.4);yield mwOpen(9,1.3,14);MW.shk=0.2;for(let i=0;i<40;i++){mwFx(i%2?'paper':'leaf',G.s*(MWX-0.05),mrn(-0.2,0.8),z+mrn(-0.2,0.2),{vx:-G.s*mrn(0.4,1.1),vy:mrn(-0.3,0.1),vz:mrn(-0.6,0.3),gr:0.15,sw:0.6,l:mrn(2.5,4),s:mrn(0.015,0.03),col:mpk(['#6fbf73','#c9a24a','#d97a3a'])});if(i%8===0)yield 0.1;}
@@ -12055,9 +12150,36 @@ function* eggCheer(kind,line,all){const z=zFloor()+0.6,A=[mwActor(kind,{X:0,z:9,
 function* eggFinale(){MW.disco=1;mwSnd('tada');const z=zFloor()+0.8,A=[mwActor('andra',{X:-0.55,z,alpha:0}),mwActor('shini',{X:0,z,alpha:0}),mwActor('iz',{X:0.55,z,alpha:0})];for(const a of A)mwRun(fadeIn(a));yield 0.5;
   mwSay(A[1],'Ты нашёл всё. Спасибо, что играешь!',3);for(let i=0;i<5;i++){confetti(mrn(-0.8,0.8),-0.3,z+mrn(0,3),30);mwSnd('cheer');for(const a of A)mwHop(a,70);yield 0.7;}for(const a of A)mwRun(dance(a,3));yield 3.2;for(const a of A)mwRun(walkAway(a,1));MW.disco=0;yield 1;}
 /* ===================== запуск пасхалки ===================== */
-function mwTrig(id,o){const e=mwEgg(id);if(!e||!e.run)return false;if(MW.busy&&!e.free)return false;if(MW.cool[id]&&MW.t<MW.cool[id])return false;MW.cool[id]=MW.t+(e.cd||6);
-  if(!e.free&&EG.st&&EG.act!=='script')EG.D=Math.min(EG.D,EG.t+0.7);
-  mwRun((function*(){if(!e.free)yield ()=>!EG.st;yield* e.run();if(!(o&&o.nf))mwFound(id);})(),!e.free);return true;}
+// У части секретов реквизит интерактивен в любой момент, но для выхода
+// героев нужны свободные двери. Звонки, снег и реакции на героев остаются мгновенными.
+const mwCastScenes=new Set(['f_sofa','f_barrel','f_dresser','f_wardrobe','f_vase','hide',
+  'morning','leet','newyear','valentine','halloween','sign']);
+const mwWaiting=new Map();
+function mwTrig(id,o,selected){
+  const e=mwEgg(id);if(!e||!e.run)return false;
+  const cast=mwCastScenes.has(id),exclusive=cast||!e.free;
+  if((MW.busy&&!e.free&&!cast)||(MW.cool[id]&&MW.t<MW.cool[id]))return false;
+  const prop=selected||(id==='hide'?V4.peekP:id.startsWith('f_')||id==='midnight'?V3.tapP:null);
+  if(cast&&MW.busy){
+    // Сохраняем нажатый предмет, не запускаем десятки дублей при повторных кликах.
+    mwWaiting.set(id,{o,prop,kind:prop?.k});return true;
+  }
+  MW.cool[id]=MW.t+(e.cd||6);
+  if(exclusive&&EG.st&&EG.act!=='script')EG.D=Math.min(EG.D,EG.t+0.7);
+  mwRun((function*(){
+    if(exclusive)yield ()=>!EG.st&&shV('o')<=.02&&!mwGuestsPresent();
+    yield* e.run(prop);
+    if(!(o&&o.nf))mwFound(id);
+  })(),exclusive);
+  return true;
+}
+function mwNextGuest(){
+  if(!mwWaiting.size||MW.busy||MW.journal)return;
+  const [id,{o,prop,kind}]=mwWaiting.entries().next().value;
+  mwWaiting.delete(id);
+  if(prop&&(prop.k!==kind||!V3.furn?.includes(prop)))return;
+  mwTrig(id,o,prop);
+}
 /* ---------- нажатия ---------- */
 function mwRec(k,win){const now=MW.t,a=MW.cl[k]||(MW.cl[k]=[]);a.push(now);while(a.length&&now-a[0]>(win||6))a.shift();return a.length;}
 function mwOnTap(h,x,y){const busy=MW.busy>0;if(v3KonamiTap())return;try{if(v3Tap(h,x,y))return;}catch(e){console.error(e);}
@@ -12109,7 +12231,7 @@ function mwOnSwipe(d,p){v3Swipe(d,p);if(Math.abs(p[0]-d.x)>Math.abs(p[1]-d.y)*1.
   if(a.length>=6){let alt=true;for(let i=1;i<a.length;i++)if(a[i][1]===a[i-1][1])alt=false;if(alt){MW.cl.sw=[];mwTrig('wind');}}}}
 function mwOnKey(k){const K=(k.length===1?k.toUpperCase():'['+k+']');MW.keys=(MW.keys+K).slice(-40);const s=MW.keys;
   const has=w=>s.endsWith(w);
-  if(has('ШИНИ')||has('SHINI')){EG.next=999;if(!EG.st)rsStart('flip');}else if(has('АНДРА')||has('ANDRA'))mwTrig('c_andra');else if(has('ИЗВИЛИНА')||has('IZVILINA'))mwTrig('c_iz');else if(has('ЛЮБОВЬ')||has('LOVE'))mwTrig('love');
+  if(has('ШИНИ')||has('SHINI')){if(EG.st||shOccupied())EG.flipPending=true;else rsStart('flip');}else if(has('АНДРА')||has('ANDRA'))mwTrig('c_andra');else if(has('ИЗВИЛИНА')||has('IZVILINA'))mwTrig('c_iz');else if(has('ЛЮБОВЬ')||has('LOVE'))mwTrig('love');
   else if(has('[ArrowUp][ArrowUp][ArrowDown][ArrowDown][ArrowLeft][ArrowRight][ArrowLeft][ArrowRight]BA')||has('[ArrowUp][ArrowUp][ArrowDown][ArrowDown][ArrowLeft][ArrowRight][ArrowLeft][ArrowRight]ИФ'))mwTrig('konami');}
 /* ---------- время, ожидание, случайные появления ---------- */
 function mwTick(dt,t){if(!(mode==='menu'&&state==='menu'))return;
@@ -12122,10 +12244,10 @@ function mwTick(dt,t){if(!(mode==='menu'&&state==='menu'))return;
   if(idle>180&&!MW.idle180&&!MW.busy&&!MW.journal){MW.idle180=1;mwTrig('idle180',{nf:1});}
   if(idle<1){MW.idle60=0;MW.idle180=0;}
   /* случайные появления (чаще — ещё не найденные) */
-  MW.ambT=(MW.ambT==null?mrn(18,30):MW.ambT)-dt;if(MW.ambT<=0){MW.ambT=mrn(22,40);if(!MW.busy&&!EG.st&&!MW.journal){const eg=MW_EGGS.filter(e=>e.amb),nf=eg.filter(e=>!MWS.f[e.id]);
+  MW.ambT=(MW.ambT==null?mrn(18,30):MW.ambT)-dt;if(MW.ambT<=0){MW.ambT=mrn(22,40);if(!shOccupied()&&!EG.st&&!MW.journal){const eg=MW_EGGS.filter(e=>e.amb),nf=eg.filter(e=>!MWS.f[e.id]);
     if(nf.length&&Math.random()<0.6){const e=mpk(nf);v3AmbHook(e.id);mwTrig(e.id,{nf:1});}else{const all=eg.concat(MW_AMBX.filter(e=>!e.rare||Math.random()<0.3)),e=mpk(all);if(e){if(e.amb&&!MWS.f[e.id])v3AmbHook(e.id);MW.busy++;mwRun((function*(){try{yield* e.run();}finally{MW.busy--;}})());}}}}
   /* погоня (своя механика: иногда Извилина гонится за Шини) */
-  MW.chT=(MW.chT==null?mrn(50,90):MW.chT)-dt;if(MW.chT<=0){MW.chT=mrn(70,130);if(!MW.busy&&!MW.journal)mwRun(eggChase(),1);}
+  MW.chT=(MW.chT==null?mrn(50,90):MW.chT)-dt;if(MW.chT<=0){MW.chT=mrn(70,130);if(!EG.st&&!shOccupied()&&!MW.journal)mwRun(eggChase(),1);}
   try{v3Tick(dt);}catch(e){console.error(e);}}
 function* eggChase(){const s=yield* doorOut('shini',4,{spd:1.8,run:1});if(!MWS.f.hug)s.egg={id:'hug',react:function*(a){a.tx=null;a.face='front';mwSnd('heart');mwSay(a,'Давай дружить!',1.6);hearts(a.X,0.1,a.z,8);const iz=MW.acts.find(q=>q.kind==='iz'&&q.chase);if(iz){iz.tx=null;iz.chase=0;mwEmote(iz,'heart',1.6);}yield 1.8;}};mwSay(s,'Помогите!',1.4);mwRun(walkAway(s,1.8,1));yield 0.4;const iz=yield* doorOut('iz',3,{spd:1.6,run:1,a:{chase:1}});
   iz.chase=1;yield mwGo(iz,iz.X*0.3,12.4,1.55,1);if(iz.trip){iz.chase=0;yield 4.6;}yield* walkAway(iz,0.9);}
@@ -12159,7 +12281,7 @@ function v3FlyDraw(g){for(const f of V3.fly){g.save();g.translate(f.x,f.y);if(f.
 const V3_FK={armchair:{w:0.56,egg:'f_armchair'},piano:{w:0.72,egg:'f_piano',gw:2},statue:{w:0.44,egg:'f_statue'},barrel:{w:0.4,egg:'f_barrel'},shelf:{w:0.56,egg:'f_shelf'},dresser:{w:0.56,egg:'f_dresser'},
   crate:{w:0.42,egg:'f_crate'},vase:{w:0.3,egg:'f_vase'},fireplace:{w:0.66,egg:'f_fireplace'},sofa:{w:0.74,egg:'f_sofa',gw:2},chest:{w:0.46,egg:'f_chest'},wardrobe:{w:0.56,egg:'f_wardrobe'},clock:{w:0.36,egg:'f_clock'},safe:{w:0.42,egg:'f_safe'},
   plant:{w:0.34},flamp:{w:0.22},night:{w:0.38},bench:{w:0.62,gw:1.6},pillar:{w:0.3},table:{w:0.52},locker:{w:0.38},filecab:{w:0.42},rtable:{w:0.52},chair:{w:0.38}};
-const V3_GAPS=[4.535,6.485,8.435,10.385];
+const V3_GAPS=MN_DZ.slice(1,-1).map((z,i)=>(z+MN_DW+MN_DZ[i+2])/2);
 function v3FurnInit(){if(V3.furn)return;V3.furn=[];for(const z of V3_GAPS)for(const s of [-1,1])V3.furn.push({s,z,k:null,a:0,sd:Math.floor(Math.random()*900)+7});v3Shuffle(5,1);}
 function v3FurnC(p){if(p.C&&p.Ck===p.k)return p.C;const d=V3_FK[p.k],f={k:p.k,w:T*(d.gw||1.1),h:T*0.7,x:0,y:0,_seed:p.sd};const C=furnCache(f);let sil=null;try{sil=furnSil(C);}catch(e){}p.C={cv:C.cv,l:C.l,t:C.t,w:C.w,h:C.h,fw:f.w,sil};p.Ck=p.k;return p.C;}
 /* смена мебели: только когда игрок не видит (мигание света, стена ключей, забег, вкладка скрыта) */
@@ -12217,20 +12339,20 @@ function v3Wz(p){return {X:p.s*(MWX-0.06-p.w/2),z:p.z};}
 function* v3Mon(mk,o){const a=mwActor('mon',Object.assign({mk,X:0,z:6,Y:0,alpha:0,msz:60,noHit:1,keep:1},o||{}));return a;}
 const V3_EGGS=[
 /* --- мебель --- */
-{id:'f_armchair',ic:'',name:'Звезда в кресле',hint:'Иногда в коридоре стоит кресло. Проверь между подушками',desc:'Между подушек завалилась золотая звезда',run:function*(){const p=V3.tapP;p.sh=0.5;mwSnd('squeak');yield 0.5;mwSnd('magic');v3Fly('gstar',v3Ppos(p),itemPos('journal'),{d:1.3,s:1.6,grow:1});sparkles(v3Wz(p).X,0.3,p.z,8);yield 1.4;}},
-{id:'f_piano',ic:'',name:'Пианист-призрак',hint:'Пианино в коридоре играет само… если его попросить',desc:'Клавиши нажимались сами',run:function*(){const p=V3.tapP,w=v3Wz(p);for(let i=0;i<9;i++){mwSnd('note',0.7);p.sh=0.12;mwFx('note',w.X+mrn(-0.15,0.15),0.1,p.z,{vy:-0.25,vx:mrn(-0.1,0.1),l:1.6,s:0.06});yield 0.28;}mwSayAt(p.top[0],p.top[1]-20,'♪ Кто играет?..',1.8);yield 1.6;}},
-{id:'f_statue',ic:'',name:'Живая статуя',hint:'Статуи в отеле не любят, когда их трогают',desc:'Статуя повернула голову',run:function*(){const p=V3.tapP;p.sh=0.4;mwSnd('creak');yield 0.6;p.flip=1;mwSnd('spooky',0.6);mwSayAt(p.top[0],p.top[1]-20,'Не трогай меня.',2);yield 2.2;p.flip=0;}},
-{id:'f_barrel',ic:'',name:'Кто в бочке?',hint:'Постучи по бочке',desc:'В бочке сидел Извилина',run:function*(){const p=V3.tapP,w=v3Wz(p);p.sh=0.6;mwSnd('knock');yield 0.6;const a=mwActor('iz',{X:w.X,z:p.z-0.06,Y:-0.15,alpha:0,face:'front'});mwRun(fadeIn(a));while(a.Y<0.05){a.Y+=0.02;yield 0.016;}mwSay(a,'Бу!',1.2);mwSnd('boing');mwHop(a,60);yield 1.4;while(a.Y>-0.3){a.Y-=0.03;a.alpha=Math.max(0,a.alpha-0.05);yield 0.016;}mwKill(a);}},
-{id:'f_shelf',ic:'',name:'Тайная книга',hint:'В книжном шкафу одна книга лишняя. Постучи трижды',desc:'Книга выскользнула — шкаф сдвинулся',run:function*(){const p=V3.tapP;v3Fly('book',v3Ppos(p),[p.top[0]+p.s*-60,p.top[1]+80],{d:0.8,s:1.6,rot:6});mwSnd('swish');yield 0.8;mwSnd('creak');for(let i=0;i<30;i++){p.dx=-p.s*0.004*i;p.sh=0.1;yield 0.03;}mwSayAt(p.top[0],p.top[1]-30,'Шини: «Это моя книга!»',2);yield 2;for(let i=30;i>=0;i--){p.dx=-p.s*0.004*i;yield 0.02;}}},
-{id:'f_dresser',ic:'',name:'Витамины',hint:'В комоде кто-то прячет витамины',desc:'Извилина съел витамины и разогнался',run:function*(){const p=V3.tapP,w=v3Wz(p);p.sh=0.4;mwSnd('rattle');yield 0.4;v3Fly('vitamins',v3Ppos(p),[W/2,H*0.55],{d:0.7,s:1.6,rot:5});yield 0.6;const a=mwActor('iz',{X:-0.2,z:zFloor()+1.2,alpha:0});mwRun(fadeIn(a));mwSnd('gulp');mwEmote(a,'bolt',1.2);mwSay(a,'ЭНЕРГИЯ!',1);yield 0.8;mwSnd('whoosh');yield mwGo(a,0.5,12.4,4,1);mwKill(a);}},
-{id:'f_crate',ic:'',name:'Лом в деле',hint:'Ящик заколочен. Подойдёт лом из игры',desc:'Лом вскрыл ящик, а там — синяя звезда',run:function*(){const p=V3.tapP;v3Fly('crowbar',[W*0.5,H*0.9],v3Ppos(p),{d:0.6,s:1.8,hold:0.9,rot:0});yield 0.7;for(let i=0;i<3;i++){p.sh=0.25;mwSnd('thud',0.8);yield 0.3;}mwSnd('pop');mwBurst('conf',v3Wz(p).X,0.4,p.z,14,{sp:0.6,gr:1,s:0.012});v3Fly('bstar',v3Ppos(p),itemPos('journal'),{d:1.3,s:1.6,grow:1});yield 1.4;}},
-{id:'f_vase',ic:'',name:'Разбитая ваза',hint:'Ваза стоит неустойчиво… Толкни её три раза',desc:'Ваза разбилась. Извилина уже со шваброй',run:function*(){const p=V3.tapP,w=v3Wz(p);for(let i=0;i<20;i++){p.rot=i*0.06;yield 0.02;}mwSnd('thud');mwBurst('conf',w.X,0.85,p.z,16,{sp:0.5,gr:1.4,s:0.01});p.a=0;p.k=null;yield 0.8;const a=mwActor('iz',{X:w.X*0.6,z:p.z-0.3,alpha:0,prop:'mop',propX:6,propY:10});mwRun(fadeIn(a));mwSay(a,'Опять?!',1.4);yield 1.8;yield* walkAway(a,0.9);p.rot=0;}},
-{id:'f_fireplace',ic:'',name:'Камин',hint:'В коридоре бывает камин. Подбрось искру',desc:'Огонь вспыхнул, стало тепло',run:function*(){const p=V3.tapP,w=v3Wz(p);p.glow=2.4;mwSnd('whoosh');for(let i=0;i<14;i++){mwFx('spark',w.X+mrn(-0.12,0.12),0.75,p.z,{vy:-0.4,l:1.2,s:0.014});yield 0.08;}mwSayAt(p.top[0],p.top[1]-20,'Тепло…',1.6);yield 1.4;}},
-{id:'f_sofa',ic:'',name:'Семейное фото',hint:'Диван в коридоре — отличное место для снимка',desc:'Андра, Шини и Извилина на одном диване',run:function*(){const p=V3.tapP,w=v3Wz(p),A=[['andra',-0.18],['shini',0],['iz',0.18]].map(([k,dx])=>mwActor(k,{X:w.X+dx,z:p.z-0.08,alpha:0,face:'front'}));for(const a of A)mwRun(fadeIn(a));yield 0.8;mwSnd('flash');MW.flash=1;for(const a of A)mwHop(a,40);yield 0.6;mwFx('polaroid',W/2,H*0.4,1,{scr:1,front:1,s:50,l:2.2});yield 1.6;for(const a of A)mwRun(fadeKill(a,1.5));yield 0.8;}},
-{id:'f_chest',ic:'',name:'Кусака',hint:'Сундук в коридоре… Ты уверен, что это сундук?',desc:'Сундук оказался Кусакой',run:function*(){const p=V3.tapP,w=v3Wz(p);p.sh=0.6;mwSnd('rattle');yield 0.6;const m=mwActor('mon',{mk:'mimic',X:w.X,z:p.z-0.1,Y:0,alpha:0,msz:20,noHit:1});mwSnd('roar');MW.shk=0.35;for(let i=0;i<20;i++){m.alpha=Math.min(1,m.alpha+0.1);m.msz=20+i*2.2;m.Y=i*0.008;yield 0.02;}yield 0.9;for(let i=0;i<15;i++){m.alpha-=0.07;yield 0.02;}mwKill(m);}},
-{id:'f_wardrobe',ic:'',name:'Выйди!',hint:'Спрячься в шкафу… и не сиди там слишком долго',desc:'«ВЫЙДИ ВЫЙДИ ВЫЙДИ» — Шини выскочила из шкафа',run:function*(){const p=V3.tapP,w=v3Wz(p);mwSnd('creak');p.sh=0.3;yield 0.4;mwSnd('slam',0.6);yield 1.4;const m=mwActor('mon',{mk:'hide',X:w.X,z:p.z-0.12,Y:0.25,alpha:0,msz:44,noHit:1});mwSnd('spooky');for(let i=0;i<12;i++){m.alpha=Math.min(1,m.alpha+0.12);p.sh=0.2;yield 0.05;}yield 1.2;mwKill(m);const s=mwActor('shini',{X:w.X,z:p.z-0.1,alpha:1});mwSnd('whoosh');mwSay(s,'Я больше не прячусь!',1.4);yield* walkAway(s,2.4,1);}},
-{id:'f_clock',ic:'',name:'Часовщик',hint:'Напольные часы иногда смотрят на тебя',desc:'Из часов выглянул Часовщик',run:function*(){const p=V3.tapP,w=v3Wz(p);for(let i=0;i<4;i++){mwSnd('clock',0.7);p.sh=0.1;yield 0.4;}const m=mwActor('mon',{mk:'clock',X:w.X,z:p.z-0.1,Y:0.55,alpha:0,msz:16,noHit:1});for(let i=0;i<20;i++){m.alpha=Math.min(1,m.alpha+0.08);m.msz=16+i*1.4;yield 0.02;}mwSnd('chime');yield 1.4;for(let i=0;i<15;i++){m.alpha-=0.07;yield 0.02;}mwKill(m);}},
-{id:'f_safe',ic:'',name:'Сейф',hint:'Код от сейфа написан на записке, которую подсовывают под дверь',desc:'Код 0-0-2 подошёл — внутри звёзды',run:function*(){const p=V3.tapP;mwSnd('click');yield 0.3;mwSnd('click');yield 0.3;mwSnd('lock');p.sh=0.3;yield 0.5;mwSnd('tada');for(let i=0;i<4;i++){v3Fly(i%2?'bstar':'gstar',v3Ppos(p),itemPos('journal'),{d:1.1+i*0.15,s:1.3});}yield 1.6;}},
+{id:'f_armchair',ic:'',name:'Звезда в кресле',hint:'Иногда в коридоре стоит кресло. Проверь между подушками',desc:'Между подушек завалилась золотая звезда',run:function*(p=V3.tapP){p.sh=0.5;mwSnd('squeak');yield 0.5;mwSnd('magic');v3Fly('gstar',v3Ppos(p),itemPos('journal'),{d:1.3,s:1.6,grow:1});sparkles(v3Wz(p).X,0.3,p.z,8);yield 1.4;}},
+{id:'f_piano',ic:'',name:'Пианист-призрак',hint:'Пианино в коридоре играет само… если его попросить',desc:'Клавиши нажимались сами',run:function*(p=V3.tapP){const w=v3Wz(p);for(let i=0;i<9;i++){mwSnd('note',0.7);p.sh=0.12;mwFx('note',w.X+mrn(-0.15,0.15),0.1,p.z,{vy:-0.25,vx:mrn(-0.1,0.1),l:1.6,s:0.06});yield 0.28;}mwSayAt(p.top[0],p.top[1]-20,'♪ Кто играет?..',1.8);yield 1.6;}},
+{id:'f_statue',ic:'',name:'Живая статуя',hint:'Статуи в отеле не любят, когда их трогают',desc:'Статуя повернула голову',run:function*(p=V3.tapP){p.sh=0.4;mwSnd('creak');yield 0.6;p.flip=1;mwSnd('spooky',0.6);mwSayAt(p.top[0],p.top[1]-20,'Не трогай меня.',2);yield 2.2;p.flip=0;}},
+{id:'f_barrel',ic:'',name:'Кто в бочке?',hint:'Постучи по бочке',desc:'В бочке сидел Извилина',run:function*(p=V3.tapP){const w=v3Wz(p);p.sh=0.6;mwSnd('knock');yield 0.6;const a=mwActor('iz',{X:w.X,z:p.z-0.06,Y:-0.15,alpha:0,face:'front'});mwRun(fadeIn(a));while(a.Y<0.05){a.Y+=0.02;yield 0.016;}mwSay(a,'Бу!',1.2);mwSnd('boing');mwHop(a,60);yield 1.4;while(a.Y>-0.3){a.Y-=0.03;a.alpha=Math.max(0,a.alpha-0.05);yield 0.016;}mwKill(a);}},
+{id:'f_shelf',ic:'',name:'Тайная книга',hint:'В книжном шкафу одна книга лишняя. Постучи трижды',desc:'Книга выскользнула — шкаф сдвинулся',run:function*(p=V3.tapP){v3Fly('book',v3Ppos(p),[p.top[0]+p.s*-60,p.top[1]+80],{d:0.8,s:1.6,rot:6});mwSnd('swish');yield 0.8;mwSnd('creak');for(let i=0;i<30;i++){p.dx=-p.s*0.004*i;p.sh=0.1;yield 0.03;}mwSayAt(p.top[0],p.top[1]-30,'Шини: «Это моя книга!»',2);yield 2;for(let i=30;i>=0;i--){p.dx=-p.s*0.004*i;yield 0.02;}}},
+{id:'f_dresser',ic:'',name:'Витамины',hint:'В комоде кто-то прячет витамины',desc:'Извилина съел витамины и разогнался',run:function*(p=V3.tapP){const w=v3Wz(p);p.sh=0.4;mwSnd('rattle');yield 0.4;v3Fly('vitamins',v3Ppos(p),[W/2,H*0.55],{d:0.7,s:1.6,rot:5});yield 0.6;const a=mwActor('iz',{X:-0.2,z:zFloor()+1.2,alpha:0});mwRun(fadeIn(a));mwSnd('gulp');mwEmote(a,'bolt',1.2);mwSay(a,'ЭНЕРГИЯ!',1);yield 0.8;mwSnd('whoosh');yield mwGo(a,0.5,12.4,4,1);mwKill(a);}},
+{id:'f_crate',ic:'',name:'Лом в деле',hint:'Ящик заколочен. Подойдёт лом из игры',desc:'Лом вскрыл ящик, а там — синяя звезда',run:function*(p=V3.tapP){v3Fly('crowbar',[W*0.5,H*0.9],v3Ppos(p),{d:0.6,s:1.8,hold:0.9,rot:0});yield 0.7;for(let i=0;i<3;i++){p.sh=0.25;mwSnd('thud',0.8);yield 0.3;}mwSnd('pop');mwBurst('conf',v3Wz(p).X,0.4,p.z,14,{sp:0.6,gr:1,s:0.012});v3Fly('bstar',v3Ppos(p),itemPos('journal'),{d:1.3,s:1.6,grow:1});yield 1.4;}},
+{id:'f_vase',ic:'',name:'Разбитая ваза',hint:'Ваза стоит неустойчиво… Толкни её три раза',desc:'Ваза разбилась. Извилина уже со шваброй',run:function*(p=V3.tapP){const w=v3Wz(p);for(let i=0;i<20;i++){p.rot=i*0.06;yield 0.02;}mwSnd('thud');mwBurst('conf',w.X,0.85,p.z,16,{sp:0.5,gr:1.4,s:0.01});p.a=0;p.k=null;yield 0.8;const a=mwActor('iz',{X:w.X*0.6,z:p.z-0.3,alpha:0,prop:'mop',propX:6,propY:10});mwRun(fadeIn(a));mwSay(a,'Опять?!',1.4);yield 1.8;yield* walkAway(a,0.9);p.rot=0;}},
+{id:'f_fireplace',ic:'',name:'Камин',hint:'В коридоре бывает камин. Подбрось искру',desc:'Огонь вспыхнул, стало тепло',run:function*(p=V3.tapP){const w=v3Wz(p);p.glow=2.4;mwSnd('whoosh');for(let i=0;i<14;i++){mwFx('spark',w.X+mrn(-0.12,0.12),0.75,p.z,{vy:-0.4,l:1.2,s:0.014});yield 0.08;}mwSayAt(p.top[0],p.top[1]-20,'Тепло…',1.6);yield 1.4;}},
+{id:'f_sofa',ic:'',name:'Семейное фото',hint:'Диван в коридоре — отличное место для снимка',desc:'Андра, Шини и Извилина на одном диване',run:function*(p=V3.tapP){const w=v3Wz(p),A=[['andra',-0.18],['shini',0],['iz',0.18]].map(([k,dx])=>mwActor(k,{X:w.X+dx,z:p.z-0.08,alpha:0,face:'front'}));for(const a of A)mwRun(fadeIn(a));yield 0.8;mwSnd('flash');MW.flash=1;for(const a of A)mwHop(a,40);yield 0.6;mwFx('polaroid',W/2,H*0.4,1,{scr:1,front:1,s:50,l:2.2});yield 1.6;for(const a of A)mwRun(fadeKill(a,1.5));yield 0.8;}},
+{id:'f_chest',ic:'',name:'Кусака',hint:'Сундук в коридоре… Ты уверен, что это сундук?',desc:'Сундук оказался Кусакой',run:function*(p=V3.tapP){const w=v3Wz(p);p.sh=0.6;mwSnd('rattle');yield 0.6;const m=mwActor('mon',{mk:'mimic',X:w.X,z:p.z-0.1,Y:0,alpha:0,msz:20,noHit:1});mwSnd('roar');MW.shk=0.35;for(let i=0;i<20;i++){m.alpha=Math.min(1,m.alpha+0.1);m.msz=20+i*2.2;m.Y=i*0.008;yield 0.02;}yield 0.9;for(let i=0;i<15;i++){m.alpha-=0.07;yield 0.02;}mwKill(m);}},
+{id:'f_wardrobe',ic:'',name:'Выйди!',hint:'Спрячься в шкафу… и не сиди там слишком долго',desc:'«ВЫЙДИ ВЫЙДИ ВЫЙДИ» — Шини выскочила из шкафа',run:function*(p=V3.tapP){const w=v3Wz(p);mwSnd('creak');p.sh=0.3;yield 0.4;mwSnd('slam',0.6);yield 1.4;const m=mwActor('mon',{mk:'hide',X:w.X,z:p.z-0.12,Y:0.25,alpha:0,msz:44,noHit:1});mwSnd('spooky');for(let i=0;i<12;i++){m.alpha=Math.min(1,m.alpha+0.12);p.sh=0.2;yield 0.05;}yield 1.2;mwKill(m);const s=mwActor('shini',{X:w.X,z:p.z-0.1,alpha:1});mwSnd('whoosh');mwSay(s,'Я больше не прячусь!',1.4);yield* walkAway(s,2.4,1);}},
+{id:'f_clock',ic:'',name:'Часовщик',hint:'Напольные часы иногда смотрят на тебя',desc:'Из часов выглянул Часовщик',run:function*(p=V3.tapP){const w=v3Wz(p);for(let i=0;i<4;i++){mwSnd('clock',0.7);p.sh=0.1;yield 0.4;}const m=mwActor('mon',{mk:'clock',X:w.X,z:p.z-0.1,Y:0.55,alpha:0,msz:16,noHit:1});for(let i=0;i<20;i++){m.alpha=Math.min(1,m.alpha+0.08);m.msz=16+i*1.4;yield 0.02;}mwSnd('chime');yield 1.4;for(let i=0;i<15;i++){m.alpha-=0.07;yield 0.02;}mwKill(m);}},
+{id:'f_safe',ic:'',name:'Сейф',hint:'Код от сейфа написан на записке, которую подсовывают под дверь',desc:'Код 0-0-2 подошёл — внутри звёзды',run:function*(p=V3.tapP){mwSnd('click');yield 0.3;mwSnd('click');yield 0.3;mwSnd('lock');p.sh=0.3;yield 0.5;mwSnd('tada');for(let i=0;i<4;i++){v3Fly(i%2?'bstar':'gstar',v3Ppos(p),itemPos('journal'),{d:1.1+i*0.15,s:1.3});}yield 1.6;}},
 /* --- монстры --- */
 {id:'m_jack',ic:'',name:'Занято!',hint:'Дверь 012 заперта. Но если стучать долго…',desc:'«ЗАНЯТО!» — рявкнули из-за двери',free:0,run:function*(){mwOpen(12,0.25,6);MW.shk=0.3;mwSnd('slam');const G=mwDG(12),m=mwActor('mon',{mk:'jack',X:G.s*(MWX-0.3),z:dzc(12),Y:0.35,alpha:0,msz:44,noHit:1});for(let i=0;i<10;i++){m.alpha=Math.min(1,m.alpha+0.12);yield 0.03;}mwSnd('roar');txtFx('ЗАНЯТО!',m.X,-0.2,m.z,{c:'#ff4a4a',s:0.14,l:1.6});yield 1.5;mwKill(m);mwClose(12,1);}},
 {id:'m_dupe',ic:'',name:'Подменыш',hint:'Присмотрись к номерам на дверях — один иногда неправильный',desc:'Дверь с неправильным номером оказалась Подменышем',run:function*(){const n=MW.dupe&&MW.dupe.n;if(!n){yield 0.1;return;}mwOpen(n,0.2,5);const G=mwDG(n);V3.eyes={X:G.s*(MWX+0.05),z:dzc(n),t:0};MW.shk=0.25;mwSnd('roar');yield 1.6;V3.eyes=null;mwClose(n,1);MW.dupe=null;MENU.key=null;yield 0.4;}},
@@ -12744,14 +12866,31 @@ for(const k in V3_FK)delete V3_FK[k];for(const k in V4F)V3_FK[k]={w:V4F[k].L,egg
 function v4Passage(g,p,d,sl){const f=v4C(g,p.s,p.z,d.L,d.D,d.top,p);f.nob=1;const za=f.z0+0.06,zb=za+Math.min(sl,d.L-0.1);v4Path(f,[[0,-0.3,za],[0,-0.3,zb],[0,MFY,zb],[0,MFY,za]]);g.fillStyle='#030101';g.fill();
   g.save();g.globalCompositeOperation='lighter';const c=v4P(f,0,0.3,(za+zb)/2),R=f.k*0.4,gr=g.createRadialGradient(c[0],c[1],0,c[0],c[1],R);gr.addColorStop(0,'rgba(120,80,255,0.25)');gr.addColorStop(1,'rgba(80,40,200,0)');g.fillStyle=gr;g.fillRect(c[0]-R,c[1]-R,R*2,R*2);g.restore();}
 /* один предмет мебели */
+// Координаты в проекции стены. Учитываем глубину корпуса и запас для сдвига полки.
+function v4Bay(p,d){
+  const i=V3_GAPS.indexOf(p.z)+1,F=MENU.P.F;
+  const left=MWX/(MN_DZ[i+1]-.12),right=MWX/(MN_DZ[i]+MN_DW+.12);
+  const a=(MWX-d.D-.04)/(p.z+d.L*.5+(p.k==='shelf'?0.4:0.06)),b=MWX/(p.z-d.L*.5-.06);
+  const scale=Math.min(1,(right-left)/(b-a)),height=Math.sqrt(scale);
+  const x=MENU.P.cx+p.s*F*(a+b)*.5,target=MENU.P.cx+p.s*F*(left+right)*.5;
+  return {scale,height,dx:target-x*scale,dy:(MENU.P.cy+MFY*F/p.z)*(1-height)};
+}
 function v4DrawFurn(g,p,t,over){const d=V4F[p.k];if(!d)return;const sl=p.dx?Math.min(0.4,Math.abs(p.dx)*2.6):0;
-  if(sl>0.01&&!over)v4Passage(g,p,d,sl);
-  const f=v4C(g,p.s,p.z+sl,d.L,d.D,d.top,p);g.save();g.globalAlpha*=p.a;if(p.sh>0)g.translate(Math.sin(t*55)*p.sh*f.k*0.03,0);
-  if(!over){v4Shadow(f);if(p.peek)v4PeekDraw(g,p,f,t);}
-  try{d.draw(f,p,t);}catch(e){console.error('furn',p.k,e);}
-  if(V3.hl===p){g.globalCompositeOperation='lighter';g.globalAlpha=0.2;g.fillStyle='#ffd27a';g.fillRect(f.bb[0],f.bb[1],f.bb[2]-f.bb[0],f.bb[3]-f.bb[1]);}
-  g.restore();if(over)return;
-  const b=f.bb;p.bb=[b[0],b[1],b[2],b[3]];p.hull=v4Hull(f.pts);p.top=[(b[0]+b[2])/2,b[1]+(b[3]-b[1])*0.15];p.sx=(b[0]+b[2])/2;p.sy=b[1];p.D=d.D;}
+  const fit=v4Bay(p,d);
+  let f;g.save();
+  try{
+    g.transform(fit.scale,0,0,fit.height,fit.dx,fit.dy);
+    if(sl>0.01&&!over)v4Passage(g,p,d,sl);
+    f=v4C(g,p.s,p.z+sl,d.L,d.D,d.top,p);g.globalAlpha*=p.a;if(p.sh>0)g.translate(Math.sin(t*55)*p.sh*f.k*0.03,0);
+    if(!over){v4Shadow(f);if(p.peek)v4PeekDraw(g,p,f,t);}
+    try{d.draw(f,p,t);}catch(e){console.error('furn',p.k,e);}
+    if(V3.hl===p){g.globalCompositeOperation='lighter';g.globalAlpha=0.2;g.fillStyle='#ffd27a';g.fillRect(f.bb[0],f.bb[1],f.bb[2]-f.bb[0],f.bb[3]-f.bb[1]);}
+  }finally{g.restore();}
+  if(over)return;
+  const b=f.bb;
+  for(const q of f.pts){q[0]=q[0]*fit.scale+fit.dx;q[1]=q[1]*fit.height+fit.dy;}
+  for(const i of [0,2]){b[i]=b[i]*fit.scale+fit.dx;b[i+1]=b[i+1]*fit.height+fit.dy;}
+  p.bb=[b[0],b[1],b[2],b[3]];p.hull=v4Hull(f.pts);p.top=[(b[0]+b[2])/2,b[1]+(b[3]-b[1])*0.15];p.sx=(b[0]+b[2])/2;p.sy=b[1];p.D=d.D;}
 /* прятки: Извилина выглядывает из-за мебели (рисуется ДО мебели, мебель его частично закрывает) */
 function v4IzHead(){if(V4.izHead)return V4.izHead;const c=mkC(120,120),g=c.getContext('2d');KG=g;g.scale(1.2,1.2);try{kIzHead(50,58,0.62);}catch(e){}KG=null;V4.izHead=c;return c;}
 function v4PeekDraw(g,p,f,t){const q=p.peek,d=V4F[p.k],ph=Math.min(1,q.t/0.6,Math.max(0,(q.d-q.t)/0.6)),hy=d.tall?0.12:Math.min(0.2,d.top-0.07),
@@ -12815,13 +12954,15 @@ function v4Pumpkin(g,t){const p=mnP(-0.8,MFY,5.6),k=MENU.P.F/5.6,r=k*0.13,ws=V4.
 function v4Candle(g,t){const X=0.42*Math.sin(t*0.27),z=5.6+1.1*Math.sin(t*0.13),Y=MFY-0.78-0.06*Math.sin(t*1.3),p=mnP(X,Y,z),k=MENU.P.F/z,s=k*0.32/30;
   g.save();g.globalCompositeOperation='lighter';const R=k*0.5,gr=g.createRadialGradient(p[0],p[1]-k*0.25,0,p[0],p[1]-k*0.25,R);gr.addColorStop(0,'rgba(255,200,110,0.4)');gr.addColorStop(1,'rgba(255,180,90,0)');g.fillStyle=gr;g.fillRect(p[0]-R,p[1]-k*0.25-R,R*2,R*2);g.restore();
   drawCandle(g,p[0],p[1],Math.sin(t*1.7)*0.08,s,1,1);V4.candleP=[X,Y,z];v4Reg('candle',[p[0]-k*0.1,p[1]-k*0.4,p[0]+k*0.1,p[1]+k*0.05],18);}
-function v4Tree(g,t){const z=V3_GAPS[0],X=MWX-0.34,p=mnP(X,MFY,z),k=MENU.P.F/z,lk=0.4+0.6*mnFog(z);g.save();g.translate(p[0],p[1]);
+function v4Tree(g,t){
+  const z=V3_GAPS[0],left=MWX/(MN_DZ[2]-.12),right=MWX/(MN_DZ[1]+MN_DW+.12);
+  const p=mnP((left+right)*z*.5,MFY,z),k=Math.min(MENU.P.F/z,MENU.P.F*(right-left)/.87),lk=0.4+0.6*mnFog(z);g.save();g.translate(p[0],p[1]);
   g.fillStyle='rgba(0,0,0,0.35)';g.beginPath();g.ellipse(0,0,k*0.32,k*0.06,0,0,7);g.fill();g.fillStyle=mnCol('#7a2a1a',lk*1.2);g.fillRect(-k*0.12,-k*0.14,k*0.24,k*0.14);g.fillStyle=mnCol('#5a3a1a',lk);g.fillRect(-k*0.03,-k*0.22,k*0.06,k*0.1);
   for(let i=0;i<4;i++){const y0=-k*(0.2+i*0.3),w=k*(0.42-i*0.08),hh=k*0.46;const gr=g.createLinearGradient(-w,0,w,0);gr.addColorStop(0,mnCol('#0e3a1e',lk));gr.addColorStop(0.55,mnCol('#2a7a3a',lk*1.2));gr.addColorStop(1,mnCol('#0a2a14',lk));g.fillStyle=gr;g.beginPath();g.moveTo(-w,y0);g.quadraticCurveTo(0,y0+k*0.06,w,y0);g.lineTo(0,y0-hh);g.closePath();g.fill();}
   const cols=['#ff4a4a','#ffd23a','#4ac8ff','#7aff6a','#ff7ae0'];for(let i=0;i<22;i++){const a=i*2.4,yy=-k*(0.25+(i/22)*1.05),ww=k*(0.36-(i/22)*0.3)*Math.sin(a);const on=Math.sin(t*3+i*1.3)>-0.2;g.fillStyle=on?cols[i%5]:'rgba(60,60,60,0.6)';g.beginPath();g.arc(ww,yy,Math.max(1,k*0.012),0,7);g.fill();if(on){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=0.35;g.beginPath();g.arc(ww,yy,k*0.03,0,7);g.fill();g.restore();}}
   const sy=-k*1.36,lit=V4.treeLit||MWS.f.newyear;g.save();g.translate(0,sy);if(lit){g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(0,0,0,0,0,k*0.25);gr.addColorStop(0,'rgba(255,230,140,0.8)');gr.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=gr;g.fillRect(-k*0.25,-k*0.25,k*0.5,k*0.5);g.globalCompositeOperation='source-over';}
   g.fillStyle=lit?'#ffe27a':'#7a6a4a';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?k*0.03:k*0.07;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);}g.closePath();g.fill();g.restore();g.restore();
-  v4Reg('tree',[p[0]-k*0.4,p[1]-k*1.45,p[0]+k*0.4,p[1]],10);}
+  v4Reg('tree',[p[0]-k*0.4,p[1]-k*1.45,p[0]+k*0.4,p[1]],k*.035);}
 function v4Heart(g,t){const z=1.86,b=mnP(MWX-0.02,0.12,z),k=MENU.P.F/z,top=[b[0]-k*0.12+Math.sin(t*1.1)*k*0.02,b[1]-k*0.52+Math.sin(t*1.7)*k*0.015],s=k*0.075;
   g.strokeStyle='rgba(240,230,220,0.7)';g.lineWidth=Math.max(0.6,k*0.003);g.beginPath();g.moveTo(b[0],b[1]);g.quadraticCurveTo(b[0]-k*0.05,b[1]-k*0.25,top[0],top[1]+s*0.9);g.stroke();
   g.save();g.translate(top[0],top[1]);g.rotate(Math.sin(t*1.3)*0.08);const gr=g.createRadialGradient(-s*0.3,-s*0.4,0,0,0,s*1.4);gr.addColorStop(0,'#ff9ab0');gr.addColorStop(1,'#c0163e');g.fillStyle=gr;
@@ -12906,8 +13047,8 @@ function v4Scene(id){const e=MW_AMBX.find(x=>x.id===V4_SCN[id]);if(!e)return nul
 /* ---------- кадр ---------- */
 function v4Tick(dt){
   /* прятки */
-  V4.peekT-=dt;if(V4.peekT<=0){V4.peekT=MWS.f.hide?mrn(120,200):mrn(40,70);if(!MW.busy&&!MW.journal&&V3.furn){const c=V3.furn.filter(p=>p.k&&p.a>0.9&&!p.peek&&V4F[p.k]&&!['vase','plant','statue'].includes(p.k));if(c.length)mpk(c).peek={t:0,d:9};}}
-  if(V3.furn)for(const p of V3.furn)if(p.peek){p.peek.t+=dt;if(p.peek.t>p.peek.d||!p.k)p.peek=null;}
+  V4.peekT-=dt;if(V4.peekT<=0){V4.peekT=MWS.f.hide?mrn(120,200):mrn(40,70);if(!shOccupied()&&!MW.journal&&V3.furn){const c=V3.furn.filter(p=>p.k&&p.a>0.9&&!p.peek&&V4F[p.k]&&!['vase','plant','statue'].includes(p.k));if(c.length)mpk(c).peek={t:0,d:9};}}
+  if(V3.furn)for(const p of V3.furn)if(p.peek){p.peek.t+=dt;if(p.peek.t>p.peek.d||!p.k||MW.acts.some(a=>a.kind==='iz'))p.peek=null;}
   /* щиток искрит после мигания света */
   if(V3.blink&&!V4.bl)V4.bl=1;if(!V3.blink&&V4.bl){V4.bl=0;if(!V4.fuse&&Math.random()<(MWS.f.fuse?0.2:0.65)){V4.fuse={t:0};mwSnd('zap',0.6);}}
   if(V4.fuse){V4.fuse.t+=dt;V4.fuse.z=(V4.fuse.z||0)-dt;if(V4.fuse.z<=0){V4.fuse.z=mrn(1.2,2.2);mwSnd('zap',0.35);}if(V4.fuse.t>11&&!V4.fuse.fix)V4.fuse=null;}
@@ -12922,7 +13063,7 @@ function v4Tick(dt){
   if(V4.star&&MW.t-V4.starT>6)v4StarsReset();
   if(V4.pw>0)V4.pw=Math.max(0,V4.pw-dt*2);
   /* праздничные сценки */
-  V4.tsT-=dt;if(V4.tsT<=0){V4.tsT=mrn(30,55);if(!MW.busy&&!EG.st&&!MW.journal&&!MSV.test)for(const id of ['bday','friday','weekend'])if(v4Act(id)){v4Scene(id);break;}}}
+  V4.tsT-=dt;if(V4.tsT<=0){V4.tsT=mrn(30,55);if(!shOccupied()&&!EG.st&&!MW.journal&&!MSV.test)for(const id of ['bday','friday','weekend'])if(v4Act(id)){v4Scene(id);break;}}}
 /* ---------- касания ---------- */
 function v4Hit(x,y){if(V4.moth&&V4.mothXY&&!V4.mothGo&&Math.hypot(x-V4.mothXY[0],y-V4.mothXY[1])<Math.max(26,H*0.045))return {type:'v4',id:'moth'};
   for(const id in V4.hit){const b=V4.hit[id];if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3])return {type:'v4',id};}
@@ -12941,7 +13082,7 @@ function v4Tap(id,x,y){V4.at=[x,y];switch(id){
   case 'heart':MW.cool.valentine=0;mwTrig('valentine');return;}}
 /* обёртки старых точек входа */
 {const _hit=v3Hit,_tap=v3Tap,_over=v3WorldOver,_tick=v3Tick,_front=mwFront,_hold=mwOnHold,_swipe=mwOnSwipe,_clean=mwTestClean;
-  v3Hit=function(x,y){const h=v4Hit(x,y);if(h)return h;const s=v4StarHit(x,y);if(s)return s;return _hit(x,y);};
+  v3Hit=function(x,y,sx=x,sy=y){const h=v4Hit(x,y);if(h)return h;const s=v4StarHit(sx,sy);if(s)return s;return _hit(x,y);};
   v3Tap=function(h,x,y){if(h.type==='v4'){v4Tap(h.id,x,y);return true;}if(h.type==='v4star'){v4StarTap(h.j);return true;}
     if(h.type==='furn'){const p=h.p;if(p.peek){V4.peekP=p;p.peek=null;MW.cool.hide=0;mwTrig('hide');return true;}if(p.k==='clock'&&v4Act('midnight')){V3.tapP=p;MW.cool.midnight=0;mwTrig('midnight');return true;}}
     if(h.type==='end'&&v4Act('leet')){MW.cool.leet=0;mwTrig('leet');return true;}
@@ -12965,7 +13106,7 @@ const V4_EGGS=[
 {id:'rail',ic:'',name:'Чистюля',hint:'Протри перила стойки — проведи пальцем по всей длине',desc:'Латунные перила сияют',free:1,run:function*(){const L=mwCL();mwSnd('magic');mwFound('rail');yield 0.9;mwSayAt(W/2,v4RailY(L,W/2)-36,'Блестят как новые!',1.6);yield 1.2;}},
 {id:'fuse',ic:'',name:'Электрик',hint:'Когда в коридоре мигает свет, проверь щиток на стене',desc:'Предохранитель на месте — свет больше не мигает',free:1,run:function*(){const b=V4.hit.fuse,pos=b?[(b[0]+b[2])/2,(b[1]+b[3])/2]:[W*0.2,H*0.4];if(V4.fuse)V4.fuse.fix=1;
   v3Fly('fuse',[W/2,H*0.9],pos,{d:0.7,s:2.4,rot:4});yield 0.75;mwSnd('click');V4.fuse=null;MW.flash=0.35;mwSnd('chime');mwFound('fuse');mwSayAt(pos[0]+40,pos[1]-20,'Свет больше не мигает!',1.8);yield 1.6;}},
-{id:'hide',ic:'',name:'Прятки',hint:'Кто-то прячется за мебелью. Присмотрись — торчат усики',desc:'Извилина проиграл в прятки',free:1,run:function*(){const p=V4.peekP;if(!p){yield 0.1;return;}const w=v3Wz(p),a=mwActor('iz',{X:w.X,z:p.z+0.35,alpha:0,face:'front'});mwRun(fadeIn(a));mwHop(a,80);mwSnd('boing');mwEmote(a,'!',1.2);mwSay(a,'Эх! Нашёл…',1.6);mwFound('hide');yield 1.8;yield* walkAway(a,1.2);}},
+{id:'hide',ic:'',name:'Прятки',hint:'Кто-то прячется за мебелью. Присмотрись — торчат усики',desc:'Извилина проиграл в прятки',free:1,run:function*(p=V4.peekP){if(!p){yield 0.1;return;}const w=v3Wz(p),a=mwActor('iz',{X:w.X,z:p.z+0.35,alpha:0,face:'front'});mwRun(fadeIn(a));mwHop(a,80);mwSnd('boing');mwEmote(a,'!',1.2);mwSay(a,'Эх! Нашёл…',1.6);mwFound('hide');yield 1.8;yield* walkAway(a,1.2);}},
 {id:'glint',ic:'',name:'Потерянный ключик',hint:'Иногда на ковре что-то блестит. Подбери, пока не пропало',desc:'Кто-то обронил маленький золотой ключ',free:1,run:function*(){const pos=V4.glintAt||[W/2,H*0.6];mwSnd('coin');v3Fly('key',pos,itemPos('journal'),{d:1.2,s:1.6,grow:1});mwFound('glint');mwSayAt(pos[0],pos[1]-30,'Чей-то маленький ключик…',1.8);yield 1.6;}}];
 for(const e of V4_EGGS){if(!mwEgg(e.id))MW_EGGS.push(e);}
 /* праздники и время суток: теперь это предметы и сценки в коридоре, их надо найти */
@@ -12973,7 +13114,7 @@ for(const e of V4_EGGS){if(!mwEgg(e.id))MW_EGGS.push(e);}
   S('lantern',{hint:'Когда в коридоре темно, на полу что-то светится',free:1});
   S('morning',{hint:'Ранним утром у двери 006 лежит свежая газета',desc:'«Вестник Отеля» за сегодня',free:1,run:function*(){const at=V4.at||v4At('news');mwSnd('swish');mwFound('morning');mwSayAt(at[0],at[1]-30,'«Вестник Отеля»: Извилина снова проспал завтрак',3);yield 1.4;const a=mwActor('andra',{X:-1.1,z:zFloor()+0.8,prop:'coffee',propX:11});mwSay(a,'Доброе утро…',1.6);yield mwGo(a,1.1,a.z,0.5);mwKill(a);}});
   S('night',{hint:'Глубокой ночью по коридору плывёт свеча. Задуй её',desc:'«Ты чего не спишь?»',free:1,run:function*(){const c=V4.candleP;mwSnd('swish');if(c)sparkles(c[0],c[1]-0.25,c[2],8);mwFound('night');yield 0.6;mwSayAt(W*0.62,H*0.42,'Ты чего не спишь?',2.4);yield 2.2;}});
-  S('midnight',{hint:'В полночь в коридоре стоят часы. Нажми на них',desc:'Часы пробили двенадцать',free:1,run:function*(){const p=V3.tapP;mwFound('midnight');MW.tint=1;MW.tintC='80,120,255';for(let i=0;i<12;i++){mwSnd('clock',0.7);if(p){p.sh=0.12;if(p.top)mwFx('ring',p.top[0],p.top[1],1,{scr:1,front:1,s:24,l:0.6});}yield 0.32;}if(p&&p.top)mwSayAt(p.top[0],p.top[1]-20,'Полночь!',1.6);yield 1.4;MW.tint=0;}});
+  S('midnight',{hint:'В полночь в коридоре стоят часы. Нажми на них',desc:'Часы пробили двенадцать',free:1,run:function*(p=V3.tapP){mwFound('midnight');MW.tint=1;MW.tintC='80,120,255';for(let i=0;i<12;i++){mwSnd('clock',0.7);if(p){p.sh=0.12;if(p.top)mwFx('ring',p.top[0],p.top[1],1,{scr:1,front:1,s:24,l:0.6});}yield 0.32;}if(p&&p.top)mwSayAt(p.top[0],p.top[1]-20,'Полночь!',1.6);yield 1.4;MW.tint=0;}});
   S('leet',{hint:'В 13:37 табличка над дальней дверью сходит с ума. Постучи в дверь',desc:'Андра в тёмных очках',free:1,run:function*(){mwFound('leet');mwSnd('coin');const a=mwActor('andra',{X:-0.2,z:zFloor()+0.5,alpha:0,shades:1});yield* fadeIn(a);mwSay(a,'13:37. Элита.',1.6);yield 1.8;yield* walkAway(a,1);}});
   S('friday',{hint:'Вечером в пятницу Шини несёт пиццу. Нажми на неё',desc:'Пицца на всех!',run:function*(){const s=v4Scene('friday');yield ()=>!s||MW.scr.indexOf(s)<0;}});
   S('weekend',{hint:'По выходным в коридоре устраивают забег. Нажми на Андру',desc:'Воскресный забег',run:function*(){const s=v4Scene('weekend');yield ()=>!s||MW.scr.indexOf(s)<0;}});
@@ -12984,8 +13125,8 @@ for(const e of V4_EGGS){if(!mwEgg(e.id))MW_EGGS.push(e);}
   S('halloween',{hint:'В конце октября у двери 005 стоит тыква. Постучи по ней трижды',desc:'Тыква засмеялась',free:1,run:function*(){V4.plit=1.2;mwSnd('spooky');mwFound('halloween');const at=v4At('pumpkin');mwSayAt(at[0],at[1]-30,'ХА-ХА-ХА!',1.4);yield 1;const a=mwActor('iz',{X:-1.1,z:5,sheet:1});mwSay(a,'Сладость или гадость!',2);yield mwGo(a,1.1,5,0.5);mwKill(a);V4.plit=0;}});
   for(const id of ['f_armchair','f_piano','f_statue','f_barrel','f_shelf','f_dresser','f_crate','f_vase','f_fireplace','f_chest','f_wardrobe','f_clock','f_safe'])S(id,{free:1});
   /* бочка: Извилина вылезает изнутри; диван: фото перед диваном */
-  S('f_barrel',{run:function*(){const p=V3.tapP;p.sh=0.6;mwSnd('knock');yield 0.6;p.over=1;const a=mwActor('iz',{X:p.s*(MWX-0.25),z:p.z+0.02,Y:-0.05,alpha:0,face:'front'});mwRun(fadeIn(a));while(a.Y<0.5){a.Y+=0.03;yield 0.016;}mwSay(a,'Бу!',1.2);mwSnd('boing');yield 1.4;while(a.Y>-0.05){a.Y-=0.04;yield 0.016;}mwKill(a);p.over=0;}});
-  S('f_sofa',{free:1,run:function*(){const p=V3.tapP,w=v3Wz(p),A=[['andra',-0.3],['shini',0],['iz',0.3]].map(([k,dz])=>mwActor(k,{X:w.X,z:p.z+dz,alpha:0,face:'front'}));for(const a of A)mwRun(fadeIn(a));yield 0.8;mwSnd('flash');MW.flash=1;for(const a of A)mwHop(a,40);yield 0.6;mwFx('polaroid',W/2,H*0.4,1,{scr:1,front:1,s:50,l:2.2});yield 1.6;for(const a of A)mwRun(fadeKill(a,1.5));yield 0.8;}});
+  S('f_barrel',{run:function*(p=V3.tapP){p.sh=0.6;mwSnd('knock');yield 0.6;p.over=1;const a=mwActor('iz',{X:p.s*(MWX-0.25),z:p.z+0.02,Y:-0.05,alpha:0,face:'front'});mwRun(fadeIn(a));while(a.Y<0.5){a.Y+=0.03;yield 0.016;}mwSay(a,'Бу!',1.2);mwSnd('boing');yield 1.4;while(a.Y>-0.05){a.Y-=0.04;yield 0.016;}mwKill(a);p.over=0;}});
+  S('f_sofa',{free:1,run:function*(p=V3.tapP){const w=v3Wz(p),A=[['andra',-0.3],['shini',0],['iz',0.3]].map(([k,dz])=>mwActor(k,{X:w.X,z:p.z+dz,alpha:0,face:'front'}));for(const a of A)mwRun(fadeIn(a));yield 0.8;mwSnd('flash');MW.flash=1;for(const a of A)mwHop(a,40);yield 0.6;mwFx('polaroid',W/2,H*0.4,1,{scr:1,front:1,s:50,l:2.2});yield 1.6;for(const a of A)mwRun(fadeKill(a,1.5));yield 0.8;}});
 })();
 /* ---------- эмблемы новых ключей ---------- */
 Object.assign(KW_IC,{
@@ -13076,12 +13217,12 @@ function v5All(gens){const R=[];let left=gens.length;gens.forEach((gn,i)=>mwRun(
   S('c_iz',{run:function*(){const D=mwDoor(3);mwSnd('slam');MW.shk=0.3;const a=yield* v5Enter('iz',3,0,zFloor()+0.6,{spd:2,spd2:1.6,run:1});mwSnd('roar');MW.shk=0.4;mwEmote(a,'angry',1.6);mwSay(a,'Р-Р-Р!',1.4);mwHop(a,90);yield 1.6;yield* walkAway(a,2,1);}});
   S('c_andra',{run:function*(){const a=mwActor('andra',{X:-0.15,z:12.3,Y:0.75,alpha:0,fly:1,noClamp:1,capeK:0.6,arm:[10,-15],armL:[-10,-15],openR:1,openL:1,lockFace:1,face:'front'});mwRun(fadeIn(a));sparkles(-0.15,0,12,6);mwSnd('whoosh');
     a.fn=(a)=>{a.Y=0.75+Math.max(0,(4-a.z))*0.35;if(Math.random()<0.25)mwFx('spark',a.X,MFY-a.Y-0.2,a.z,{vx:mrn(-0.2,0.2),vy:mrn(-0.1,0.2),l:0.6,s:0.012});};yield mwGo(a,0.2,0.9,3.2);mwKill(a);}});
-  S('f_barrel',{run:function*(){const p=V3.tapP;p.sh=0.6;mwSnd('knock');yield 0.6;p.over=1;const a=mwActor('iz',{X:p.s*(MWX-0.25),z:p.z+0.02,Y:-0.05,alpha:0,face:'front',noClamp:1,fly:1});mwRun(fadeIn(a));while(a.Y<0.5){a.Y+=0.03;yield 0.016;}mwSay(a,'Бу!',1.2);mwSnd('boing');yield 1.4;while(a.Y>-0.05){a.Y-=0.04;yield 0.016;}mwKill(a);p.over=0;}});
-  S('f_sofa',{run:function*(){const p=V3.tapP,w=v3Wz(p),d=V4F[p.k],n1=v5DoorNear(p.s,p.z-d.L/2-0.6),n2=v5DoorNear(p.s,p.z+d.L/2+0.6,[n1]),n3=v5DoorNear(-p.s,p.z,[n1,n2]);
+  S('f_barrel',{run:function*(p=V3.tapP){p.sh=0.6;mwSnd('knock');yield 0.6;p.over=1;const a=mwActor('iz',{X:p.s*(MWX-0.25),z:p.z+0.02,Y:-0.05,alpha:0,face:'front',noClamp:1,fly:1});mwRun(fadeIn(a));while(a.Y<0.5){a.Y+=0.03;yield 0.016;}mwSay(a,'Бу!',1.2);mwSnd('boing');yield 1.4;while(a.Y>-0.05){a.Y-=0.04;yield 0.016;}mwKill(a);p.over=0;}});
+  S('f_sofa',{run:function*(p=V3.tapP){const w=v3Wz(p),d=V4F[p.k],n1=v5DoorNear(p.s,p.z-d.L/2-0.6),n2=v5DoorNear(p.s,p.z+d.L/2+0.6,[n1]),n3=v5DoorNear(-p.s,p.z,[n1,n2]);
     const J=v5All([v5Enter('andra',n1,w.X,p.z-0.36),v5Enter('shini',n2,w.X,p.z+0.36),v5Enter('iz',n3,w.X-p.s*0.24,p.z)]);yield J.done;const A=J.R;for(const a of A){a.lockFace=1;a.face='front';a.dir=0;}
     yield 0.4;mwSay(A[0],'Все в кадр!',1.2);yield 1;mwSnd('flash');MW.flash=1;for(const a of A)mwHop(a,40);yield 0.6;mwFx('polaroid',W/2,H*0.4,1,{scr:1,front:1,s:50,l:2.2});yield 1.6;
     for(const a of A)a.lockFace=0;const E=v5All([doorIn(A[0],n1),doorIn(A[1],n2),doorIn(A[2],n3)]);yield E.done;}});
-  S('hide',{run:function*(){const p=V4.peekP;if(!p){yield 0.1;return;}const d=V4F[p.k],z=p.z+d.L/2+0.16,a=mwActor('iz',{X:p.s*(MWX-d.D+0.12),z,noClamp:1,face:'side',dir:-p.s,lockFace:1});
+  S('hide',{run:function*(p=V4.peekP){if(!p){yield 0.1;return;}const d=V4F[p.k],z=p.z+d.L/2+0.16,a=mwActor('iz',{X:p.s*(MWX-d.D+0.12),z,noClamp:1,face:'side',dir:-p.s,lockFace:1});
     mwSnd('boing');a.noClamp=0;yield mwGo(a,p.s*V5.lane,z,1.4,1);a.lockFace=0;a.face='front';mwHop(a,80);mwEmote(a,'!',1.2);mwSay(a,'Эх! Нашёл…',1.6);mwFound('hide');yield 1.8;yield* walkAway(a,1.2);}});
   S('race',{run:function*(){const z=dzc(5)+0.1,J=v5All([v5Enter('andra',5,-0.22,z),v5Enter('shini',6,0.22,z)]);yield J.done;const[a,b]=J.R;a.lockFace=b.lockFace=1;a.face=b.face='back';
     mwSay(b,'На счёт три!',1.2);yield 1.2;mwSay(a,'Три… два… один!',1.2);yield 1.3;a.lockFace=b.lockFace=0;mwRun(walkAway(a,2.4,1));yield* walkAway(b,2.6,1);}});
@@ -13096,7 +13237,7 @@ function* eggNap(){const z=zFloor()+1,J=v5All([v5Enter('andra',3,-0.42,z,{spd:0.
   mwSnd('snore');MW.nap=A;yield ()=>MW.t-MW.lastIn<0.5;mwFound('idle180');for(const a of A){a.fn=null;a.htilt=0;a.lockFace=0;mwEmote(a,'!',1);mwHop(a,60);}yield 0.8;for(const a of A)mwRun(walkAway(a,1.4,1));yield 1.5;MW.nap=null;}
 
 function v3Wz(p){const d=V4F[p.k];return {X:p.s*(MWX-(d?d.D:0.4)-0.24),z:p.z};}
-(function(){const e=mwEgg('f_vase');if(e)e.run=function*(){const p=V3.tapP,w=v3Wz(p),s=p.s,z=p.z;for(let i=0;i<20;i++){p.rot=i*0.06;yield 0.02;}mwSnd('thud');mwBurst('conf',w.X,0.85,z,16,{sp:0.5,gr:1.4,s:0.01});p.a=0;p.k=null;p.rot=0;yield 0.5;
+(function(){const e=mwEgg('f_vase');if(e)e.run=function*(p=V3.tapP){const w=v3Wz(p),s=p.s,z=p.z;for(let i=0;i<20;i++){p.rot=i*0.06;yield 0.02;}mwSnd('thud');mwBurst('conf',w.X,0.85,z,16,{sp:0.5,gr:1.4,s:0.01});p.a=0;p.k=null;p.rot=0;yield 0.5;
   const n=v5DoorNear(s,z+0.9),a=yield* v5Enter('iz',n,w.X,z-0.25,{spd2:1.2,run:1,a:{prop:'mop',propX:6,propY:10}});mwSay(a,'Опять?!',1.4);a.fn=(a,dt)=>{if(Math.random()<dt*4)mwFx('drop',a.X,MFY-0.02,a.z,{vy:-0.2,gr:1,l:0.5,s:0.008});};
   for(let i=0;i<3;i++){yield mwGo(a,w.X,z+0.15,0.5);yield mwGo(a,w.X,z-0.25,0.5);}a.fn=null;yield* doorIn(a,n);};})();
 MW_DEMO.idle180=function*(){mwTrig('idle180',{nf:1});yield ()=>!!MW.nap;yield 1.2;MW.lastIn=MW.t;yield ()=>!MW.busy;};
