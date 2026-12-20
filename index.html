@@ -4204,6 +4204,95 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       toGame({type:t+'-result',egg,request,...r});
     };
     if(g.code?.type==='doors2d')window.addEventListener('message',onHotelEgg);
+    // Личные досье. В iframe нет доступа к localStorage, аккаунты разделяет хост.
+    const archiveIds=new Set('rush ambush shush clock shadow boss spider mimic hide queen dupe hunter'.split(' '));
+    const playerId=currentUser?.id||null;
+    const archiveStore='hotel.archive.v1.'+owner;
+    const archiveQueue=new Map();
+    const archiveGuest={};
+    const archiveActive=()=>owner===eggOwner()&&iframe.isConnected;
+    let archiveRetry=0,archiveBusy=false,archiveSerial=0;
+    for(const id of archiveIds){
+      if(!owner||g.code?.type!=='doors2d')break;
+      try{
+        const bits=Number(localStorage.getItem(archiveStore+'.'+id))&7;
+        if(!bits)continue;
+        if(playerId)archiveQueue.set(id,bits);else archiveGuest[id]=bits;
+      }catch(_){}
+    }
+    function cacheDiscovery(id,bits){
+      if(!owner)return false;
+      try{
+        const k=archiveStore+'.'+id;
+        if(bits)localStorage.setItem(k,String(bits|(Number(localStorage.getItem(k))&7)));
+        else localStorage.removeItem(k);
+        return true;
+      }catch(_){return false;}
+    }
+    async function archiveCall(method,args){
+      try{
+        const {data,error}=await sb.rpc('hotel_archive_'+method,{p_player:playerId,...args});
+        if(!error&&data)return data;
+      }catch(_){}
+      return {success:false,message:'net'};
+    }
+    function retryArchive(){
+      if(archiveRetry||!archiveActive())return;
+      archiveRetry=setTimeout(()=>{archiveRetry=0;syncArchive();},9000);
+    }
+    async function syncArchive(){
+      if(!archiveActive()||archiveBusy)return;
+      archiveBusy=true;
+      for(const [id,bits] of Array.from(archiveQueue)){
+        if(!archiveActive())break;
+        const r=await archiveCall('find',{p_id:id,p_bits:bits});
+        if(!archiveActive())break;
+        if(r.success){
+          // Вторая находка могла прийти во время записи первой.
+          let remaining=archiveQueue.get(id)&~r.bits;
+          try{remaining|=(Number(localStorage.getItem(archiveStore+'.'+id))&7)&~r.bits;}catch(_){}
+          if(remaining)archiveQueue.set(id,remaining);else archiveQueue.delete(id);
+          cacheDiscovery(id,remaining);
+        }
+        toGame({type:'andra-archive-synced',success:r.success,id,bits:r.bits||bits});
+      }
+      archiveBusy=false;
+      if(archiveQueue.size)retryArchive();
+      if(!archiveActive())return;
+      const serial=++archiveSerial;
+      const r=await archiveCall('open',{p_guest:playerId?{}:archiveGuest});
+      if(!archiveActive()||serial!==archiveSerial)return;
+      if(!r.success)retryArchive();
+      const progress={...(r.progress||archiveGuest)};
+      for(const [id,bits] of archiveQueue)progress[id]=(progress[id]||0)|bits;
+      toGame({type:'andra-archive-result',success:r.success,admin:!!r.admin&&isAdmin(),progress,lore:r.lore||{}});
+      if(!archiveQueue.size&&r.success){clearTimeout(archiveRetry);archiveRetry=0;}
+    }
+    const onHotelArchive=async e=>{
+      if(e.source!==frameWin||!archiveActive())return;
+      const {type,id,bits,parts}=e.data||{};
+      if(type==='andra-archive-open'){syncArchive();return;}
+      if(!archiveIds.has(id))return;
+      if(type==='andra-archive-find'&&[1,2,4].includes(bits)){
+        if(playerId){
+          archiveQueue.set(id,(archiveQueue.get(id)||0)|bits);
+          cacheDiscovery(id,archiveQueue.get(id));
+        }else{
+          archiveGuest[id]=(archiveGuest[id]||0)|bits;
+          const saved=cacheDiscovery(id,archiveGuest[id]);
+          toGame({type:'andra-archive-synced',success:saved,id,bits:archiveGuest[id]});
+        }
+        syncArchive();
+      }else if(type==='andra-archive-save'){
+        const valid=Array.isArray(parts)&&parts.length===2&&parts.every(v=>typeof v==='string'&&v.length<=1200);
+        const r=!isAdmin()||!playerId?{success:false,message:'forbidden'}:!valid?{success:false,message:'invalid'}:
+          await archiveCall('save',{p_id:id,p_part1:parts[0],p_part2:parts[1]});
+        if(!archiveActive())return;
+        if(r.success)archiveSerial++;
+        toGame({type:'andra-archive-saved',success:r.success,id,parts,message:r.message||''});
+      }
+    };
+    if(g.code?.type==='doors2d')window.addEventListener('message',onHotelArchive);
     iframe.srcdoc=html;
     try{if(window.RIFT&&RIFT.gq)RIFT.gq.open(g,iframe);}catch(_){}
     if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStart(gameId,g.title,iframe,overlay);
@@ -4359,6 +4448,7 @@ const onMsg=async(e)=>{
         if(iframe.pausedRadio===bgMusicAudio&&bgMusicAudio?.paused)bgMusicAudio.play().catch(()=>{});
         if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStop();
         trackGameOnline(null);
+        clearTimeout(archiveRetry);window.removeEventListener('message',onHotelArchive);
         setTimeout(()=>{window.removeEventListener('message',onHotelEgg);window.removeEventListener('message',onMsg);window.removeEventListener('message',onRec);},8000);
       },400);
     };
