@@ -95,7 +95,7 @@ html,body{margin:0;height:100%;background:#030203;overflow:hidden;font-family:sy
 }
 #goal{top:40px;left:50%;transform:translateX(-50%);padding:3px 12px 4px;font:600 11px/1.3 system-ui,sans-serif;color:#ecd9a8;background:rgba(14,10,6,.82);border:1px solid rgba(190,150,90,.4);border-radius:10px;pointer-events:none;white-space:nowrap;display:none;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #goal.on{display:block}
-#goal .hallArrow{display:inline-block;width:1em;height:1em;vertical-align:-.13em;background:#ffdd97;clip-path:polygon(0 40%,53% 40%,53% 8%,100% 50%,53% 92%,53% 60%,0 60%)}
+
 #code{left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 16px 14px;display:none;z-index:9;min-width:250px;text-align:center}
 #code.on{display:block}
 #code.bad{animation:shk .4s}
@@ -2888,14 +2888,7 @@ function pullBook(f){f.secretDone=true;const d=f.secret;SND.secret();shake=Math.
 /* goalText -> layout.js */
 let camF=null;function lookAt(x,y,dur){camF={x,y,until:tNow+(dur||1.7)};}
 let goalK='';function updGoal(){const g=goalText();if(g===goalK)return;goalK=g;const el=$('goal');
-  const ptr=g.match(/[→↘↓↙←↖↑↗]/);
-  if(ptr&&bqRoom()){
-    // На телефонах диагональные стрелки могут отсутствовать в шрифте или превращаться в эмодзи.
-    const arrow=document.createElement('span');
-    arrow.className='hallArrow';arrow.style.transform='rotate('+('→↘↓↙←↖↑↗'.indexOf(ptr[0])*45)+'deg)';
-    arrow.setAttribute('aria-label',ptr[0]);
-    el.replaceChildren(g.slice(0,ptr.index),arrow,g.slice(ptr.index+1));
-  }else el.textContent=g;
+  el.textContent=g.replace(/[→↘↓↙←↖↑↗]\s*/g,'');
   el.classList.toggle('on',!!g);}
 function lootOut(c,cx,cy){
   const out=[];
@@ -3095,6 +3088,28 @@ function stepMotes(dt,cx,cy){
   if(motes.length<40)motes.push({x:cx+(Math.random()-0.5)*W/ZOOM,y:cy+(Math.random()-0.5)*H/ZOOM,vx:(Math.random()-0.5)*5,vy:-1.5-Math.random()*4,t:0,life:5+Math.random()*6,s:0.5+Math.random()*1});
   motes=motes.filter(o=>{o.t+=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;return o.t<o.life;});
 }
+function eyeRoomTick(dt){
+  if(mode!=='run'||state!=='play'||P.hidden||chRunning()||CH.lock)return;
+  const R=RUN.rooms[RUN.cur];if(!R||R.gala||!['hall','lounge','dining','library','gallery','suite','ballroom','storage'].includes(R.type))return;
+  if(!R._roamEyes){
+    const area=(R.rects||[]).reduce((a,r)=>a+Math.max(0,r[2]-r[0]+1)*Math.max(0,r[3]-r[1]+1),0);
+    if(area<45||Math.abs(hash3(RUN.seed,R.n,991))%100>25)return;
+    const cells=[];for(const r of R.rects||[])for(let y=r[1];y<=r[3];y++)for(let x=r[0];x<=r[2];x++)cells.push([x,y]);
+    if(cells.length<2)return;
+    R._roamEyes=Array.from({length:1+(Math.abs(hash3(RUN.seed,R.n,992))%2)},(_,i)=>{
+      const c=cells[(Math.abs(hash3(RUN.seed,R.n,993+i))%cells.length)];
+      return {x:(R.off+c[0]+.5)*T,y:(R.oy+c[1]+.5)*T,phase:i*2.2,hit:0};
+    });
+  }
+  for(const e of R._roamEyes){
+    e.phase+=dt*2.4;e.hit=Math.max(0,e.hit-dt);
+    const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;
+    if(d<T*8){const sp=42;const nx=e.x+dx/d*sp*dt,ny=e.y+dy/d*sp*dt;
+      if(!blocked(nx,e.y,9))e.x=nx;if(!blocked(e.x,ny,9))e.y=ny;
+    }else if(d>T*13){e.x+=(P.x-e.x)/d*12*dt;e.y+=(P.y-e.y)/d*12*dt;}
+    if(d<T*.42&&e.hit<=0){e.hit=1.05;hurt(1,'bellEye',{px:e.x,py:e.y,iv:.8,sh:3,tag:'roaming-eye'});}
+  }
+}
 function update(dt){
   tNow+=dt;
   let mx=0,my=0;
@@ -3125,6 +3140,7 @@ function update(dt){
   if(mode==='tut'){tutPoke();try{tutTick(dt);}catch(e){console.error(e);}}
   if(mode==='run'&&(state==='play'||state==='code')){runTick();try{monUpdate(dt);chUpdate(dt);rumbleApply(dt);}catch(e){console.error(e);}}
   else if(mode==='run')try{monIdle(dt);}catch(e){console.error(e);}
+  eyeRoomTick(dt);
   if(state==='play'&&P.x>M.exitX&&(mode!=='run'||RUN.cur===RUN.last))finish();
   fx=fx.filter(f=>{f.t+=dt*1000;if(f.k==='plank'){if(f.y<f.land){f.x+=f.vx;f.y+=f.vy;f.vy+=f.g;f.r+=f.vr;}else{f.vx=0;f.vr=0;}}else if(f.vx!=null){f.x+=f.vx;f.y+=f.vy;f.vx*=0.9;f.vy*=0.9;}if(f.vr&&f.k!=='plank')f.r+=f.vr;return f.t<f.life;});
   stepMotes(dt,P.x,P.y);
@@ -4388,6 +4404,15 @@ function drawWorldOver(t){
   try{monOver(g0,t);}catch(e){console.error(e);}
   const hall=bqRoom();
   if(hall&&typeof hunterDraw==='function')hunterDraw(g0,hall,t);
+  const R=mode==='run'&&RUN.rooms[RUN.cur];
+  if(R&&R._roamEyes)for(const e of R._roamEyes){
+    const d=Math.hypot(P.x-e.x,P.y-e.y),a=Math.max(.22,Math.min(.95,1-d/(T*15)));
+    g0.save();g0.globalAlpha=a;g0.shadowColor='#ff3d26';g0.shadowBlur=18;
+    g0.fillStyle='#16070a';g0.beginPath();g0.ellipse(e.x,e.y,11,8,Math.sin(e.phase)*.12,0,Math.PI*2);g0.fill();
+    g0.shadowBlur=9;g0.fillStyle='#d93424';g0.beginPath();g0.ellipse(e.x,e.y,8.5,6.1,0,0,Math.PI*2);g0.fill();
+    g0.fillStyle='#ffd9a1';g0.beginPath();g0.arc(e.x+Math.sin(e.phase)*2,e.y,3.2,0,Math.PI*2);g0.fill();
+    g0.fillStyle='#19070a';g0.beginPath();g0.arc(e.x+Math.sin(e.phase)*2,e.y,1.5,0,Math.PI*2);g0.fill();g0.restore();
+  }
   if(ADM.boxes){const yA=0,yB=M.h-1,xA=0,xB=M.w-1;g0.save();g0.strokeStyle='rgba(0,255,120,0.8)';g0.lineWidth=1;M.furn.forEach(f=>g0.strokeRect(f.x,f.y,f.w,f.h));
     g0.beginPath();g0.arc(P.x,P.y,P.r,0,Math.PI*2);g0.stroke();g0.strokeStyle='rgba(255,80,80,0.7)';
     for(let y=yA;y<=yB;y++)for(let x=xA;x<=xB;x++)if(M.vis[y][x]&&solidTile(x,y))g0.strokeRect(x*T+1,y*T+1,T-2,T-2);
@@ -5862,6 +5887,29 @@ function finishLib(C){const R=C.R,L=C.lib,n=R.n;R.crash=L.crash;
 const foundClue0=foundClue;
 foundClue=function(c,book){if(c&&c.kind==='cat'){SND.note();const K=c.R.code;K.cat=true;
   showNote('paper','Каталог библиотеки',K.syms.join('  '),'порядок символов на замке выхода');return;}return foundClue0(c,book);};
+
+// Комната 099: подпись в гостевой книге открывает путь к банкетному залу.
+const foundClueBanquetBase=foundClue;
+foundClue=function(c,book){
+  if(c&&c.kind==='banquetInvite'&&mode==='run'){
+    const R=RUN.rooms[RUN.cur];if(!R?.invitation||R.invitation.signed)return;
+    R.invitation.pending=true;toast('Приглашение на банкет. Оставь подпись в гостевой книге.',2600);
+    if(typeof v4SignOpen==='function')v4SignOpen();return;
+  }
+  return foundClueBanquetBase(c,book);
+};
+const v4SignDoneBanquetBase=v4SignDone;
+v4SignDone=function(){
+  const R=mode==='run'&&RUN.rooms[RUN.cur];
+  if(R?.invitation?.pending&&!R.invitation.signed){
+    R.invitation.pending=false;R.invitation.signed=true;
+    if(R.exitDoor){R.exitDoor.st='free';R.exitDoor.opened=true;R.exitDoor.sw=1;R.exitDoor.invitationGate=false;}
+    toast('Подпись поставлена. Дверь в банкетный зал открыта!',3000);
+    updGoal();v4SignDoneBanquetBase();return;
+  }
+  return v4SignDoneBanquetBase();
+};
+
 const pullLever0=pullLever;
 pullLever=function(w){if(!w.lib)return pullLever0(w);w.pulled=true;w.anim=0.001;SND.lever();shake=Math.max(shake,2);const d=w.door;
   if(d&&d.st==='bars'){d.lift=0.001;sceneLater(()=>SND.gate(),300);lookAt(d.x*T+T/2,d.y*T+T*0.3,2.2);toast('Где-то лязгнула решётка — кладовая библиотеки открыта',3400);}};
@@ -5876,7 +5924,7 @@ function openDoorCode(d){const R=d.room,K=R&&R.code;if(!K){toast('Замок з�
       return '<div class="hl">'+K.syms.map((s,i)=>'<span class="'+(K.found[i]?'ok':'')+'">'+s+' '+(K.found[i]?K.digs[i]:'?')+'</span>').join('')+'</div>'
         +(k<K.syms.length?(K.lib?'Книги-подсказки слабо мерцают на полках, если подойти близко':PZ_HINT):'Все подсказки найдены — набери цифры по символам');},
     done:()=>{stay.locks++;d.st='unlocked';d.sw=0;SND.unlock();SND.chime(0.15);toast('Замок открыт!');}});}
-function goalText(){if(mode!=='run'||state!=='play')return'';const hall=bqRoom();if(hall)return bqGoal(hall.gala);const R=RUN.rooms[RUN.cur];if(!R||R.final||!R.exitDoor)return'';const d=R.exitDoor;
+function goalText(){if(mode!=='run'||state!=='play')return'';const hall=bqRoom();if(hall)return bqGoal(hall.gala);const R=RUN.rooms[RUN.cur];if(R?.invitation)return R.invitation.signed?'Подпись принята · дверь открыта':'Подпиши гостевую книгу — приглашение на банкет';if(!R||R.final||!R.exitDoor)return'';const d=R.exitDoor;
   switch(d.st){case'super':return'Выход заперт — найди ключ';case'locked':return'Выход заколочен — нужен лом';case'bars':return'Решётка на выходе — найди рычаг';
     case'code':{const K=R.code;if(!K)return'';const k=K.found.filter(Boolean).length;
       if(K.lib){const lv=M.wall.find(w=>w.k==='lever'&&w.room===R);return'Библиотека · книги '+k+'/'+K.syms.length+' · '+(K.cat?'каталог ✓':(lv&&lv.pulled?'каталог — в кладовой':'найди рычаг от кладовой'));}
@@ -15394,7 +15442,28 @@ function winFix14(R){if(!R||!R.wall||!R.rects)return;const sol=new Set((R.solid|
     const ok=fl.has(tx+','+(fy+1))&&fl.has((tx-1)+','+(fy+1))&&fl.has((tx+1)+','+(fy+1))&&!fl.has((tx-1)+','+fy)&&!fl.has((tx+1)+','+fy)&&!doorAt(tx,fy)&&!R.wall.some(o=>o!==w&&o.k!=='grime'&&o.lx!=null&&Math.abs(Math.floor(o.lx/T)-tx)===1&&Math.round(o.y/T)===fy&&o.k!=='sconce');
     if(ok)return true;if(fl.has(tx+','+(fy+1))){w.k='paint';w.v=(tx*7+fy)%3;return true;}return false;});}
 const genRoom14=genRoom;
-genRoom=function(n,ent){if(n%100===0)return bqGenerate(n,ent);const R=genRoom14(n,ent);try{winFix14(R);}catch(e){console.error(e);}return R;};
+function invitationRoom99(R){
+  if(!R||R.n%100!==99)return R;
+  R.type='invitation';RNAME.invitation='Комната приглашения';
+  R.invitation={signed:false,book:null};
+  // Выбираем свободную клетку в той же комнате, не перекрывая мебель и путь от входа.
+  let spot=null,best=-1;
+  for(const a of R.rects)for(let y=a[1];y<=a[3];y++)for(let x=a[0];x<=a[2];x++){
+    const px=(x+.5)*T,py=(y+.5)*T;
+    if(R.furn.some(f=>px>f.x-28&&px<f.x+f.w+28&&py>f.y-28&&py<f.y+f.h+28))continue;
+    if(R.items.some(it=>Math.hypot(it.lx-px,it.y-py)<48))continue;
+    const d=Math.hypot(x-R.ent.x,y-R.ent.y);
+    if(d>best){best=d;spot=[px,py];}
+  }
+  if(spot){
+    const it={id:'clue',lx:spot[0],x:0,y:spot[1],a:0,book:true,
+      clue:{kind:'banquetInvite',title:'Приглашение на банкет',text:'Вы приглашены на банкет. Пожалуйста, оставьте свою подпись в гостевой книге.'}};
+    R.items.push(it);R.invitation.book=it;
+  }
+  if(R.exitDoor){R.exitDoor.st='locked';R.exitDoor.opened=false;R.exitDoor.sw=0;R.exitDoor.invitationGate=true;}
+  return R;
+}
+genRoom=function(n,ent){if(n%100===0)return bqGenerate(n,ent);const R=genRoom14(n,ent);try{winFix14(R);}catch(e){console.error(e);}return invitationRoom99(R);};
 /* лунный свет из окна на полу */
 function moonDraw14(g,t){if(!M||!M.wall||mode==='menu')return;const fl=WX.flash||0;g.save();g.globalCompositeOperation='lighter';
   for(const w of M.wall){if(w.k!=='window'||w.dyn)continue;const x=w.x,fy=w.y+T,d=Math.hypot(x-P.x,fy-P.y);if(d>T*9)continue;const lv=typeof losVis15==='function'?losVis15(x,fy+T*0.5):1;if(lv<0.012)continue;g.globalAlpha=lv;const hw=13,L=T*2.4,a=0.075+fl*0.32;
@@ -16659,7 +16728,7 @@ function bqGenerate(n,ent){
   const R=ctxNew(n,7,'gala').R;
   Object.assign(R,{style:{wall:'red',floor:'parquet'},iw:33,bw:34,y0:-33,y1:23,xY:9,xX:34,xDY:9,exS:'E',ent:{side:'W',x:0,y:7}});
   const B=R.gala={floor:0,key:false,gun:false,dead:false,unlocked:false,checked:0,aim:false,stairs:[{x:2.5,y:0},{x:30.5,y:0}],
-    eyes:4+bellMisses(),crank:0,missed:false,tables:[],victims:[],booth:{x:16.5,y:-.5,f:1},pistol:{x:16.5,y:-4.5,f:1},fade:0};
+    eyes:Math.min(10,4+2*bellMisses()),crank:0,missed:false,tables:[],victims:[],booth:{x:16.5,y:-.5,f:1},pistol:{x:16.5,y:-4.5,f:1},fade:0};
   // Основной зал, две боковые комнаты, галерея с центральным проёмом, каморка.
   R.rects=[[2,-10,4,-1],[30,-10,32,-1],[1,0,33,16],[4,18,10,23],[7,17,7,17],[24,18,30,23],[27,17,27,17],
     [1,-27,33,-24],[1,-23,9,-15],[25,-23,33,-15],[1,-14,33,-11],[14,-33,20,-29]];
@@ -16767,7 +16836,7 @@ function bqTrailGoal(B){
   const done=!via&&((B.floor&&v.zone===4+side&&(x<9||x>24))||
     (!B.floor&&v.zone===(y>=17?2:0)+side));
   const arrow=done?'':('→↘↓↙←↖↑↗'[(Math.round(Math.atan2(Y-y,X-x)*4/Math.PI)+8)%8]+' ');
-  return what+' · '+arrow+(via?via+' · ':'')+zone.name;
+  return what+' · '+(via?via+' · ':'')+zone.name;
 }
 function bqGoal(B){
   if(B.dead)return B.hunter.breakT<bellImpactAt?'Цепь лопнула!':'Выход · '+(B.floor?'вниз по лестнице в партер':'→ восточная стена партера');
@@ -17310,15 +17379,9 @@ const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
   }
   // Эмалевые указатели стоят сбоку от проходов. Направление в восьмых оборота от востока.
   const routeSigns=[
-    [4.85,1.22,0,6,'ГАЛЕРЕЯ',5],[28.15,1.22,0,6,'ГАЛЕРЕЯ',7],
-    [4.85,16.58,1,6,'ПАРТЕР',3],[28.15,16.58,1,6,'ПАРТЕР',1],
-    [1.53,11.42,0,0,'ЗАПАД'],[31.47,11.42,0,1,'ВОСТОК'],
-    [1.53,7.36,1,4,'ЗАПАД'],[31.47,7.36,1,5,'ВОСТОК'],
-    [8.44,17.33,0,2,'РОЗА',4],[24.56,17.33,0,3,'ЛУНА',0],
-    [8.95,10.7,0,2,'РОЗА',3],[23.9,10.7,0,3,'ЛУНА',1],
-    [16.5,8.01,0,8,'ВЫХОД',0],
-    [14.55,-.48,1,7,'ОХРАНА'],
-    [7.46,.92,1,7,'ОХРАНА',0],[25.54,.92,1,7,'ОХРАНА',4]
+    [1.53,11.42,0,0,'',4],[31.47,11.42,0,1,'',0],
+    [8.44,17.33,0,2,'',4],[24.56,17.33,0,3,'',0],
+    [16.5,8.01,0,8,'',0],[14.55,-.48,1,7,'',0]
   ];
   function hallSign(q,word,zone,dir){
     const c=hallSectors[zone]?.hue||['#ffd499','#c6dfd4','#ffcb94'][zone-6];
@@ -17345,8 +17408,7 @@ const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
     frame(3.75,fade(q,0,-12,0,24,['#5a3520','#622a13','#7e2428','#203856','#164539','#3b2853','#592910','#254940','#632518'][zone],'#150f13'));
     q.textBaseline='middle';q.textAlign='center';
     const side=dir>=3&&dir<=5?-1:1,tx=side*(dir==null?12:3.5);
-    q.font='bold 13px Georgia,serif';q.fillStyle='#0b0604';q.fillText(word,tx,2,w*2-(dir==null?41:55));
-    q.fillStyle='#fff0c4';q.fillText(word,tx,.6,w*2-(dir==null?41:55));
+    // Таблички используют только пиктограммы, без надписей.
     if(dir!=null){
       q.save();q.translate(side*(w-15),0);q.rotate(dir*Math.PI/4);
       poly(q,'#ffdea2',-8,-1.45,0,-1.45,0,-5.7,8,0,0,5.7,0,1.45,-8,1.45);
@@ -17354,7 +17416,10 @@ const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
     }
     q.translate(-side*(w-18),0);
     oval(q,0,0,12.4,12.4,edge);oval(q,0,0,11,11,'#211315');oval(q,0,0,10,10,c+'1c');
-    if(zone===2){
+    if(zone===0){
+      q.save();q.translate(0,0);q.fillStyle='#ffdf95';q.font='bold 10px Georgia,serif';q.textAlign='center';q.textBaseline='middle';
+      star5(q,0,-1,7,3.2);q.fill();q.fillStyle='#24100c';q.font='bold 7px Georgia,serif';q.fillText('Z',0,1);q.restore();
+    }else if(zone===2){
       for(let i=0;i<5;i++){
         oval(q,0,-4,4,4,c);oval(q,0,-4,2.7,2.6,'#95382c');q.rotate(Math.PI*2/5);
       }
@@ -17398,9 +17463,14 @@ const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
     }
     for(const [x,y,f,zone,word,dir] of routeSigns){
       const wx=X(x),wy=Y(y,f);
+      // Указатели скрыты в темноте: проявляются рядом с игроком или в пятне света глаз Звонаря.
+      const closeToPlayer=Math.hypot(P.x-wx,P.y-wy)<T*4.2;
+      const eyeLight=!!(B.hunter&&!B.dead&&bellShown(B)&&htEyes(B.hunter).some(e=>
+        B.floor===f&&Math.hypot(bqX(R,e.x)-wx,bqY(R,e.y,f)-wy)<T*5.2));
+      if(!closeToPlayer&&!eyeLight)continue;
       actor(wx,wy,wy-56,134,94,(g,dk)=>{
         stamp(B,'sign'+word+dir,g,wx,wy+14,134,78,q=>hallSign(q,word,zone,dir),dk*.27);
-      });
+      },true);
     }
     for(let i=0;i<B.victims.length;i++){
       const v=B.victims[i],x=X(v.x),y=Y(v.y,v.f),guard=v.guard&&v.seen&&B.key;
@@ -17541,9 +17611,9 @@ function bellScare(g,S,k,w=W,h=H){
 
 scareVoices.hunter=[[122,296,676,492,113,51],[1030,411],[2350,792],33,.36,.33,[.29,1,.96,.72]];
 const htRoute=[[23,10],[13,13.8],[5,11],[3.3,4],[12,2.4],[25,3],[30,8],[28,14.4],[15,8]];
-// Каждый побег через лебёдку даёт Звонарю ещё один глаз в следующую встречу (до 9).
-const bellMisses=()=>Math.max(0,Math.min(5,parseInt(lsGet('d2d_bellEscapes'),10)||0));
-const bellEyeCount=()=>bqRoom()?.gala.eyes||4+bellMisses();
+// Каждый побег через лебёдку даёт Звонарю ещё два глаза в следующую встречу (до 10).
+const bellMisses=()=>Math.max(0,Math.min(3,parseInt(lsGet('d2d_bellEscapes'),10)||0));
+const bellEyeCount=()=>Math.max(4,Math.min(10,bqRoom()?.gala.eyes||4+2*bellMisses()));
 const bellSight=(B,h)=>30*Math.cos((h.t-(B.aimAt||0))*3);
 function hunterInit(R){
   return R.gala.hunter||(R.gala.hunter={x:22,y:7,vx:0,vy:0,aimX:21,aimY:8,index:0,sweep:0,visit:0,trace:null,spot:0,warnAt:0,t:0,whistle:.4,grace:2.5,flash:0,breakT:0,warmth:0});
