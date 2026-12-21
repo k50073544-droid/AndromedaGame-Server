@@ -4504,7 +4504,7 @@ const onMsg=async(e)=>{
     const r=await hotelStart.result;
     let settings=null;
     try{settings=localStorage.getItem('hotel.settings.v1');}catch(_){}
-    toGame({type:'andra-doors-start-result',ticket,...(r||{success:false}),settings});
+    toGame({type:'andra-doors-start-result',ticket,...(r||{success:false}),settings,skinOwner:({'6d39e6a7-2a6f-4b35-966b-ad4aeef926f1':'andra','d94eb2ab-1797-458e-aef9-7502f6bf0cb7':'shini'})[currentUser?.id]||null,skinPicker:currentUser?.id==='301cca55-cdd0-4b65-9df7-c29c714b2d64'});
   }
   if(e.data?.type==='andra-doors-star'&&g.code?.type==='doors2d'){
     const {run,star,doors,activeMs}=e.data;
