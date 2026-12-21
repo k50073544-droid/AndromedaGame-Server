@@ -24,7 +24,7 @@
       }
     }
     if (src === null) {
-      try { var r = await fetch('/media/fpsboost.js?v=1'); src = r.ok ? await r.text() : ''; } catch (e) { src = ''; }
+      try { var r = await fetch('/media/fpsboost.js?v=2'); src = r.ok ? await r.text() : ''; } catch (e) { src = ''; }
     }
     if (!src) return html;
     var tag = '<script>' + src.replace(/<\/script/gi, '<\\/script') + '<\/script>';

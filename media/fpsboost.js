@@ -76,6 +76,11 @@
     }
   }
   function tick(ts) {
+    // Пока открыто досье, игра стоит, а кадры занимает анимация книги: замеры fps тут ложные и вызывали resize посреди анимации.
+    if (document.body && document.body.classList.contains('reading')) {
+      last = 0; acc.length = 0; wStart = 0; skip = 1;
+      raf(tick); return;
+    }
     if (!t00) { t00 = ts; wStart = ts; }
     if (!last) wStart = ts;
     if (last) {

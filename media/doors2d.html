@@ -367,11 +367,13 @@ body.inmenu #throwb,body.cine #throwb,body.scare #throwb,body.invopen #throwb{di
 body.fallen #stage>.ui,body.fallen #joy,body.fallen #restKey,body.fallen #admBtn,body.fallen #snk,body.reading #restKey,body.reading #admBtn{visibility:hidden!important;pointer-events:none!important}
 #lastStay{display:none;position:absolute;inset:0;z-index:110;background:#000;color:#372416;font-family:Georgia,"Times New Roman",serif;overflow:hidden}
 #lastStay.open{display:block}
-#lastStay.dark>*{visibility:hidden}
+/* Тёмная фаза: книга уже отрисована («прогрета» в растре), но почти невидима. visibility:hidden заставлял браузер растрить всё в первом кадре анимации — отсюда рывок. */
+#lastStay.dark>*{opacity:.01}
 #caseDesk{position:absolute;inset:0;width:100%;height:100%}
 #bookFit{position:absolute;top:50%;left:50%;width:920px;height:504px;transform-origin:0 0}
 #folio{position:relative;width:100%;height:100%;perspective:1600px;isolation:isolate}
-#caseLeather{position:absolute;inset:24px 0 58px}
+#caseLeather{position:absolute;inset:24px 0 58px;perspective:2200px}
+#lastStay.open #folio{will-change:transform}
 #caseTabs{position:absolute;top:0;left:calc(50% + 28px);height:34px;display:flex;align-items:flex-end;gap:6px;z-index:3}
 #caseTabs button{height:28px;padding:0 22px;border:1px solid #d4a45eaa;border-bottom:0;border-radius:9px 9px 0 0;font:bold 14px Georgia;letter-spacing:2px;text-transform:uppercase;color:#e9c98a;text-shadow:0 1px 1px #000a;box-shadow:inset 0 1px #ffffff40,0 -2px 5px #0006;opacity:.8}
 #caseTabs button:hover{opacity:1}
@@ -379,7 +381,7 @@ body.fallen #stage>.ui,body.fallen #joy,body.fallen #restKey,body.fallen #admBtn
 #caseTabs [data-tab=diary]{background:linear-gradient(#437059,#1d382c)}
 #caseTabs button.on{height:34px;opacity:1;color:#fff0c4;filter:brightness(1.18)}
 #caseSpread{position:absolute;inset:10px 13px 15px;display:flex;perspective:1500px}
-#caseSpread:after{content:'';position:absolute;top:3%;bottom:3%;left:calc(50% - 13px);width:26px;pointer-events:none;background:linear-gradient(90deg,transparent,#34201235 45%,#492415a6 49%,#fff5b673 54%,transparent)}
+#caseSpread:after{content:'';position:absolute;z-index:6;top:3%;bottom:3%;left:calc(50% - 13px);width:26px;pointer-events:none;background:linear-gradient(90deg,transparent,#34201235 45%,#492415a6 49%,#fff5b673 54%,transparent)}
 .board{position:absolute;top:-10px;bottom:-15px;width:calc(50% + 13px);z-index:-1;border:1px solid #c9965a77;box-shadow:0 16px 30px #000d,0 2px 0 #1c0705,inset 0 1px 3px #f0c28a66,inset 0 0 0 5px #40140f,inset 0 0 0 6px #c9965a88}
 #boardL{left:-13px;border-radius:14px 3px 3px 14px;transform-origin:right center;background:linear-gradient(135deg,#e7bf74 0 20px,transparent 20px) top left/34px 34px no-repeat,linear-gradient(45deg,#e7bf74 0 20px,transparent 20px) bottom left/34px 34px no-repeat,linear-gradient(90deg,transparent 72%,#0000006b),repeating-linear-gradient(63deg,#ffffff09 0 1px,transparent 1px 4px),linear-gradient(#702b23,#4b1a15 60%,#3a110e)}
 #boardR{right:-13px;border-radius:3px 14px 14px 3px;background:linear-gradient(225deg,#e7bf74 0 20px,transparent 20px) top right/34px 34px no-repeat,linear-gradient(315deg,#e7bf74 0 20px,transparent 20px) bottom right/34px 34px no-repeat,linear-gradient(270deg,transparent 72%,#0000006b),repeating-linear-gradient(63deg,#ffffff09 0 1px,transparent 1px 4px),linear-gradient(#702b23,#4b1a15 60%,#3a110e)}
@@ -470,24 +472,36 @@ body.fallen #stage>.ui,body.fallen #joy,body.fallen #restKey,body.fallen #admBtn
 .gone .caseNav small{color:#bf9a62}
 .gone #folio .caseLink,#folio .gone .caseLink{color:#f0cf8f;border-color:#f0cf8f77}
 #folio textarea{width:100%;height:232px;box-sizing:border-box;border:1px solid #886439;background:#fff2cf85;color:#301a10;font:16px/1.3 Georgia;resize:none;padding:9px;user-select:text;touch-action:pan-y}
-.caseTurn{position:absolute;top:0;z-index:4;backface-visibility:hidden;pointer-events:none}
-.caseTurn.right{right:0;transform-origin:left center;animation:leafRight .46s both}
-.caseTurn.left{left:0;transform-origin:right center;animation:leafLeft .46s both}
-.arrive #caseDesk{animation:deskLit .62s both}
+/* Перелистывание: двусторонний лист (лицо — старая страница, оборот — новая), под ним до посадки лежит копия старой страницы. */
+.caseTurn{position:absolute;top:0;width:50%;height:100%;z-index:4;pointer-events:none;transform-style:preserve-3d;will-change:transform}
+.caseTurn.right{right:0;transform-origin:left center;animation:leafRight .56s cubic-bezier(.45,.05,.25,1) both}
+.caseTurn.left{left:0;transform-origin:right center;animation:leafLeft .56s cubic-bezier(.45,.05,.25,1) both}
+.caseFace{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.caseFace.back{transform:rotateY(180deg)}
+.caseSide.caseGhost,.caseFace>.caseSide{position:absolute;top:0;height:100%;width:100%;margin:0}
+.caseSide.caseGhost{width:50%;z-index:3;pointer-events:none}
+.caseSide.caseGhost.ghostL{left:0}
+.caseSide.caseGhost.ghostR{right:0}
+.caseFace>.caseSide{left:0}
+#lastStay.rise{animation:stayIn .42s ease-out both}
+#lastStay.rise #folio{animation:bookRise .56s cubic-bezier(.2,.7,.25,1) both}
+.arrive #caseDesk{animation:deskLit .9s cubic-bezier(.33,.1,.3,1) both}
 .arrive #folio{animation:bookFly 1.8s .3s both}
 .arrive #caseCover{display:flex;animation:coverOpen .76s 1.34s both}
 .arrive #boardL,.arrive #caseSpread>.left{animation:coverBack .76s 1.34s both;transform-origin:right center}
 .arrive #caseActions,.arrive #caseTabs{animation:fadeIn .45s 2s both}
 .arrive #caseSpread,.arrive #caseActions,.arrive #caseTabs{pointer-events:none}
 .arrive #folio,.arrive #caseCover,.arrive #boardL,.arrive #caseSpread>.left{will-change:transform}
-@keyframes deskLit{0%{opacity:0}12%{opacity:.7}20%{opacity:.08}34%{opacity:.85}44%{opacity:.3}62%,100%{opacity:1}}
+@keyframes deskLit{from{opacity:.01}to{opacity:1}}
+@keyframes stayIn{from{opacity:0}to{opacity:1}}
+@keyframes bookRise{from{opacity:0;transform:translate3d(0,5%,0) scale(.965)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes bookFly{0%{opacity:0;transform:translate3d(-46%,-92%,0) rotate(-17deg) scale(.7);animation-timing-function:cubic-bezier(.2,.7,.25,1)}8%{opacity:1}36%{opacity:1;transform:translate3d(-25%,2.5%,0) rotate(2.2deg) scale(1.035);animation-timing-function:ease-out}44%{transform:translate3d(-25%,-.6%,0) rotate(-.5deg) scale(.995);animation-timing-function:ease-in-out}50%{transform:translate3d(-25%,0,0) rotate(0) scale(1)}58%{transform:translate3d(-25%,0,0);animation-timing-function:cubic-bezier(.45,.05,.2,1)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes bookFly{0%{opacity:0;transform:translate3d(-46%,-92%,0) rotate(-17deg) scale(.7);animation-timing-function:cubic-bezier(.2,.7,.25,1)}8%{opacity:1}36%{opacity:1;transform:translate3d(-25%,2.5%,0) rotate(2.2deg) scale(1.035);animation-timing-function:ease-out}44%{transform:translate3d(-25%,-.6%,0) rotate(-.5deg) scale(.995);animation-timing-function:ease-in-out}50%{transform:translate3d(-25%,0,0) rotate(0deg) scale(1);animation-timing-function:linear}58%{transform:translate3d(-25%,0,0) rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.45,.05,.2,1)}100%{opacity:1;transform:translate3d(0,0,0) rotate(0deg) scale(1)}}
 @keyframes coverOpen{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}
 @keyframes coverBack{0%,49%{opacity:0;transform:rotateY(90deg)}50%{opacity:1;transform:rotateY(90deg)}100%{opacity:1;transform:rotateY(0)}}
-@keyframes leafRight{from{transform:rotateY(0)}to{transform:rotateY(-170deg)}}
-@keyframes leafLeft{from{transform:rotateY(0)}to{transform:rotateY(170deg)}}
-@media(prefers-reduced-motion:reduce){#lastStay *{animation:none!important}#caseCover{display:none!important}}
+@keyframes leafRight{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+@keyframes leafLeft{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@media(prefers-reduced-motion:reduce){#lastStay,#lastStay *{animation:none!important}#caseCover{display:none!important}}
 </style>
 <div id="lastStay" role="dialog" aria-modal="true" aria-label="Архив отеля">
 <canvas id="caseDesk"></canvas>
@@ -1280,6 +1294,7 @@ let stay=newStay(),fall=null;
 const caseNames={rush:'Шквал',ambush:'Маятник',shush:'Шушук',clock:'Часовщик',shadow:'Отражение',boss:'Морок',spider:'Тимоша',mimic:'Сундук-кусака',hide:'Сосед по шкафу',queen:'Королева пауков',dupe:'Ложная дверь',hunter:'Звонарь'};
 const caseIds=Object.keys(caseNames);
 const files={open:false,admin:false,progress:{},lore:{},page:'',part:0,saving:false,online:false,editing:false};
+const SAVE_ERR={forbidden:'Нет прав администратора.',invalid:'Текст не принят (до 1200 знаков на лист).',net:'Сервер архива недоступен.',timeout:'Сервер не ответил вовремя.'};
 function archivePost(action,params={}){
   if(window.parent!==window)window.parent.postMessage({type:'andra-archive-'+action,...params},'*');
 }
@@ -1300,11 +1315,16 @@ addEventListener('message',e=>{
         if(Array.isArray(d.lore?.[id]))files.lore[id]=d.lore[id];
       }
     }
-    if(files.open&&!files.editing&&files.page!=='run'&&!$('caseText')?.scrollTop)casePage(files.page,0,files.part);
+    if(files.open&&!files.editing&&files.page!=='run'&&!$('caseText')?.scrollTop)refreshCase();
   }else if(d.type==='andra-archive-saved'&&d.id===files.editing){
     files.saving=false;clearTimeout(files.timeout);
     if(d.success){files.lore[d.id]=d.parts||files.draft;files.editing=false;casePage(d.id,1,files.part);}
-    else if($('caseStatus'))$('caseStatus').textContent='Ошибка сохранения. Повторите попытку.';
+    else if($('caseStatus')){
+      const st=$('caseStatus');
+      st.textContent=(SAVE_ERR[d.message]||'Ошибка сохранения.')+' Повторите.';
+      st.title=String(d.detail||d.message||'').slice(0,300);
+      if(d.detail||d.message)console.error('archive save failed:',d.message,d.detail);
+    }
   }
 });
 // Буфер из шести небольших кадров без чтения пикселей и без сериализации.
@@ -1361,7 +1381,20 @@ function fitFolio(){
   const z=Math.min((W-14)/920,(H-12)/504,1.38);
   $('bookFit').style.transform='scale('+z+') translate(-50%,-50%)';
 }
-addEventListener('resize',()=>{if(files.open){caseDeskArt();fitFolio();}});
+// На телефоне resize приходит пачкой (панель браузера, поворот, авто-качество). Стол перерисовываем один раз после паузы и не во время анимации.
+let deskTimer=0;
+addEventListener('resize',()=>{
+  if(!files.open)return;
+  fitFolio();
+  clearTimeout(deskTimer);
+  const redraw=()=>{
+    if(!files.open)return;
+    const c=$('lastStay').classList;
+    if(c.contains('arrive')||c.contains('rise')){deskTimer=setTimeout(redraw,300);return;}
+    caseDeskArt();
+  };
+  deskTimer=setTimeout(redraw,200);
+});
 function casePortrait(canvas,id){
   const g=canvas.getContext('2d'),n=canvas.width;g.save();g.translate(n/2,n/2);
   const bg=g.createRadialGradient(0,0,n*.08,0,0,n*.68);bg.addColorStop(0,'#68392b');bg.addColorStop(1,'#130d0b');
@@ -1460,7 +1493,7 @@ addEventListener('message',e=>{
    if(!d.saved){$('caseStatus').textContent='Ошибка сохранения';return}
    files.editing=false;files.extra=null;casePage(files.page,1,d.saved-1);return;
  }
- if(files.open&&!files.editing&&(files.page==='index'||caseIds.includes(files.page))&&!$('caseText')?.scrollTop)casePage(files.page,0,files.part);
+ if(files.open&&!files.editing&&(files.page==='index'||caseIds.includes(files.page))&&!$('caseText')?.scrollTop)refreshCase();
 });
 function leafEditor(n){
  const id=files.editing=files.page;files.extra=n;$('caseRight').classList.remove('gone');
@@ -1609,23 +1642,56 @@ function caseEditor(){files.extra=null;
   }
   $('caseActions').hidden=true;$('caseTabs').hidden=true;
 }
+// Подпись данных, из которых рисуются страницы: если ничего не изменилось, перерисовывать нечего (это убирало «вспышки» при поздних ответах сервера).
+function caseSig(){return JSON.stringify([files.page,files.part,files.admin,files.online,files.progress,files.lore,sheets,[...discovered],historyRows.length]);}
+let caseSigShown='';
+function refreshCase(){
+  const el=$('lastStay');
+  if(el.classList.contains('arrive')||el.classList.contains('rise')){files.dirty=true;return;}
+  if(caseSig()===caseSigShown)return;
+  casePage(files.page,0,files.part);
+}
+// Копия страницы без id и без событий: нужна только для анимации листа.
+function snapLeaf(el){
+  const copy=el.cloneNode(true),src=el.querySelectorAll('canvas');
+  copy.querySelectorAll('canvas').forEach((c,i)=>{try{c.getContext('2d').drawImage(src[i],0,0);}catch(e){}});
+  for(const n of [copy,...copy.querySelectorAll('[id]')])n.removeAttribute('id');
+  copy.inert=true;return copy;
+}
+function clearTurn(){
+  clearTimeout(files.turnTimer);files.turning=false;
+  $('caseSpread').querySelectorAll('.caseTurn,.caseGhost').forEach(n=>n.remove());
+}
 function casePage(id,direction=1,part=0){
   if(files.editing||!files.open)return;
-  const leaf=direction>0?$('caseRight'):$('caseLeft');
-  $('caseSpread').querySelector('.caseTurn')?.remove();
-  const copy=direction&&!leaf.querySelector('textarea')?leaf.cloneNode(true):null;
-  if(copy){
-    const originals=leaf.querySelectorAll('canvas');
-    copy.querySelectorAll('canvas').forEach((el,i)=>el.getContext('2d').drawImage(originals[i],0,0));
+  const spread=$('caseSpread'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Лист нельзя повернуть, если идёт другой поворот, в страницах есть поле ввода или включено «меньше движения».
+  const flip=!!direction&&!calm&&!files.turning&&!spread.querySelector('textarea');
+  if(direction&&!flip)clearTurn();
+  let front=null,ghost=null;
+  if(flip){
+    // Лицо листа — старая страница, под ним до посадки остаётся старая страница с другой стороны разворота.
+    front=snapLeaf(direction>0?$('caseRight'):$('caseLeft'));
+    ghost=snapLeaf(direction>0?$('caseLeft'):$('caseRight'));
   }
   files.page=id;files.part=part;$('caseActions').hidden=false;$('caseTabs').hidden=false;
   for(const b of $('caseTabs').children)b.classList.toggle('on',(b.dataset.tab==='diary')===(id==='diary'));
   $('caseRight').classList.remove('gone');
   if(id==='diary')diary();else if(id==='run')caseRun();else if(id==='index')caseIndex();else caseRecord(id);
-  if(copy){
-    for(const n of [copy,...copy.querySelectorAll('[id]')])n.removeAttribute('id');
-    copy.inert=true;copy.classList.add('caseTurn');
-    $('caseSpread').appendChild(copy);setTimeout(()=>copy.remove(),480);
+  caseSigShown=caseSig();
+  if(flip){
+    // Оборот листа — новая страница с противоположной стороны.
+    const back=snapLeaf(direction>0?$('caseLeft'):$('caseRight'));
+    const wrap=document.createElement('div');wrap.className='caseTurn '+(direction>0?'right':'left');
+    const f1=document.createElement('div'),f2=document.createElement('div');
+    f1.className='caseFace front';f2.className='caseFace back';
+    f1.append(front);f2.append(back);wrap.append(f1,f2);
+    ghost.classList.add('caseGhost',direction>0?'ghostL':'ghostR');
+    spread.append(ghost,wrap);
+    files.turning=true;
+    const done=()=>{if(!files.turning)return;clearTimeout(files.turnTimer);wrap.remove();ghost.remove();files.turning=false;};
+    wrap.addEventListener('animationend',done,{once:true});
+    files.turnTimer=setTimeout(done,900);
     noise(.16,.047,2400,0,1.6);noise(.19,.035,1700,.11,1.2);
   }
 }
@@ -1648,50 +1714,65 @@ $('caseSpread').addEventListener('click',ev=>{
     if(go==='cancel'){files.editing=false;casePage(files.page,0,files.part);}
     if(go==='save'){
       files.draft=Array.from($('caseSpread').querySelectorAll('textarea'),el=>el.value);
-      files.saving=true;$('caseStatus').textContent='Сохранение…';
+      files.saving=true;$('caseStatus').textContent='Сохранение…';$('caseStatus').title='';
       if(files.extra!=null)archivePost('write',{id:files.editing,n:files.extra,body:files.draft[0]});else archivePost('save',{id:files.editing,parts:files.draft});
-      files.timeout=setTimeout(()=>{files.saving=false;if($('caseStatus'))$('caseStatus').textContent='Нет ответа. Попробуйте снова.';},12000);
+      clearTimeout(files.timeout);
+      files.timeout=setTimeout(()=>{files.saving=false;if($('caseStatus'))$('caseStatus').textContent='Нет ответа от сервера. Повторите.';},20000);
     }
     return;
   }
   if(go)casePage(go,go==='index'||go==='run'?-1:1);
 });
+function endArrive(){
+  const el=$('lastStay');
+  el.classList.remove('arrive','rise');
+  if(files.dirty){files.dirty=false;refreshCase();}
+}
 function openFiles(death){
   if(files.open)return;
   files.open=true;document.body.classList.add('reading');
   const el=$('lastStay');
-  clearTimeout(files.arrival);clearTimeout(files.prep);clearTimeout(files.lights);
-  el.classList.remove('arrive','dark');el.classList.add('open');
+  clearTimeout(files.arrival);clearTimeout(files.prep);clearTimeout(files.lights);clearTurn();
+  files.dirty=false;
+  el.classList.remove('arrive','dark','rise');el.classList.add('open');
   $('lastRev').hidden=!death||HP.revives<=0;
   $('lastRev').textContent='Ожить · '+HP.revives;
   $('lastAgain').hidden=!death;
   $('lastAgain').classList.toggle('main',!HP.revives);
   $('lastMenu').textContent=death?'В меню':'Закрыть архив';
   fitFolio();casePage(death?'run':'index',0);
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(death){
     // Чёрный экран, потом включается свет, и досье само ложится на стол.
-    const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.classList.add('dark');
     files.prep=setTimeout(caseDeskArt,90);
     files.lights=setTimeout(()=>{
       if(!files.open)return;
       caseDeskArt();
-      el.classList.remove('dark');el.classList.add('arrive');
-      try{
-        tone(2100,900,.04,'square',.03);noise(.06,.05,3200,0,2);tone(118,112,.55,'sawtooth',.011,.05);
-        noise(.5,.05,1300,.3,1.2);
-        noise(.22,.12,260,.95,1.4);tone(94,40,.32,'sine',.13,.95);
-        noise(.4,.05,900,1.4,2);tone(210,170,.5,'triangle',.02,1.4);noise(.25,.04,2600,1.85,1.5);
-      }catch(e){console.error(e);}
-      files.arrival=setTimeout(()=>el.classList.remove('arrive'),2650);
+      // Старт ровно на границе кадра: книга к этому моменту уже в растре.
+      requestAnimationFrame(()=>{
+        if(!files.open)return;
+        el.classList.remove('dark');el.classList.add('arrive');
+        try{
+          tone(2100,900,.04,'square',.03);noise(.06,.05,3200,0,2);tone(118,112,.55,'sawtooth',.011,.05);
+          noise(.5,.05,1300,.3,1.2);
+          noise(.22,.12,260,.95,1.4);tone(94,40,.32,'sine',.13,.95);
+          noise(.4,.05,900,1.4,2);tone(210,170,.5,'triangle',.02,1.4);noise(.25,.04,2600,1.85,1.5);
+        }catch(e){console.error(e);}
+        files.arrival=setTimeout(endArrive,calm?60:2650);
+      });
     },calm?250:950);
-  }else{caseDeskArt();archivePost('open');SND.pick();}
+  }else{
+    caseDeskArt();
+    if(!calm){el.classList.add('rise');files.arrival=setTimeout(endArrive,700);}
+    archivePost('open');SND.pick();
+  }
 }
 function showFolio(){fall.shown=true;saveMoment();openFiles(true);}
 function closeFiles(){
-  files.open=false;files.editing=false;clearTimeout(files.arrival);clearTimeout(files.prep);clearTimeout(files.lights);
+  files.open=false;files.editing=false;clearTimeout(files.arrival);clearTimeout(files.prep);clearTimeout(files.lights);clearTurn();
   document.body.classList.remove('reading');
-  $('lastStay').classList.remove('open','arrive','dark');
+  $('lastStay').classList.remove('open','arrive','dark','rise');
 }
 function clearFall(){
   fall=null;document.body.classList.remove('fallen');closeFiles();
