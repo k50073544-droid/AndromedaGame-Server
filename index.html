@@ -4207,7 +4207,6 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     // Личные досье. В iframe нет доступа к localStorage, аккаунты разделяет хост.
     const archiveIds=new Set('rush ambush shush clock shadow boss spider mimic hide queen dupe hunter'.split(' '));
     const playerId=currentUser?.id||null;
-    const isAdmin=()=>{try{return currentProfile?.role==='admin'&&!testRestrictions;}catch(_){return false;}};
     const archiveStore='hotel.archive.v1.'+owner;
     const archiveQueue=new Map();
     const archiveGuest={};
@@ -4249,8 +4248,7 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
         return {success:false,message:e?.message==='timeout'?'timeout':'net',detail:String(e?.message||e)};
       }
     }
-    // У радио собственный isAdmin внутри замыкания. Права архива проверяем
-    // для владельца открытой игры, сервер повторно проверяет auth.uid() и роль.
+    // Архив сверяет владельца игры, сервер повторно проверяет auth.uid() и роль.
     const canEditArchive=()=>archiveActive()&&!!playerId&&currentProfile?.role==='admin'&&!testRestrictions;
     function retryArchive(){
       if(archiveRetry||!archiveActive())return;
