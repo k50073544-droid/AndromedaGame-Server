@@ -4183,7 +4183,7 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       }catch(_){return [];}
     }
     const onHotelEgg=async e=>{
-      if(e.source!==frameWin||g.code?.type!=='doors2d')return;
+      if((e.source!==iframe.contentWindow&&e.source!==frameWin)||g.code?.type!=='doors2d')return;
       const {type:t,egg,request}=e.data||{};
       if(t==='andra-doors-pending'){pendingEggs(egg);return;}
       const gid=currentUser?null:(currentGuestData?.id||null);
@@ -4229,12 +4229,50 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
         return true;
       }catch(_){return false;}
     }
-    async function archiveCall(method,args){
+    // RPC всегда отвечает за конечное время: раньше зависший запрос оставлял игру без ответа («Нет ответа. Попробуйте снова»).
+    async function archiveCall(method,args,ms=15000){
+      let timer;
       try{
-        const {data,error}=await sb.rpc('hotel_archive_'+method,{p_player:playerId,...args});
+        const r=await Promise.race([
+          sb.rpc('hotel_archive_'+method,{p_player:playerId,...args}),
+          new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error('timeout')),ms);})
+        ]);
+        clearTimeout(timer);
+        const {data,error}=r||{};
         if(!error&&data)return data;
-      }catch(_){}
-      return {success:false,message:'net'};
+        console.error('hotel_archive_'+method,error||'пустой ответ');
+        return {success:false,message:'net',detail:String(error?.message||error?.code||'пустой ответ')};
+      }catch(e){
+        clearTimeout(timer);
+        console.error('hotel_archive_'+method,e);
+        return {success:false,message:e?.message==='timeout'?'timeout':'net',detail:String(e?.message||e)};
+      }
+    }
+    // Запасной канал для лора: таблица site_settings (ключ hotel_lore.<id>, значение — JSON ["лист 1","лист 2"]).
+    // Работает, если SQL-функции hotel_archive_* в Supabase не созданы или сломаны.
+    let loreFbIds=new Set();
+    async function loreFallbackRead(){
+      try{
+        const {data,error}=await sb.from('site_settings').select('key,value').like('key','hotel_lore.%');
+        if(error||!Array.isArray(data))return {ok:false,lore:{}};
+        const lore={};loreFbIds=new Set();
+        for(const row of data){
+          const id=String(row.key).slice('hotel_lore.'.length);
+          if(!archiveIds.has(id))continue;
+          try{
+            const v=typeof row.value==='string'?JSON.parse(row.value):row.value;
+            if(Array.isArray(v)&&v.length===2&&v.every(x=>typeof x==='string')){lore[id]=v;loreFbIds.add(id);}
+          }catch(_){}
+        }
+        return {ok:true,lore};
+      }catch(_){return {ok:false,lore:{}};}
+    }
+    async function loreFallbackSave(id,parts){
+      try{
+        const {error}=await sb.from('site_settings').upsert([{key:'hotel_lore.'+id,value:JSON.stringify(parts)}],{onConflict:'key'});
+        if(error){console.error('hotel_lore fallback',error);return {ok:false,detail:String(error.message||error.code||'')};}
+        loreFbIds.add(id);return {ok:true};
+      }catch(e){console.error('hotel_lore fallback',e);return {ok:false,detail:String(e?.message||e)};}
     }
     function retryArchive(){
       if(archiveRetry||!archiveActive())return;
@@ -4260,12 +4298,15 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       if(archiveQueue.size)retryArchive();
       if(!archiveActive())return;
       const serial=++archiveSerial;
-      const r=await archiveCall('open',{p_guest:playerId?{}:archiveGuest});
+      const [r,fb]=await Promise.all([archiveCall('open',{p_guest:playerId?{}:archiveGuest}),loreFallbackRead()]);
       if(!archiveActive()||serial!==archiveSerial)return;
       if(!r.success)retryArchive();
       const progress={...(r.progress||archiveGuest)};
       for(const [id,bits] of archiveQueue)progress[id]=(progress[id]||0)|bits;
-      toGame({type:'andra-archive-result',success:r.success,admin:!!r.admin&&isAdmin(),progress,lore:r.lore||{}});
+      // Тексты из запасного канала новее: они пишутся только когда RPC сохранения не сработал (и стираются при успешном RPC-сохранении).
+      const lore={...(r.lore||{}),...fb.lore};
+      const admin=r.success?(!!r.admin&&isAdmin()):(isAdmin()&&!!playerId);
+      toGame({type:'andra-archive-result',success:!!(r.success||fb.ok),admin,progress,lore,degraded:!r.success});
       if(!archiveQueue.size&&r.success){clearTimeout(archiveRetry);archiveRetry=0;}
     }
     const leafKey=archiveStore+'.leaves';
@@ -4320,7 +4361,7 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     }
 
     const onHotelArchive=async e=>{
-      if(e.source!==frameWin||!archiveActive())return;
+      if((e.source!==iframe.contentWindow&&e.source!==frameWin)||!archiveActive())return;
       moreArchive(e.data||{});
       const {type,id,bits,parts}=e.data||{};
       if(type==='andra-archive-open'){syncArchive();return;}
@@ -4337,11 +4378,25 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
         syncArchive();
       }else if(type==='andra-archive-save'){
         const valid=Array.isArray(parts)&&parts.length===2&&parts.every(v=>typeof v==='string'&&v.length<=1200);
-        const r=!isAdmin()||!playerId?{success:false,message:'forbidden'}:!valid?{success:false,message:'invalid'}:
-          await archiveCall('save',{p_id:id,p_part1:parts[0],p_part2:parts[1]});
+        let r;
+        try{
+          if(!isAdmin()||!playerId)r={success:false,message:'forbidden'};
+          else if(!valid)r={success:false,message:'invalid'};
+          else{
+            r=await archiveCall('save',{p_id:id,p_part1:parts[0],p_part2:parts[1]});
+            if(r.success){
+              // RPC снова работает: старая запись запасного канала больше не нужна.
+              if(loreFbIds.has(id))sb.from('site_settings').delete().eq('key','hotel_lore.'+id).then(()=>loreFbIds.delete(id),()=>{});
+            }else if(r.message==='net'||r.message==='timeout'){
+              const fb=await loreFallbackSave(id,parts);
+              if(fb.ok)r={success:true,message:'fallback'};
+              else r={...r,detail:(r.detail||'')+(fb.detail?' | запасной канал: '+fb.detail:'')};
+            }
+          }
+        }catch(err){r={success:false,message:'net',detail:String(err?.message||err)};}
         if(!archiveActive())return;
         if(r.success)archiveSerial++;
-        toGame({type:'andra-archive-saved',success:r.success,id,parts,message:r.message||''});
+        toGame({type:'andra-archive-saved',success:!!r.success,id,parts,message:r.message||'',detail:r.detail||''});
       }
     };
     if(g.code?.type==='doors2d')window.addEventListener('message',onHotelArchive);
@@ -16402,7 +16457,7 @@ window.freshProfileThrottled=function(){
 <link rel="stylesheet" href="media/performance.css?v=1">
 <script src="media/performance.js?v=1" defer></script>
 <script src="media/perfguard.js?v=2" defer></script>
-<script src="media/fpsboost-host.js?v=1" defer></script>
+<script src="media/fpsboost-host.js?v=2" defer></script>
 <script src="media/snow.js?v=7" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
 <script src="media/brush.js?v=10" defer></script>
