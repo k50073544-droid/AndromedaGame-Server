@@ -16874,6 +16874,7 @@ function bqOverlay(R,g){
   const B=R.gala;
   hallAtmosphere(g,R,tNow);
   bellReticle(g,R);
+  bellDark(g,R);
   bellAlert(g,R);
   if(B.fade>0){g.save();g.fillStyle='rgba(8,5,4,'+Math.min(1,B.fade/.35)+')';g.fillRect(0,0,W,H);g.restore();}
   if(P.hidden?.bq){
@@ -17555,12 +17556,14 @@ function htLocal(R,x,y){
   return [(x-bqX(R,0))/T,(y-bqY(R,0,R.gala.floor))/T];
 }
 function htWhistle(h,d,pan){
-  // Дальний свист яснее. Почти над головой остаётся только звон звеньев.
-  const v=.015+.096*sm01((d-.9)/14),f=1040;
-  nz18(1.45,v*1.25,'bandpass',f,21,0,{f1:f*.75,att:.19,dec:.9,pan});
-  os18('sine',f,f*.75,1.45,v,0,{vib:[5,9],att:.21});
-  os18('sine',f*.96,f*.69,1.05,v*.48,.18,{vib:[7,15],att:.14});
-  if(d<6)ring18(733,.027,.56,.05);
+// Вместо свиста: утробный стон, скрип цепи и далёкий погребальный колокол.
+const near=sm01(1-d/16),v=.35+.65*near,f=58+18*Math.sin(h.t*2.3);
+os18('sawtooth',f*1.5,f*.72,1.9,.13*v,0,{vib:[4,6],att:.5,bp:330,q:1.3});
+os18('sawtooth',f*1.59,f*.75,1.9,.11*v,0,{vib:[6,8],att:.6,bp:520,q:2});
+nz18(1.5,.1*v,'bandpass',480,5,.1,{f1:190,att:.6,dec:.8,pan});
+creak18(.8,.1*v,48,19,950,.5);
+if(Math.floor(h.t/2.3)%2){ring18(146,.07*v,2.2,.2);ring18(155,.05*v,2.2,.2);}
+if(d<6){os18('sine',70,32,.25,.2,0);os18('sine',62,30,.22,.16,.2);nz18(.7,.09,'highpass',3200,1,.3,{jit:.9,jf:19,att:.2,dec:1});}
 }
 // Мягкий край пятна даёт время спрятаться. Рассеянный свет на экране безопасен.
 // Размер пятен Звонаря увеличен на 30% (было 1.6 × 1.15 клетки).
@@ -17590,7 +17593,7 @@ function htEyes(h){
   const n=bellEyeCount();
 return h.eyes=Array.from({length:n},(_,i)=>{
 const a=i*Math.PI*2/n+Math.PI/4;
-    return {x:Math.max(htMinX,Math.min(htMaxX,h.x+Math.cos(a)*1.8)),y:Math.max(htMinY,Math.min(htMaxY,h.y+Math.sin(a)*1.3)),
+    return {x:Math.max(htMinX,Math.min(htMaxX,h.x+Math.cos(a)*5)),y:Math.max(htMinY,Math.min(htMaxY,h.y+Math.sin(a)*3.4)),
       vx:0,vy:0,tx:h.x,ty:h.y,wait:0,has:0};
   });
 }
@@ -17686,7 +17689,7 @@ function bellNotice(B,h,x,y,d,dt){
     h.spot=Math.min(1,h.spot+dt*(.24+.83*level));
     if(was<.15&&h.spot>=.15&&h.t>=h.warnAt){
       h.warnAt=h.t+1.5;
-      ring18(1070,.062,.61,0);os18('triangle',227,510,.36,.056,.03);
+      bellRoar(.6);
     }
     if(h.spot>=.15){
       h.trace={x,y,age:0,scan:0};
@@ -17700,8 +17703,8 @@ function bellNotice(B,h,x,y,d,dt){
 }
 function bellAlert(g,R){
   const B=R.gala,h=B.hunter;
-  if(B.intro>4.8){
-  g.save();g.globalAlpha=Math.min(1,(B.intro-4.8)*3,(7.4-B.intro)*2);g.textAlign='center';
+  if(B.intro>5.3){
+  g.save();g.globalAlpha=Math.max(0,Math.min(1,(B.intro-5.3)*3,(8.4-B.intro)*2));g.textAlign='center';
   g.font='bold '+Math.round(Math.min(46,W*.09))+'px Georgia,serif';g.lineWidth=5;g.strokeStyle='#14070a';
   g.strokeText('ЗВОНАРЬ',W/2,H*.8);g.fillStyle='#ffcf7a';g.fillText('ЗВОНАРЬ',W/2,H*.8);g.restore();return;
   }
@@ -17737,27 +17740,65 @@ function bellImpact(R){
 }
 // Своё появление Звонаря: спуск на цепи, свечи, глаза по одному, удар колокола.
 // B.intro: undefined — ещё не начиналось, >=0 — идёт, -1 — закончено.
-const bellShown=B=>B.intro<0||B.intro>4.8;
-const bellOpen=B=>B.intro===undefined?0:B.intro<0?99:Math.max(0,Math.floor((B.intro-3.2)/(1.4/B.eyes))+1);
+const bellShown=B=>B.intro<0||B.intro>5;
+const bellGrow=B=>B.intro<0?1:sm01((B.intro-5)/1.2);
+const bellOpen=B=>B.intro===undefined?0:B.intro<0?99:Math.max(0,Math.floor((B.intro-1.4)/(1.6/B.eyes))+1);
+// Спуск рывками и бросок на игрока во время рёва.
+const bellFallY=t=>t<0?0:330-110*(sm01((t-.8)/.15)+sm01((t-1.6)/.15)+sm01((t-2.4)/.15));
+const bellLunge=t=>t<0?1:1+.55*sm01((t-5)/.14)*(1-sm01((t-5.7)/.7));
+function bellRoar(v){
+os18('sawtooth',118,43,2.2,.2*v,0,{vib:[23,19],att:.06,bp:420,q:1});
+os18('sawtooth',125,46,2.2,.17*v,0,{vib:[31,23],att:.06,bp:760,q:1.4});
+os18('square',61,31,2.4,.09*v,0,{att:.04});
+nz18(1.9,.3*v,'bandpass',900,.8,0,{f1:170,att:.04,dec:1.4,jit:.7,jf:37});
+os18('sawtooth',1850,290,1.1,.07*v,.05,{vib:[47,160]});os18('sawtooth',1970,310,1.1,.06*v,.05,{vib:[41,140]});
+}
+function bellIntroSound(){
+os18('sawtooth',41,37,7,.11,0,{att:1.5,bp:180,q:.8});os18('sawtooth',43.5,35,7,.11,0,{att:1.5,bp:200,q:.8});
+for(let i=0,d=.5;i<11;i++,d+=Math.max(.24,.72-i*.06)){os18('sine',78,34,.26,.3,d);os18('sine',66,30,.22,.22,d+.15);}
+for(const d of [.8,1.6,2.4]){creak18(.55,.2,70,28,1300,d-.35);nz18(.22,.24,'bandpass',2500,2,d,{jit:.9,jf:55,dec:2});os18('sine',92,29,.6,.26,d);ring18(211,.07,.8,d);}
+os18('sine',233,247,1.7,.07,3.3,{att:1.6,vib:[6,7]});os18('sine',311,294,1.7,.07,3.3,{att:1.6,vib:[8,9]});nz18(1.7,.16,'bandpass',220,2,3.3,{f1:3200,att:1.6,dec:.2});
+}
 function bellIntro(R,h,dt){
 const B=R.gala;if(B.intro<0)return false;
 if(B.intro===undefined){
 if(CH.lock||htLocal(R,P.x,P.y)[0]<1.5)return true;
 B.intro=0;CH.lock=true;P.moving=false;toggleInv(false);document.body.classList.add('cine');
-CH.cam={x:P.x,y:P.y,k:3};if(R.entryDoor)slam18(R.entryDoor);
+CH.cam={x:P.x,y:P.y,k:3};if(R.entryDoor)slam18(R.entryDoor);bellIntroSound();
 }
 const t=B.intro+=dt,at=a=>t>=a&&t-dt<a;
 h.t+=dt;h.grace=3;
-CH.cam.x=t<6.2?bqX(R,h.x):P.x;CH.cam.y=t<6.2?bqY(R,h.y-1.4):P.y;
-if(at(.2)){nz18(2.1,.2,'bandpass',900,.8,0,{f1:300});for(let i=0;i<12;i++)ring18(900+i*83%500,.035,.2,i*.17);}
-if(at(2.4)){shake=Math.max(shake,11);os18('sine',90,30,.6,.22,0);}
-for(let i=0;i<B.eyes;i++)if(at(3.2+i*1.4/B.eyes))ring18(520+i*120,.06,.4,0);
-if(at(4.8)){shake=Math.max(shake,14);os18('sine',196,188,1.8,.24,0);ring18(392,.13,2,0);ring18(1070,.07,1.2,.05);os18('sawtooth',620,140,.9,.07,.25);}
-if(t>7.4){
+CH.cam.x=t<7.4?bqX(R,h.x):P.x;CH.cam.y=t<7.4?bqY(R,h.y-(t<4.8?1.7:.6)):P.y;
+for(const a of [.8,1.6,2.4])if(at(a))shake=Math.max(shake,7);
+for(let i=0;i<B.eyes;i++)if(at(1.4+i*1.6/B.eyes)){creak18(.18,.16,190+i*25,90,2100+i*130,0);os18('sine',440+i*37,415+i*33,.7,.07,0);os18('sine',466+i*37,440+i*33,.7,.07,0);}
+if(at(5)){shake=Math.max(shake,18);bellRoar(1);ring18(98,.2,3,0);ring18(233,.1,2.4,.03);}
+// Пятна расползаются из-под люстры по сторонам.
+const k=sm01((t-5)/1.8),n=h.eyes?h.eyes.length:htEyes(h).length;
+const rx=Math.min(7.5,W/ZOOM/2/T*.75),ry=Math.min(4.5,H/ZOOM/2/T*.55);
+htEyes(h).forEach((e,i)=>{const a=i*Math.PI*2/n+Math.PI/4;
+e.x=Math.max(htMinX,Math.min(htMaxX,h.x+Math.cos(a)*rx*k));e.y=Math.max(htMinY,Math.min(htMaxY,h.y+Math.sin(a)*ry*k));
+e.vx=e.vy=0;e.has=0;e.wait=0;});
+if(t>8.4){
 B.intro=-1;CH.lock=false;CH.cam=null;document.body.classList.remove('cine');
 toast('Ищи две красные печати. Уходи в тень или под стол, пока шкала не заполнилась.',5300);
 }
 return true;
+}
+// Тьма зала, в которой сначала видно только горящие глаза.
+function bellDark(g,R){
+const B=R.gala,h=B.hunter,t=B.intro;if(!h||!(t>=0))return;
+const dark=t<3.4?.98*sm01(t/.5):t<5?.98-.48*sm01((t-3.4)/1.6):.5-.3*sm01((t-5)/.8)-.2*sm01((t-7.4));
+g.save();g.fillStyle='rgba(1,0,3,'+Math.max(0,dark)+')';g.fillRect(0,0,W,H);
+const pose=hunterPose(h),s=pose.size/120*bellLunge(t),x=bqX(R,pose.x),y=bqY(R,pose.y)-bellFallY(t),glow=Math.min(1,dark*1.4);
+g.globalCompositeOperation='lighter';
+for(let i=0;i<Math.min(bellOpen(B),B.eyes);i++){
+const [ax,ay,r]=allSockets[i],[px,py]=worldToScreen(x+ax*s,y+ay*s),q=r*s*ZOOM*(1+.12*Math.sin(t*23+i*4));
+g.globalAlpha=glow;htGlow(g,px,py,q*4,'255,38,12',.55);
+g.fillStyle='#ffb52e';g.beginPath();g.ellipse(px,py,q,q*.62,0,0,Math.PI*2);g.fill();
+g.globalCompositeOperation='source-over';g.fillStyle='#1a0203';g.beginPath();g.ellipse(px,py,q*.14,q*.56,0,0,Math.PI*2);g.fill();
+g.globalCompositeOperation='lighter';
+}
+g.restore();
 }
 function hunterTick(R,dt){
   const B=R.gala,h=hunterInit(R);
@@ -18011,7 +18052,7 @@ function hallLight(g,R,t,lit){
       const poly=[[0,l,u],[0,l+w,u],[0,l+w,u+b],[0,l,u+b]];
       g.save();g.translate(x,y);g.scale(1,sy);g.translate(-x,-y);
       const mask=[[0,l,y+(u-y)/sy],[0,l+w,y+(u-y)/sy],[0,l+w,y+(u+b-y)/sy],[0,l,y+(u+b-y)/sy]];
-      lit({x,y},mask,r,h.grace?.21:.9);
+      lit({x,y},mask,r*Math.max(.05,bellGrow(B)),h.grace&&B.intro<0?.21:.9);
       const record=LREC[LREC.length-1];record.sy=sy;record.poly=poly;
       g.restore();
     }
@@ -18059,8 +18100,8 @@ function bellRay(hot){
 function bellBeam(g,x,y,h,s,R,t,light){
   g.save();
   g.globalCompositeOperation='lighter';
-  const power=h.grace>0?.29:1,heat=sm01((h.spot-.09)/.75);
-  const a=htRX*T,b=htRY*T;
+  const power=h.grace>0&&R.gala.intro<0?.29:1,heat=sm01((h.spot-.09)/.75);
+  const a=htRX*T*bellGrow(R.gala),b=htRY*T;
   for(let i=0;i<htEyes(h).length;i++){
 const [ax,ay]=allSockets[i],ox=x+ax*s,oy=y+ay*s,e=htEyes(h)[i],f=bqX(R,e.x),v=bqY(R,e.y);
     const dx=f-ox,dy=v-oy,len=Math.hypot(dx,dy);
@@ -18085,7 +18126,7 @@ const [ax,ay]=allSockets[i],ox=x+ax*s,oy=y+ay*s,e=htEyes(h)[i],f=bqX(R,e.x),v=bq
 function bellPools(g,h,R,light){
   g.save();
   g.globalCompositeOperation='lighter';
-  const power=h.grace>0?.29:1,a=htRX*T,b=htRY*T;
+  const grow=Math.max(.01,bellGrow(R.gala)),power=h.grace>0&&R.gala.intro<0?.29:1,a=htRX*T*grow,b=htRY*T*grow;
   for(const e of htEyes(h)){
     g.save();
     g.translate(bqX(R,e.x),bqY(R,e.y));g.scale(a,b);
@@ -18383,7 +18424,7 @@ function hunterDraw(g,R,t){
   // Потолок каморки перекрывает подвес, даже когда сама люстра за краем кадра.
   if(B.floor===1&&P.y<bqY(R,0,1))return;
   if(B.intro===undefined)return;
-  const it=B.intro,drop=it<0?0:(1-sm01(it/2.4))*560;
+  const it=B.intro,drop=bellFallY(it);
   const pose=hunterPose(h),x=bqX(R,pose.x),cy=bqY(R,pose.y)-drop,eyes=htEyes(h);
   const top=bqY(R,0),left=bqX(R,0);
   // Сама люстра может быть за кадром, а её пятна далеко от неё — всё равно в кадре.
@@ -18408,7 +18449,7 @@ function hunterDraw(g,R,t){
   if(Math.abs(x-P.x)<pose.size*.43&&Math.abs(cy-P.y+22)<pose.size*.39)g.globalAlpha=.55;
   const near=eyes.reduce((a,e)=>Math.hypot(bqX(R,e.x)-P.x,bqY(R,e.y)-P.y)<Math.hypot(bqX(R,a.x)-P.x,bqY(R,a.y)-P.y)?e:a,eyes[0]);
   const look=Math.max(-1,Math.min(1,(bqX(R,near.x)-x)/(1.6*T)));
-  hunterSprite(g,x,cy,pose.size,h.t,it>4.8&&it<6.2?1:.1+h.warmth*.25+h.spot*.75,it<0?1:sm01((it-2.4)/.8),0,look);
+  hunterSprite(g,x,cy,pose.size*bellLunge(it),h.t,it>5&&it<6.6?1:.1+h.warmth*.25+h.spot*.75,it<0?1:sm01((it-3.4)/.8),0,look);
   g.restore();g.restore();
 }
 
