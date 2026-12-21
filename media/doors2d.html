@@ -16766,7 +16766,7 @@ function bqTrailGoal(B){
   }
   const done=!via&&((B.floor&&v.zone===4+side&&(x<9||x>24))||
     (!B.floor&&v.zone===(y>=17?2:0)+side));
-  const arrow=done?'':('→↘↓↙←↖↑↗'[(Math.round(Math.atan2(Y-y,X-x)*4/Math.PI)+8)%8]+' ');
+  const arrow='';
   return what+' · '+arrow+(via?via+' · ':'')+zone.name;
 }
 function bqGoal(B){
@@ -17302,7 +17302,7 @@ const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
         const y=top+j*12;
         paint(g,cx-72,y,144,12,fade(g,0,y,0,12,'#b58d58','#58301f','#130806'));
         paint(g,cx-43,y,86,11,'#771628');paint(g,cx-39,y,2,12,'#d99c57');paint(g,cx+37,y,2,12,'#d99c57');
-        if(j%8===3)for(const d of [-1,1])line(g,'#f3bf83',2,cx+d*9,y+6,cx,y-1);
+        if(j%8===3){const down=x===B.stairs[0].x;for(const d of [-1,1])line(g,'#f3bf83',2,cx+d*9,down?y-1:y+6,cx,down?y+6:y-1);}
       }
       for(const d of [-1,1])rail(g,cx+68*d,top,cx+68*d,top+480);
 
@@ -17320,60 +17320,68 @@ const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
     [14.55,-.48,1,7,'ОХРАНА'],
     [7.46,.92,1,7,'ОХРАНА',0],[25.54,.92,1,7,'ОХРАНА',4]
   ];
-  function hallSign(q,word,zone,dir){
-    const c=hallSectors[zone]?.hue||['#ffd499','#c6dfd4','#ffcb94'][zone-6];
-    const w=word==='ГАЛЕРЕЯ'?63:zone<6?50:58;
-    const edge=fade(q,0,-18,0,37,'#916438','#ffe2a0','#b17d40','#734020','#ebbb71','#773a18');
-    const metal=fade(q,-3,0,6,0,'#2c140f','#d69c55','#ffe9ac','#744122','#29120d');
-    q.translate(0,-14);
-    if(zone===7&&dir==null||zone===2&&dir===4||zone===3&&dir===0){
-      paint(q,-w+1,-17,2*w-2,39,'#0b0706a8');
-      for(const d of [-1,1])paint(q,d*(w-13)-4,-19,8,39,'#684123');
-    }else{
-      oval(q,3,44,32,8,'#06030266');oval(q,1,45,24,6,'#0905048c');
-      oval(q,0,43,17,5,'#180b06');oval(q,0,42,16,4,'#976435');
-      oval(q,0,41,15,3.8,fade(q,-14,0,28,0,'#3b1b10','#d59f58','#6f3a1c','#281411'));
-      paint(q,-3,16,6,25,metal);oval(q,0,40,8,2,metal);
-      for(const y of [20,23,37,39])oval(q,0,y,5,1.5,metal);
-    }
-    const frame=(d,col,y=0)=>{
-      const x=w-d,h=16-d;
-      poly(q,col,6-x,y-h,x-6,y-h,x,5+y-h,x,y+h-5,x-6,y+h,6-x,y+h,-x,y+h-5,-x,y+5-h);
-    };
-    frame(-1,'#0e0705',2);frame(0,edge);
-    frame(1.7,'#25160e');frame(3,'#bc864c');
-    frame(3.75,fade(q,0,-12,0,24,['#5a3520','#622a13','#7e2428','#203856','#164539','#3b2853','#592910','#254940','#632518'][zone],'#150f13'));
-    q.textBaseline='middle';q.textAlign='center';
-    const side=dir>=3&&dir<=5?-1:1,tx=side*(dir==null?12:3.5);
-    q.font='bold 13px Georgia,serif';q.fillStyle='#0b0604';q.fillText(word,tx,2,w*2-(dir==null?41:55));
-    q.fillStyle='#fff0c4';q.fillText(word,tx,.6,w*2-(dir==null?41:55));
-    if(dir!=null){
-      q.save();q.translate(side*(w-15),0);q.rotate(dir*Math.PI/4);
-      poly(q,'#ffdea2',-8,-1.45,0,-1.45,0,-5.7,8,0,0,5.7,0,1.45,-8,1.45);
-      q.restore();
-    }
-    q.translate(-side*(w-18),0);
-    oval(q,0,0,12.4,12.4,edge);oval(q,0,0,11,11,'#211315');oval(q,0,0,10,10,c+'1c');
-    if(zone===2){
-      for(let i=0;i<5;i++){
-        oval(q,0,-4,4,4,c);oval(q,0,-4,2.7,2.6,'#95382c');q.rotate(Math.PI*2/5);
-      }
-      oval(q,0,0,2.6,2.6,'#ffde8d');
-    }else if(zone===3){
-      oval(q,0,0,7,7,c);oval(q,3,-2,6,6,'#263242');poly(q,'#ffdf95',5,-5,6,-3,8,-2,6,-1,5,1,4,-1,2,-2,4,-3);
-    }else if(zone===6){
-      for(let i=0;i<4;i++)paint(q,-6+i*3,3-i*3,3,3+i*3,c);
-    }else if(zone===7){
-      q.rotate(.64);oval(q,0,-3.5,4.6,4.6,c);oval(q,0,-3.5,2.5,2.5,'#291810');
-      paint(q,-1,0,2,8,c);paint(q,0,5,4,2,c);
-    }else if(zone===8){
-      paint(q,-5,-7,10,14,c);paint(q,-3,-5,6,12,'#2f1813');oval(q,1,2,1,1,c);
-    }else{
-      for(let i=0;i<4;i++){poly(q,c,-2,0,0,-8,2,0);q.rotate(Math.PI/2);}
-      oval(q,0,0,2,2,'#fff2bd');
-    }
+  const signHue=zone=>hallSectors[zone]?.hue||['#ffd499','#c6dfd4','#ffcb94'][zone-6];
+function hallIcon(q,word,zone){
+  const c=signHue(zone);
+  const letter={'ЗАПАД':'Z','ВОСТОК':'V'}[word];
+  if(letter){
+    const pts=[];for(let i=0;i<16;i++){const a=i*Math.PI/8-Math.PI/2,r=i%2?10.5:i%4?14:20;pts.push(Math.cos(a)*r,Math.sin(a)*r);}
+    poly(q,c,...pts);oval(q,0,0,8.6,8.6,'#211315');
+    q.font='bold 14px Georgia,serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#fff0c4';q.fillText(letter,0,.8);
+  }else if(word==='РОЗА'){
+    for(const d of [-1,1]){q.save();q.translate(d*10,11);q.rotate(d*.6);oval(q,0,0,8,4,'#5f8a4a');q.restore();}
+    for(let i=0;i<6;i++){oval(q,0,-9,8,7.5,'#e8707c');q.rotate(Math.PI/3);}
+    for(let i=0;i<5;i++){oval(q,0,-4.5,6,5,'#b8293a');q.rotate(Math.PI*2/5);}
+    oval(q,0,0,5,5,'#e04a58');oval(q,.8,-.6,2.8,2.8,'#7e1424');
+  }else if(word==='ЛУНА'){
+    oval(q,-1,0,16,16,'#f4e2a4');oval(q,6,-4,13.5,13.5,'#203856');
+    poly(q,'#fff6d0',10,3,11.5,7,15,8.5,11.5,10,10,14,8.5,10,5,8.5,8.5,7);
+  }else if(word==='ГАЛЕРЕЯ'){
+    paint(q,-17,-9,34,5,c);paint(q,-17,11,34,5,c);
+    for(const x of [-12,-4,4,12]){paint(q,x-1.5,-4,3,15,c);oval(q,x,4,3.4,4.5,c);}
+    for(const x of [-15,15])oval(q,x,-12,3,3,c);
+  }else if(word==='ПАРТЕР'){
+    oval(q,0,-2,17,6,'#f3e6cf');paint(q,-2,2,4,12,c);paint(q,-9,13,18,3,c);
+    paint(q,-1.5,-15,3,11,'#fff0c4');oval(q,0,-17,2.6,3.8,'#ffa52e');
+  }else if(word==='ОХРАНА'){
+    poly(q,c,-15,-15,15,-15,15,1,0,17,-15,1);
+    oval(q,0,-6,5.5,5.5,'#291810');paint(q,-2,-2,4,12,'#291810');paint(q,1,5,4,3,'#291810');
+  }else{
+    paint(q,-12,-17,24,34,c);paint(q,-9,-14,18,31,'#2f1813');
+    poly(q,'#d69c55',-9,-14,3,-9,3,13,-9,17);oval(q,0,1,1.6,1.6,'#fff0c4');
   }
-  function hallTag(q,v,seal){
+}
+// Значок на паркете: дорожка таких значков ведёт от таблички к разделу.
+function hallMark(q,word,zone){
+  q.scale(1,.66);oval(q,0,0,15,15,'#c49656');oval(q,0,0,13,13,['#5a3520','#622a13','#7e2428','#203856','#164539','#3b2853','#592910','#254940','#632518'][zone]);
+  q.scale(.56,.56);hallIcon(q,word,zone);
+}
+function hallSign(q,word,zone,dir){
+  const c=signHue(zone),bg=['#5a3520','#622a13','#7e2428','#203856','#164539','#3b2853','#592910','#254940','#632518'][zone];
+  const gold=fade(q,-24,-30,24,30,'#916438','#ffe2a0','#b17d40','#734020','#ebbb71','#773a18');
+  const metal=fade(q,-3,0,6,0,'#2c140f','#d69c55','#ffe9ac','#744122','#29120d');
+  q.translate(0,-14);
+  if(zone===7&&dir==null||zone===2&&dir===4||zone===3&&dir===0){
+    for(const d of [-1,1])paint(q,d*14-3,-26,6,46,'#684123');
+  }else{
+    oval(q,3,45,30,8,'#06030266');oval(q,0,43,19,5.5,'#180b06');oval(q,0,42,18,4.6,gold);oval(q,0,40,12,3,'#3b1b10');
+    paint(q,-3,20,6,21,metal);for(const y of [27,31,39])oval(q,0,y,6,2,metal);
+  }
+  const shield=(r,col)=>{q.beginPath();q.moveTo(-r,-8);q.bezierCurveTo(-r,-8-r*1.25,r,-8-r*1.25,r,-8);
+    q.lineTo(r,r*.45);q.quadraticCurveTo(r*.8,r*.95,0,r*1.08);q.quadraticCurveTo(-r*.8,r*.95,-r,r*.45);q.closePath();q.fillStyle=col;q.fill();};
+  for(const d of [-1,1]){
+    q.lineWidth=3.2;q.strokeStyle=gold;
+    q.beginPath();q.arc(d*27,5,6,d>0?-2.6:-.54,d>0?2.4:5.6,d<0);q.stroke();
+    oval(q,d*27,5,2,2,'#ffe9ac');
+  }
+  shield(28,'#0e0705');shield(26.5,gold);shield(23.5,'#25160e');shield(22,'#d2a062');shield(20.6,bg);
+  const glow=q.createRadialGradient(0,-8,2,0,-4,24);glow.addColorStop(0,'#ffffff30');glow.addColorStop(1,'#00000055');shield(20.6,glow);
+  q.save();q.translate(0,-3);q.scale(.86,.86);hallIcon(q,word,zone);q.restore();
+  for(const [x,y] of [[-23.5,-7],[23.5,-7],[-22,12],[22,12],[0,27]])oval(q,x,y,1.8,1.8,'#fff0c4');
+  poly(q,'#0e0705',0,-42,8,-33,0,-24,-8,-33);poly(q,gold,0,-40,6.5,-33,0,-26,-6.5,-33);
+  poly(q,c,0,-37,3.8,-33,0,-29,-3.8,-33);oval(q,-1,-34.5,1,1,'#ffffff');
+}
+function hallTag(q,v,seal){
     if(seal){
       q.rotate(-.16);
       paint(q,-11,-7,23,16,'#3b1b10');paint(q,-11,-8,22,15,'#edc879');
@@ -17398,8 +17406,13 @@ const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
     }
     for(const [x,y,f,zone,word,dir] of routeSigns){
       const wx=X(x),wy=Y(y,f);
-      actor(wx,wy,wy-56,134,94,(g,dk)=>{
-        stamp(B,'sign'+word+dir,g,wx,wy+14,134,78,q=>hallSign(q,word,zone,dir),dk*.27);
+      // Три значка от таблички в ту сторону, где находится то, что на ней нарисовано.
+    if(dir!=null)for(let n=0;n<3;n++){
+      const t=dir*Math.PI/4,d=(1.2+n*.85)*T,mx=wx+Math.cos(t)*d,my=wy+Math.sin(t)*d+T*.5;
+      actor(mx,my,wy-3.5*T,44,34,(g,dk)=>stamp(B,'mark'+word,g,mx,my,44,34,q=>hallMark(q,word,zone),dk*.83));
+    }
+    actor(wx,wy,wy-56,134,124,(g,dk)=>{
+        stamp(B,'sign'+word+dir,g,wx,wy+14,134,116,q=>hallSign(q,word,zone,dir),dk*.83);
       });
     }
     for(let i=0;i<B.victims.length;i++){
