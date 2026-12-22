@@ -12,8 +12,10 @@ html,body{margin:0;height:100%;background:#030203;overflow:hidden;font-family:sy
 .card{background:linear-gradient(180deg,rgba(22,17,13,.9),rgba(10,8,6,.92));border:1px solid rgba(170,140,90,.32);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.6)}
 #hudL{top:10px;left:10px;padding:5px 10px;font-size:12px;font-weight:800;display:flex;gap:8px;align-items:center;pointer-events:none}
 #hudL .g{color:#e9c35a}#hudL .b{color:#8ab8e8}
-#hotelGain{position:absolute;top:100%;left:10px;font-size:15px;white-space:nowrap;opacity:0;text-shadow:0 2px 3px #000,0 0 5px #000}
-@media(max-width:620px){#hudL .tk{position:absolute;top:100%;left:8px;white-space:nowrap}#hotelGain{margin-top:14px}}
+.handful{position:absolute;left:0;top:0;z-index:62;pointer-events:none;white-space:nowrap;font:700 17px Georgia,serif;color:#a9dcff;text-shadow:0 2px 3px #000,0 0 6px #000,0 0 14px rgba(90,160,255,.55);opacity:0}
+.handful.gold{color:#ffdf86;text-shadow:0 2px 3px #000,0 0 6px #000,0 0 14px rgba(255,190,70,.55)}
+.handful.big{font-size:25px}
+@media(max-width:620px){#hudL .tk{position:absolute;top:100%;left:8px;white-space:nowrap}}
 #hudL .tk{font-size:10px;font-weight:700;color:#bba57a;opacity:.85}
 #plate{top:10px;left:50%;transform:translateX(-50%);padding:4px 14px;font-family:Georgia,"Times New Roman",serif;font-size:13px;font-weight:700;letter-spacing:3px;color:#d8bd7c;background:linear-gradient(180deg,#3d2c16,#1d150a);border:1px solid #8c7038;border-radius:4px;box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,236,180,.2);pointer-events:none;white-space:nowrap}
 #tut{top:44px;left:50%;transform:translateX(-50%);width:min(420px,62%);padding:8px 12px;font-size:13px;line-height:1.35;display:none;pointer-events:none}
@@ -350,7 +352,7 @@ body.inmenu #throwb,body.cine #throwb,body.scare #throwb,body.invopen #throwb{di
 </style></head><body>
 <div id="stage">
 <canvas id="cv"></canvas><div id="vig"></div>
-<div id="hudL" class="ui card"><span class="g" id="hG">✨ 0</span><span class="b" id="hB">★ 0</span><span class="tk" id="hT"></span><span id="hotelGain"></span><span class="hp" id="hHP" style="display:none"><b>❤</b><span class="bar"><i></i></span><em id="hHPn">100</em></span></div>
+<div id="hudL" class="ui card"><span class="g" id="hG">✨ 0</span><span class="b" id="hB">★ 0</span><span class="tk" id="hT"></span><span class="hp" id="hHP" style="display:none"><b>❤</b><span class="bar"><i></i></span><em id="hHPn">100</em></span></div>
 <div id="plate" class="ui">ОТЕЛЬ</div><div id="goal" class="ui"></div>
 <div id="tut" class="ui card"><div class="st"><span>ОБУЧЕНИЕ</span><span id="tutN">1/11</span></div><div id="tutTx"></div><div class="bar"><i id="tutBar"></i></div></div>
 <div id="toast" class="ui card"></div>
@@ -1321,7 +1323,9 @@ function icon(name,pal){const k=name+'|'+(pal||'brass');if(!ICN[k])ICN[k]=mkIcon
 
 /* ================= состояние ================= */
 let M=null,mode='menu';
-// Только новые двери и уникальные находки отправляют запрос за наградой.
+// Звёзды дают только находки в ящиках и сундуках, двери ничего не начисляют.
+// Размер горсти выбирает сервер. Номера находок с BIG_STAR — закрытые сундуки и сейфы.
+const BIG_STAR=2048;
 // Секунды активной игры ограничены на сервере временем жизни забега.
 let hotelTicket=0,hotelTest=false,hotelLive=false,hotelMs=0,hotelIdle=0;
 const hotelPending=new Map();
@@ -1330,7 +1334,7 @@ function hotelPaid(){
   return mode==='run'&&hotelLive&&!hotelTest&&!offline&&!!run;
 }
 function hotelHint(){
-  $('hT').textContent=mode==='tut'?'учебные':hotelPaid()?'Бонус '+((RUN.best-1)%5)+'/5':'без наград';
+  $('hT').textContent=mode==='tut'?'учебные':hotelPaid()?'':'без наград';
 }
 function hotelActivity(){hotelIdle=0;}
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,hotelActivity,{passive:true,capture:true});
@@ -1344,8 +1348,7 @@ function hotelTick(raw){
 }
 function hotelClaim(star){
   if(hotelPending.has(star))return;
-  // Отрицательные ключи локально отведены под номер пройденной двери.
-  const id=run,doors=star<0?-star:RUN.best-1,activeMs=Math.floor(hotelMs);
+  const id=run,doors=RUN.best-1,activeMs=Math.floor(hotelMs);
   let tries=0;
   function send(){
     if(id!==run)return;
@@ -2237,7 +2240,7 @@ function buildRoom(force){
 }
 const ROOM_STAR_SPOTS=[[6.5,6.6],[12.3,8.4],[3.5,1.7],[8.2,9.3]];
 /* ================= забег: 100 дверей, комнаты собираются по чертежам (как в Doors) ================= */
-const RUN={seed:1,rooms:[],types:[],a:1,b:1,cur:1,last:100,starNext:0,offs:{},best:1};
+const RUN={seed:1,rooms:[],types:[],a:1,b:1,cur:1,last:100,starNext:0,starBig:0,offs:{},best:1};
 const MH=15,KEEP=4,DIRS4=[[1,0],[-1,0],[0,1],[0,-1]];
 function hash3(a,b,c){let h=(a*374761393+b*668265263+c*2147483647)|0;h=Math.imul(h^(h>>>13),1274126177);h=Math.imul(h^(h>>>16),2246822519);return ((h^(h>>>15))>>>0)%2147483000+1;}
 const pad3=n=>String(n).padStart(3,'0');
@@ -2246,10 +2249,10 @@ function pick(arr){return arr[Math.floor(rnd()*arr.length)];}
 function wpick(o){let s=0;for(const k in o)s+=o[k];let r=rnd()*s;for(const k in o){r-=o[k];if(r<=0&&o[k]>0)return k;}for(const k in o)if(o[k]>0)return k;return Object.keys(o)[0];}
 function mkDoor(lx,y,o,st,opt){return Object.assign({lx,x:lx,y,ly:y,o,st,st0:st,hp:3,sw:0,jolt:0,crack:0},opt||{});}
 /* звезда: индекс на сервере (награда) или учебная, если связи нет */
-function allocStar(){
+function allocStar(big){
   if(hotelLive&&mode==='run'){
-    if(RUN.starNext>=4096)return null;
-    return {i:RUN.starNext++,kind:goldTicket?'gold':'blue',practice:false};
+    if((big?RUN.starBig:RUN.starNext)>=BIG_STAR)return null;
+    return {i:big?BIG_STAR+RUN.starBig++:RUN.starNext++,kind:goldTicket?'gold':'blue',practice:false};
   }
   if(run&&!offline&&serverStars){if(RUN.starNext>=serverStars.length-4)return null;const i=RUN.starNext++;return{i,kind:serverStars[i]==='gold'?'gold':'blue',practice:false};}
   return{i:-1,kind:goldTicket?'gold':'blue',practice:true};
@@ -2661,11 +2664,11 @@ function startRun(){
   hotelTest=!!(ADM.god||ADM.noclip||ADM.fast);
   tut=null;$('tut').classList.remove('on');tutFlashBag=false;
   inv.hot=[null,null,null,null];inv.bag=inv.bag.map(()=>null);
-  RUN.seed=(Date.now()%99991)+7;RUN.rooms=[];RUN.types=[];RUN.seenPz={};RUN.starNext=0;RUN.cur=1;RUN.best=1;RUN.force=null;
+  RUN.seed=(Date.now()%99991)+7;RUN.rooms=[];RUN.types=[];RUN.seenPz={};RUN.starNext=RUN.starBig=0;RUN.cur=1;RUN.best=1;RUN.force=null;
   gameReset();bossPlan();
   composeRun(1,2);RUN.rooms[1].seen=true;preGen();
   resetPlayer();$('plate').textContent='КОМНАТА 001';hideOverlays();state='play';startHum();updHud();
-  toast(hotelPaid()?'Звёзды за новые двери и находки · бонус каждые 5 дверей':'Обыскивай ящики, ищи ключи и лом. Этот забег без наград',4200);
+  toast(hotelPaid()?'Звёзды спрятаны в ящиках и сундуках · в закрытых горсти крупнее':'Обыскивай ящики, ищи ключи и лом. Этот забег без наград',4200);
 }
 /* adminNextRoom -> layout.js */
 
@@ -2952,7 +2955,7 @@ function lootOut(c,cx,cy){
     if(id==='fuse'){const st=gotFuse(e.R||c.room,true);out.push('предохранитель'+(st?' '+st:''));return;}
     if(id==='pstar'){takeStar({i:-1,kind:goldTicket?'gold':'blue',practice:true,x:cx,y:cy+4,taken:false,ph:0});out.push('учебная звезда');return;}
     if(id==='heal'){heal(15);SND.heal('bandage');out.push('бинт (+15 ❤)');return;}
-    if(id==='star'){const s=allocStar();if(s){const st={i:s.i,kind:s.kind,practice:s.practice,x:cx,y:cy+4,taken:false,ph:0};takeStar(st);out.push(s.kind==='gold'?'золотая звезда':'звезда');}return;}
+    if(id==='star'){const s=allocStar(c.bigStar);if(s){const st={i:s.i,kind:s.kind,practice:s.practice,x:cx,y:cy+4,taken:false,ph:0};takeStar(st);out.push(s.kind==='gold'?'горсть золотых звёзд':'горсть звёзд');}return;}
     if((id==='lantern'||id==='crowbar')&&!canCarry(id,true)){out.push(ITEM[id].name.toLowerCase()+' (лишний, оставил)');return;}
     if(canCarry(id,true)&&addItem(id))out.push(ITEM[id].name.toLowerCase());
     else{const dp=dropSpot(cx,cy+18),it={id,x:dp[0],lx:dp[0]-((c.room&&c.room.off)||0)*T,y:dp[1],ly:dp[1]-((c.room&&c.room.oy)||0)*T,a:0.3};M.items.push(it);if(c.room)c.room.items.push(it);out.push(ITEM[id].name.toLowerCase()+' (рядом — рюкзак полон)');}});
@@ -2983,6 +2986,7 @@ function takeStar(s){
   if(mode==='tut'){toast('Учебная звезда — в обучении без награды');tutPoke();return;}
   if(s.practice||!hotelPaid()){toast('Тренировка · без начисления');return;}
   if(usedStars)usedStars.add(s.i);
+  starAt.set(s.i,[s.x,s.y]);
   hotelClaim(s.i);
 }
 function onStarResult(d){
@@ -2994,21 +2998,29 @@ function onStarResult(d){
     toast(d.message==='old_run'?'Забег истёк · начни новый для наград':'Звезда не засчитана');
     return;
   }
-  const k=d.kind==='gold'?'gold':'blue';
+  const k=d.kind==='gold'?'gold':'blue',at=starAt.get(d.star);starAt.delete(d.star);
+  // Если первый ответ потерялся, повтор приходит с нулём: размер горсти виден по итогу.
+  const amount=d.amount||Math.max(0,(k==='gold'?d.goldTotal:d.blueTotal)-got[k]);
   got.gold=Math.max(got.gold,d.goldTotal);
   got.blue=Math.max(got.blue,d.blueTotal);
   if(d.goldTotal===got.gold&&d.blueTotal===got.blue)goldTicket=k==='gold';
+  if(amount&&at&&state==='play')showHandful(k,amount,at[0],at[1]);
   updHud();
   if(state==='dead')hotelSummary();
-  if(d.cursed){toast('Проклятие заблокировало награду');return;}
-  if(!d.amount||state!=='play')return;
-  const milestone=d.star<0&&d.star%5===0;
-  if(milestone&&!chRunning())SND.star(k==='gold');
-  const el=$('hotelGain');
-  el.textContent=(milestone?'Бонус · ':d.star>=0?'Находка · ':'')+'+'+d.amount+(k==='gold'?' ✨':' ★');
-  el.style.color=k==='gold'?'#ffde81':'#94d4ff';
-  el.animate?.([{opacity:0,transform:'translateY(-4px)'},{opacity:1,offset:0.14},
-    {opacity:1,offset:0.72},{opacity:0,transform:'translateY(9px)'}],{duration:1400});
+  if(d.cursed)toast('Проклятие заблокировало награду');
+}
+const starAt=new Map();
+/* горсть: чем она больше, тем больше звёзд летит в счётчик и крупнее число над ящиком */
+function showHandful(k,amount,x,y){
+  const big=amount>=75,extra=Math.min(9,Math.floor(Math.sqrt(amount)*.72)-1);
+  if(STF.pend[k]===0&&STF.shown[k]>=0)STF.hold[k]=STF.shown[k];
+  for(let i=0;i<extra;i++)starFly(k,x+(Math.random()-.5)*22,y-14,70+i*75);
+  if(big&&!chRunning())SND.star(true);
+  const el=document.createElement('div'),p=scrOf(x,y-T*.9);
+  el.className='handful '+k+(big?' big':'');el.textContent='+'+amount+(k==='gold'?' ✨':' ★');stage.appendChild(el);
+  const at=(dy,z)=>'translate('+p[0]+'px,'+(p[1]+dy)+'px) translate(-50%,-50%) scale('+z+')';
+  const an=el.animate([{opacity:0,transform:at(8,.6)},{opacity:1,transform:at(-6,1.15),offset:.13},{opacity:1,transform:at(-12,1),offset:.7},{opacity:0,transform:at(-30,1)}],{duration:big?2100:1500,easing:'ease-out'});
+  an.onfinish=an.oncancel=()=>el.remove();
 }
 
 /* ================= обучение ================= */
@@ -4979,10 +4991,20 @@ function genRoom(n,ent){
     RUN.types[n]=type;
     R.furn.forEach(o=>{o.lx=o.x;delete o.mg;delete o.nochk;delete o.multi;});R.wall.forEach(o=>{o.room=R;});
     try{postGen(C);}catch(e){console.error(e);}
-    doorsGlobal(R);
+    doorsGlobal(R);starLoot(R);
     R.starSpots.forEach(p=>{const s=allocStar();if(s)R.stars.push({i:s.i,kind:s.kind,practice:s.practice,lx:p[0],x:0,y:p[1],taken:false,ph:Math.random()*6});});
     srand(Date.now());return R;}
   srand(Date.now());RUN.types[n]='hall';const R=simpleRoom(n,ent);placeRoom(R,ent);doorsGlobal(R);return R;
+}
+/* Горсть звёзд может лежать в любом ящике, под кроватью, в сундуке и сейфе: одна на место.
+   Закрытые (замок, сейф, тайник) не бывают пустыми, и крупные горсти в них чаще. */
+function starLoot(R){
+  R.furn.forEach(f=>{
+    const box=f.k==='chest'||f.k==='safe';if(!box&&!f.search&&f.k!=='bed')return;
+    f.bigStar=box&&!!(f.locked||f.rich||f.k==='safe');
+    const chance=f.bigStar?1:f.k==='chest'?0.8:f.k==='bed'?0.25:sideOf(R,f)?0.45:0.35;
+    if(rnd()<chance)(f.loot||(f.loot=[])).push('star');
+  });
 }
 /* запасная комната: всегда помещается */
 function simpleRoom(n,ent){
@@ -5071,7 +5093,6 @@ function roomAtP(){if(!M||!M.rid)return RUN.cur;const x=Math.floor(P.x/T),y=Math
 function runTick(){
   const k=roomAtP();
   if(k!==RUN.cur){
-    if(k>RUN.best&&k===RUN.cur+1&&hotelPaid())hotelClaim(1-k);
     RUN.cur=k;$('plate').textContent='КОМНАТА '+pad3(k);RUN.best=Math.max(RUN.best||0,k);hotelHint();enterRoom(RUN.rooms[k]);}
   if(RUN.cur===RUN.b&&RUN.b<RUN.last)shiftWindow(RUN.b);
 }
@@ -5437,11 +5458,11 @@ function finishRoom(C){
     if(sh.length){sh.sort((a,b)=>Math.abs(a.x/T-s.dx)-Math.abs(b.x/T-s.dx));(sh.length>1&&rnd()<0.5?sh[1]:sh[0]).secret=s.d;}
     else{s.d.st=s.d.st0='free';s.d.hidden=false;s.secret=false;s.st='free';}});
   const chests=R.furn.filter(f=>f.k==='chest');
-  chests.forEach(c=>{c.opened=false;c.locked=!c.rich&&rnd()<0.15;c.loot=c.rich?['star','star',pick(['lantern','lockpick','bandage'])]:(c.locked?['star',pick(['star','star','lantern','lockpick','vitamins'])]:[pick(['star','star','star','star','bandage','lantern','vitamins'])]);});
+  chests.forEach(c=>{c.opened=false;c.locked=!c.rich&&rnd()<0.15;c.loot=c.rich?[pick(['lantern','lockpick','bandage'])]:c.locked?(rnd()<0.6?[pick(['lantern','lockpick','vitamins'])]:[]):(rnd()<0.43?[pick(['bandage','lantern','vitamins'])]:[]);});
   chests.forEach(c=>{if(!c.rich&&!c.locked&&n>=8&&rnd()<0.08)c.mimic=true;});
   const srch=R.furn.filter(f=>f.search);srch.forEach(f=>{f.searched=false;f.loot=[];f.need=false;});
-  R.furn.filter(f=>f.k==='bed').forEach(f=>{const r=rnd();f.looted=false;f.loot=r<0.14?['star']:(r<0.17?[pick(['lantern','bandage','vitamins'])]:[]);});
-  R.furn.filter(f=>f.k==='safe').forEach(f=>{f.opened=false;f.code={digs:[0,1,2].map(()=>Math.floor(rnd()*10)),found:false};f.loot=['star','star',pick(['lantern','lockpick','bandage'])];});
+  R.furn.filter(f=>f.k==='bed').forEach(f=>{const r=rnd();f.looted=false;f.loot=r<0.03?[pick(['lantern','bandage','vitamins'])]:[];});
+  R.furn.filter(f=>f.k==='safe').forEach(f=>{f.opened=false;f.code={digs:[0,1,2].map(()=>Math.floor(rnd()*10)),found:false};f.loot=[pick(['lantern','lockpick','bandage'])];});
   const need=[];
   const keys=(ex==='super'?1:0)+R.side.filter(s=>s.st==='super').length+chests.filter(c=>c.locked).length;
   for(let i=0;i<keys;i++)need.push(['key',null,i===0&&ex==='super'?{sideW:R.type==='wing'?9:3.2}:{}]);
@@ -5452,9 +5473,8 @@ function finishRoom(C){
   R.furn.filter(f=>f.k==='safe').forEach(f=>need.push(['clue',{clue:{kind:'safe',f}},{sideW:1.5}]));
   for(const [id,pay,o] of need)if(!placeNeed2(C,id,pay,o)){
     if(id==='clue'&&pay.clue.kind==='safe'){R.furn.splice(R.furn.indexOf(pay.clue.f),1);continue;}return false;}
-  /* бонусы: звёзды чаще в боковых комнатах */
-  srch.forEach(f=>{if(f.loot.length)return;const s=sideOf(R,f),r=rnd(),ps=s?0.18:0.05;
-    if(r<ps){f.loot.push('star');return;}let acc=ps;
+  /* бонусы: мелкие предметы. Звёзды раскладывает starLoot */
+  srch.forEach(f=>{if(f.loot.length)return;const r=rnd();let acc=0;
     for(const [p,id] of [[0.022,'bandage'],[0.012,'lantern'],[0.006,'crowbar'],[0.003,'key'],[0.01,'lockpick'],[0.009,'vitamins']]){if(r<acc+p){f.loot.push(id);return;}acc+=p;}});
   try{extraHide(C);}catch(e){console.error(e);}
   cWallDecor(C,C.wd);
@@ -5889,7 +5909,7 @@ function finishLib(C){const R=C.R,L=C.lib,n=R.n;R.crash=L.crash;
     R.wall.push(w);if(roomOK(R))lever=w;else R.wall.pop();}
   if(!lever)return false;
   /* мебель */
-  R.furn.filter(f=>f.k==='chest').forEach(c=>{c.opened=false;c.locked=false;c.loot=['star',pick(['star','bandage','lantern','lockpick'])];});
+  R.furn.filter(f=>f.k==='chest').forEach(c=>{c.opened=false;c.locked=false;c.loot=rnd()<0.75?[pick(['bandage','lantern','lockpick'])]:[];});
   const srch=R.furn.filter(f=>f.search);srch.forEach(f=>{f.searched=false;f.loot=[];f.need=false;});
   L.catDesk.loot=[{id:'clue',clue:{kind:'cat',R}}];L.catDesk.need=true;
   /* книги: лабиринт, читальня, зал C, ряды слева, кладовая */
@@ -5901,8 +5921,7 @@ function finishLib(C){const R=C.R,L=C.lib,n=R.n;R.crash=L.crash;
     if(!ok){const all=L.rowShelves.concat(L.cShelves);for(let t=0;t<12&&!ok;t++)ok=book(pick(all),order[k]);}
     if(!ok)return false;}
   /* бонусы */
-  srch.forEach(f=>{if(f.need)return;const r=rnd();if(r<0.28)f.loot.push('star');else if(r<0.36)f.loot.push('bandage');else if(r<0.42)f.loot.push('lantern');else if(r<0.45)f.loot.push('vitamins');});
-  (L.storeLock||[]).forEach(f=>{if(!f.loot.length&&rnd()<0.5)f.loot.push('star');});
+  srch.forEach(f=>{if(f.need)return;const r=rnd();if(r<0.08)f.loot.push('bandage');else if(r<0.14)f.loot.push('lantern');else if(r<0.17)f.loot.push('vitamins');});
   try{libDecorate(C);}catch(e){console.error(e);}
   cWallDecor(C,C.wd);
   return roomOK(R);}
@@ -6428,7 +6447,8 @@ updHud=function(){updHud0();try{['gold','blue'].forEach(k=>{const el=$(k==='gold
 /* где на экране точка мира (координаты сцены, до поворота телефона) */
 function scrOf(x,y){return[W/2+shX+(x-cam.x)*ZOOM,H/2+shY+(y-cam.y)*ZOOM];}
 function hudPt(k){const el=$(k==='gold'?'hG':'hB'),ic=el&&el.querySelector('.hsi');if(!el||el.style.display==='none'||!ic)return[26,22];
-  let x=ic.offsetLeft+ic.offsetWidth/2,y=ic.offsetTop+ic.offsetHeight/2,p=ic.offsetParent;while(p&&p!==stage){x+=p.offsetLeft;y+=p.offsetTop;p=p.offsetParent;}return[x,y];}
+  // У svg нет offsetLeft: считаем от самого счётчика, значок в нём первый.
+  let x=el.offsetLeft+8,y=el.offsetTop+el.offsetHeight/2,p=el.offsetParent;while(p&&p!==stage){x+=p.offsetLeft;y+=p.offsetTop;p=p.offsetParent;}return[x,y];}
 function starFly(k,wx,wy,delay){STF.pend[k]++;const s=scrOf(wx,wy),el=document.createElement('div');el.className='flystar '+k;el.innerHTML=starSvg(k,'fsi');stage.appendChild(el);
   const dur=950,t0=performance.now()+(delay||0),c=[s[0]+(Math.random()-0.5)*60,s[1]-90-Math.random()*50];let lastTr=0;
   const step=now=>{const u=Math.max(0,Math.min(1,(now-t0)/dur));const e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2,tg=hudPt(k);
@@ -10819,14 +10839,13 @@ rushAfter=function(){const R=RUN.rooms[roomAtP()];if(!R||R.final||chaseZone(R.n)
 function keysNeed(R){if(!R)return 0;let n=0;const d=R.exitDoor;if(d&&d.st==='super')n++;(R.side||[]).forEach(s=>{if(s.d&&s.d.st==='super')n++;});
   (M.furn||[]).forEach(f=>{if(f.room===R&&f.k==='chest'&&f.locked&&!f.opened)n++;});return n;}
 const lootOut9=lootOut;
-lootOut=function(c,cx,cy){if(mode==='run'&&c&&c.loot&&c.loot.length){const R=RUN.rooms[RUN.cur],cnt=id=>inv.hot.concat(inv.bag).filter(s=>s&&s.id===id).length;let gone=0;
+lootOut=function(c,cx,cy){if(mode==='run'&&c&&c.loot&&c.loot.length){const R=RUN.rooms[RUN.cur],cnt=id=>inv.hot.concat(inv.bag).filter(s=>s&&s.id===id).length;
     c.loot=c.loot.filter(e=>{const id=typeof e==='string'?e:e&&e.id;let keep=true;
       if(id==='key'&&cnt('key')>=Math.max(1,keysNeed(R)))keep=false;
       else if(id==='crowbar'&&crowbarCap()>=3)keep=false;
       else if(id==='lantern'&&cnt('lantern')>=2&&!(R&&R.dark))keep=false;
       else if(ITEM[id]&&id!=='key'&&id!=='crowbar'&&!canCarry(id,true))keep=false;
-      if(!keep)gone++;return keep;});
-    if(gone&&!c.loot.length)c.loot=Math.random()<0.25?['star']:[];}
+      return keep;});}
   return lootOut9(c,cx,cy);};
 
 /* ================= КОМНАТЫ 9: маленьких больше нет. Главная комната отеля — «анфилада»: большой номер,
@@ -16056,14 +16075,13 @@ function darkAhead18(){const n=RUN.cur;let k=0;for(let q=n;q<=n+3;q++){const R=R
 const lootOut18=lootOut;
 lootOut=function(c,cx,cy){if(c&&c.loot&&c.loot.length)c.loot=c.loot.map(e=>{const id=typeof e==='string'?e:e&&e.id;if(id!=='bandage'||Math.random()>=PLASTER_SHARE)return e;return typeof e==='string'?'plaster':Object.assign({},e,{id:'plaster'});});
   if(mode==='run'&&c&&c.loot&&c.loot.length){const all=inv.hot.concat(inv.bag).filter(Boolean),cnt=id=>all.filter(s=>s.id===id).length,
-      burn=all.filter(s=>s.id==='lantern').reduce((a,s)=>a+(s.burn!=null?s.burn:ITEM.lantern.burn),0);let gone=0,lan=0;
+      burn=all.filter(s=>s.id==='lantern').reduce((a,s)=>a+(s.burn!=null?s.burn:ITEM.lantern.burn),0);let lan=0;
     c.loot=c.loot.filter(e=>{const id=typeof e==='string'?e:e&&e.id;let keep=true;
       if(id==='lantern'){const have=cnt('lantern')+lan;keep=have===0||(have===1&&darkAhead18()>0&&burn<ITEM.lantern.burn*0.75);if(keep)lan++;}
       else if(id==='bandage'||id==='plaster'){const hc=cnt('bandage')+cnt('plaster');keep=hc<2&&(hc<1||HP.v<70);}
       else if(id==='vitamins')keep=cnt('vitamins')<1;
       else if(id==='lockpick')keep=cnt('lockpick')<2;
-      if(!keep)gone++;return keep;});
-    if(gone&&!c.loot.length)c.loot=Math.random()<0.3?['star']:[];}
+      return keep;});}
   return lootOut18(c,cx,cy);};
 
 /* ================= ЗВУК: свой маленький «микшер» с комнатным эхом ================= */

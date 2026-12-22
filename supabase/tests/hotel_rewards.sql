@@ -1,26 +1,22 @@
 -- Run as migration owner. Pure calculations, no changes to balances.
 do $test$
 declare
-  elapsed bigint;
-  check_ms bigint;
-  d integer;
+  sizes constant integer[]:=array[5,10,15,25,50,75,100,125,150,200];
+  open_n integer[]; closed_n integer[]; i integer;
 begin
-  assert public.doors_effort_ms(0,0,0)=0;
-  assert public.doors_effort_ms(0,100,10)=0;
-  assert public.doors_effort_ms(60000,5,0)>public.doors_effort_ms(60000,4,0);
-  assert public.doors_effort_ms(60000,5,1)>public.doors_effort_ms(60000,5,0);
-  assert public.doors_effort_ms(60000,5,0)-public.doors_effort_ms(60000,4,0)
-       > public.doors_effort_ms(60000,4,0)-public.doors_effort_ms(60000,3,0);
-  -- 60, 30, 15, 8 and 6 seconds per door, one pickup every four doors.
-  foreach d in array array[60,120,240,450,600] loop
-    elapsed:=public.doors_effort_ms(3600000,d,d/4);
-    assert elapsed*7500/3600000 between 6900 and 8400;
-    assert elapsed*65000/3600000 between 59000 and 72800;
-    assert elapsed>coalesce(check_ms,0);
-    check_ms:=elapsed;
+  with rolls as (select public.doors_handful(false) o,public.doors_handful(true) c from generate_series(1,200000))
+  select array_agg((select count(*) from rolls where o=s) order by s),
+         array_agg((select count(*) from rolls where c=s) order by s)
+    into open_n,closed_n from unnest(sizes) s;
+  assert (select sum(v) from unnest(open_n) v)=200000;
+  assert (select sum(v) from unnest(closed_n) v)=200000;
+  -- The larger the handful, the rarer it is. Closed chests have more of the large ones.
+  for i in 2..10 loop
+    assert open_n[i]<open_n[i-1];
+    assert closed_n[i]<closed_n[i-1];
+    if i>=5 then assert closed_n[i]>open_n[i]; end if;
   end loop;
-  assert public.doors_effort_ms(7200000,10000,4096)<=7200000*1.12;
   assert not has_function_privilege('anon','public.doors_collect(uuid,integer,integer,integer)','execute');
   assert has_function_privilege('authenticated','public.doors_collect(uuid,integer,integer,integer)','execute');
-  assert not has_function_privilege('authenticated','public.doors_effort_ms(integer,integer,integer)','execute');
+  assert not has_function_privilege('authenticated','public.doors_handful(boolean)','execute');
 end $test$;
