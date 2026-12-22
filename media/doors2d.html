@@ -19449,7 +19449,7 @@ skinDraw23=function(g,x,y,face,walk,t,moving,dk,kind){
   if(h){A.held=(q,d)=>{q.save();q.scale(1/K25,1/K25);izHeld(q,0,-1,d);q.restore();};}
   const I=idlePose(A);
   if(I)A.turn=0;else if(S.idle>0&&!back)idle25(A);
-  if(kind==='shini')shades35(A,dt,moving,dir,back,I);
+  if(kind==='shini')shades35(A,dt,moving,dir,back,I);else andra36(A,dir,back);
   if(HP.v<30&&!moving&&!I&&S.idle<1e9&&kind==='shini'&&!A.gl)A.lid=0.25;
   /* ткань живёт в координатах мира, поэтому сама отстаёт, догоняет и опадает */
   const R=A.R=pose25(A),toW=p=>[x+p[0]*K25,y+p[1]*K25],floor=y-0.8-R.hover*0.2,an=kind==='andra',key=an?'cape':'hair';
@@ -19459,6 +19459,7 @@ skinDraw23=function(g,x,y,face,walk,t,moving,dk,kind){
   const nodes=S[key].map(p=>[(p.x-x)/K25,(p.y-y)/K25]);A[key]=nodes;A.lock=cl25(-(nodes[3][0]-nodes[0][0])/14,-0.7,0.7);
   tg.setTransform(sc*K25,0,0,sc*K25,OX25*sc,OY25*sc);
   if(I&&I.back)I.back(tg);if(A.pre)A.pre(tg);rig25(tg,A,kr);if(I&&I.front)I.front(tg);if(A.after)A.after(tg);
+  dk=lit36(tg,c,sc,dk,A,kind);
   if(dk>0.015){tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='source-atop';tg.globalAlpha=Math.min(1,dk);tg.fillStyle='rgb(3,2,4)';tg.fillRect(0,0,c.width,c.height);tg.globalAlpha=1;tg.globalCompositeOperation='source-over';}
   g.save();
   for(const f of S.fx){const u=f.t/f.l;spark25(g,f.x,f.y-u*5,f.s*(1-u*0.6),(1-u)*(1-dk)*0.95,f.c);}
@@ -21381,7 +21382,7 @@ function izLive29(g,x,y,face,walk,t,moving,dk){
   if(HP.v<30&&!moving)A.lid=0.28;
   if(S.idle>0&&A.face==='front')idle29(A);
   if(A.rn>0.5&&A.face==='side')A.gy=-3.1-1.7*Math.cos(S.ph)*Math.cos(S.ph);
-  trip35(A,dt,moving,face);
+  trip35(A,dt,moving,face);iz36(A,dt);
   /* прыжок поднимает всего героя вместе с лапами, а не вытягивает их */
   const up34=A.hop||0;A.hop=0;
   const nodes=tailStep29(A,x,y,s,dt);A.drawTail=()=>tailDraw29(tg,nodes,A.puff,0.95);
@@ -21391,6 +21392,7 @@ function izLive29(g,x,y,face,walk,t,moving,dk){
   if(up34)tg.translate(0,-up34);
   if(A.trip&&A.trip.lean&&A.face==='side'){tg.translate(0,-5);tg.rotate(A.trip.lean);tg.translate(0,5);}
   if(A.face==='back'&&h){A.hand=[-10.5,-11];hold();}iz29(tg,A,q);if(A.face!=='back')hold();if(A.after)A.after(tg);
+  dk=lit36(tg,c,sc,dk,A,'iz');
   if(dk>0.015){tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='source-atop';tg.globalAlpha=Math.min(1,dk);tg.fillStyle='rgb(3,2,4)';tg.fillRect(0,0,c.width,c.height);tg.globalAlpha=1;tg.globalCompositeOperation='source-over';}
   g.save();for(const f of S.fx){const u=f.t/f.l;spark25(g,f.x,f.y,f.s*(1-u*0.6),(1-u)*(1-dk)*0.9,'#ffe27a');}
   g.translate(x,y);const air=up34+S.rn*2*Math.abs(Math.cos(S.ph)),sr=12*(1+0.12*S.rn),sg=g.createRadialGradient(0,0,0,0,0,sr);sg.addColorStop(0,'rgba(0,0,0,'+Math.max(0.25,0.55-0.03*air)+')');sg.addColorStop(1,'rgba(0,0,0,0)');
@@ -21875,6 +21877,7 @@ function fatDraw31(g,x,y,face,walk,t,moving,dk){
   else if(!moving&&A.face==='front'&&!h&&!dir)fatIdle31(A,Math.min(1,w));
   tg.setTransform(sc*K25,0,0,sc*K25,OX25*sc,OY25*sc);const R=fatRig31(tg,A,w,kr);
   /* пот на ходу */if(moving&&w>.3)for(let i=0;i<3;i++){const u=(t*1.5+i/3)%1,d=i%2?1:-1;tg.save();tg.globalAlpha=(1-u)*Math.min(1,w*1.4);tg.fillStyle='#9fdcff';const X=R.head[0]+d*(16+u*9),Y=R.head[1]-8-Math.sin(u*3)*7+u*6;tg.beginPath();tg.moveTo(X,Y-3);tg.quadraticCurveTo(X+2.2,Y+.6,X,Y+1.6);tg.quadraticCurveTo(X-2.2,Y+.6,X,Y-3);tg.fill();tg.restore();}
+  A.R=R;dk=lit36(tg,c,sc,dk,A,'fat');
   if(dk>.015){tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='source-atop';tg.globalAlpha=Math.min(1,dk);tg.fillStyle='rgb(3,2,4)';tg.fillRect(0,0,c.width,c.height);tg.globalAlpha=1;tg.globalCompositeOperation='source-over';}
   g.save();for(const f of S.fx){const u=f.t/f.l;spark25(g,f.x,f.y-u*5,f.s*(1-u*.6),(1-u)*(1-dk)*.9,f.c);}g.translate(x,y);const sr=12+14*w,sg=g.createRadialGradient(0,0,0,0,0,sr);sg.addColorStop(0,'rgba(0,0,0,.6)');sg.addColorStop(1,'rgba(0,0,0,0)');g.save();g.scale(1,.34);g.fillStyle=sg;g.beginPath();g.arc(0,0,sr,0,7);g.fill();g.restore();g.drawImage(c,-OX25,-OY25,c.width/sc,c.height/sc);g.restore();}
 {const _s=skinDraw23;skinDraw23=function(g,x,y,face,walk,t,moving,dk,kind){fatHud31();if(kind==='andra'&&fatOn31()){try{fatDraw31(g,x,y,face,walk,t,moving,dk);return;}catch(e){if(!FAT31.err){FAT31.err=1;console.error('fat',e);}}}return _s(g,x,y,face,walk,t,moving,dk,kind);};
@@ -22021,7 +22024,7 @@ const monSpawn34=monSpawn;monSpawn=function(k,R,o){if(beHere34()&&!(o&&o.force))
    Это только анимация: скорость не падает и шума для монстров нет, поэтому в погоне она не мешает. */
 const T35={u:-1,T:7,four:0,fall:0,lean:0,J:0,v:0,w:0,rot:0},DUR35=1.15;
 function trip35(A,dt,moving,face){const S=S29,Q=T35;
-  if(Q.u<0){if(moving&&S.sn<0.2&&S.hit<=0&&S.pop<=0&&!CH.lock&&S.turn<=0&&mode==='run'&&state==='play'&&!(held()&&A.face!=='side')){Q.T-=dt*(S.rn>0.5?1:0.55);if(Q.T<=0&&S.wk>0.9){Q.u=0;Q.T=10+Math.random()*13;Q.s=0;}}if(Q.u<0)return;}
+  if(Q.u<0){if(moving&&G36.L<0.1&&S.sn<0.2&&S.hit<=0&&S.pop<=0&&!CH.lock&&S.turn<=0&&mode==='run'&&state==='play'&&!(held()&&A.face!=='side')){Q.T-=dt*(S.rn>0.5?1:0.55);if(Q.T<=0&&S.wk>0.9){Q.u=0;Q.T=10+Math.random()*13;Q.s=0;}}if(Q.u<0)return;}
   if(S.sn>0.5||CH.lock||P.hidden||S.hit>0.6){Q.u=-1;return;}
   const u0=Q.u;Q.u+=dt/DUR35;const u=Q.u,at=v=>u0<v&&u>=v;if(u>=1){Q.u=-1;return;}
   const e=(a,b)=>s0(u,a,b);Q.four=u>=0.17&&u<0.77?1:0;Q.fall=e(0,0.1)*(1-e(0.8,0.94));
@@ -22061,15 +22064,95 @@ function shades35(A,dt,moving,dir,back,I){const G=G35,S=S25,n=mode==='run'?RUN.c
   /* ушла из сценки, не сняв очки, — значит, идёт в них */
   if(S.idle>0&&!moving){G.scene=!!(A.gl>0.9);}else if(moving&&G.scene){G.scene=false;G.k=1;wear35(4+Math.floor(Math.random()*4));}
   if(S.hit>0.8&&G.k>0.5){G.off=2.6;G.gt=9;}G.off=Math.max(0,G.off-dt);
-  const want=G.left>0&&!curDark()&&G.off<=0?1:0;if(want!==G.want){G.want=want;G.mv=0.001;if(want&&A.gl<0.5){try{nz18(.05,.05,'bandpass',3200,3,0,{dec:3});os18('triangle',1900,2300,.06,.018,0);}catch(e){}}}
-  const v=G.off>2.2?16:4.2;G.k=cl25(G.k+(want?dt:-dt)*v,0,1);
+  const lamp=G36.L>0.22||G36.hold>0;/* свет Ока или Звонаря слепит — очки сразу вниз, даже в темноте */
+  const want=lamp||(G.left>0&&!curDark()&&G.off<=0)?1:0;if(want!==G.want){G.want=want;G.mv=0.001;if(want&&A.gl<0.5){try{nz18(.05,.05,'bandpass',3200,3,0,{dec:3});os18('triangle',1900,2300,.06,.018,0);}catch(e){}}}
+  const v=lamp?8:G.off>2.2?16:4.2;G.k=cl25(G.k+(want?dt:-dt)*v,0,1);
   if(G.mv>0){G.mv+=dt;/* рука поправляет дужку */const h=Math.sin(Math.min(1,G.mv/0.5)*Math.PI);if(G.mv>=0.5)G.mv=0;
-    else if(!I&&!back&&!A.held&&!(S.idle>2)&&G.off<=0&&!(A.rn>0.4)){const s=dir||1,p=dir?[s*9.4,mx25(-9,-16,1-G.k)]:[9.6,mx25(-8,-19,1-G.k)],r=dir?[s*3,14]:[10,14],q=[mx25(r[0],p[0],h),mx25(r[1],p[1],h)];if(dir>0)A.armL=q;else A.arm=q;
+    else if(!I&&!back&&!A.held&&!(S.idle>2)&&(G.off<=0||lamp)&&!(A.rn>0.4)){const s=dir||1,p=dir?[s*9.4,mx25(-9,-16,1-G.k)]:[9.6,mx25(-8,-19,1-G.k)],r=dir?[s*3,14]:[10,14],q=[mx25(r[0],p[0],h),mx25(r[1],p[1],h)];if(dir>0)A.armL=q;else A.arm=q;
       if(h>0.35){const af=A.after;A.after=g=>{if(af)af(g);const w=A.R.w(q[0],-A.R.TH+q[1]);shHand(g,w[0],w[1],1,dir<0?-2.1:-1,'fist',1);};}}
     if(want&&G.mv===0)G.gt=0;}
   if(G.gt<1)G.gt+=dt/0.7;const g0=A.gl||0;A.gl=Math.max(g0,G.k*G.k*(3-2*G.k));if(G.gt<1&&g0<0.5)A.glint=G.gt;}
 {const _e=chaseEnd;chaseEnd=function(dr){wear35(8);return _e(dr);};}
 {const _s=startRun;startRun=function(){Object.assign(G35,{k:0,left:0,room:0,off:0,scene:false,bell:0,want:0,mv:0,gt:9});T35.u=-1;T35.T=7;return _s.apply(this,arguments);};}
+
+/* ================= 36. СВЕТ ОКА И ЗВОНАРЯ НА ГЕРОЯХ =================
+   Попав в луч, герой освещается так же, как комната и фонтан: тёплый блик со стороны лампы, яркий контур,
+   тень тянется прочь от света, всё блестящее вспыхивает. И у каждого своя реакция:
+   Шини опускает очки, Андра заслоняет маску ладонью, а корона и звёзды на костюме рассыпают цветные зайчики,
+   Извилина жмурится, прикрывается лапой, пушится и может чихнуть. На заметность для монстров это не влияет. */
+const G36={L:0,x:0,y:0,hot:0,hold:0,t:0,sneeze:-1,sT:0,cv:null,sh:null,last:0,on:0};
+function gaze36(){let L=0,sx=0,sy=0,hot=0;
+  if(mode==='run'&&!P.hidden){
+    const see=(u,x,y,k,h)=>{const v=sm01((1.42-u)/.72)*k;if(v>L){L=v;sx=x;sy=y;hot=h;}};
+    if(BE.list.length)for(const e of BE.list){if(e.bw>0||e.sleep>0||!(e.lid>(e.bt<BE_BORN?.26:.2)))continue;for(const q of e.sp)see(Math.hypot((P.x-q.x)/(htRX*T),(P.y-q.y)/(htRY*T)),e.x,e.y-BE_HANG,Math.min(1,e.lid),sm01((e.spot-.09)/.75));}
+    const R=bqRoom(),B=R&&R.gala,h=B&&B.hunter;
+    if(h&&!B.dead&&bellShown(B)){const[x,y]=htLocal(R,P.x,P.y),p=hunterPose(h);if(htIn(x,y))for(const e of htEyes(h))see(Math.hypot((x-e.x)/htRX,(y-e.y)/htRY),p.x,p.y,(h.grace>0&&B.intro<0?.3:1)*Math.min(1,bellGrow(B)),sm01((h.spot-.09)/.75));}}
+  return[L,sx,sy,hot];}
+function gazeTick36(){const G=G36,now=performance.now()/1000,dt=Math.max(0,Math.min(.05,now-G.last));G.last=now;const[L,x,y,h]=gaze36();
+  if(L>0){G.x=x;G.y=y;}G.L+=(L-G.L)*(1-Math.exp(-dt*(L>G.L?14:7)));if(G.L<.004)G.L=0;G.hot+=(h-G.hot)*(1-Math.exp(-dt*8));
+  G.t+=dt;G.on=G.L>.3?G.on+dt:0;G.hold=G.L>.3?1.1:Math.max(0,G.hold-dt);
+  G.sT=Math.max(0,G.sT-dt);if(G.sneeze>=0){G.sneeze+=dt/.75;if(G.sneeze>=1)G.sneeze=-1;}
+  if(G.L>.3){S25.idle=Math.min(S25.idle,.4);S29.idle=Math.min(S29.idle,.4);}}
+const col36=()=>'255,'+(222-92*G36.hot|0)+','+(150-92*G36.hot|0);
+/* блик, контур и искры прямо на картинке героя; возвращает, насколько он ещё в темноте */
+function lit36(tg,c,sc,dk,A,kind){const G=G36,L=G.L;if(L<=.01)return dk;
+  const w=c.width,h=c.height,cx=OX25*sc,cy=(OY25-26)*sc,dx=G.x-P.x,dy=G.y-(P.y-24),d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d*.8,r=30*sc,col=col36();
+  let k=G.cv;if(!k||k.width!==w||k.height!==h)k=G.cv=mkC(w,h);const kg=k.getContext('2d');
+  /* контур: силуэт минус он же, сдвинутый от лампы; два слоя, чтобы свет заходил на форму мягко */
+  const rim=(q,a)=>{kg.setTransform(1,0,0,1,0,0);kg.globalCompositeOperation='source-over';kg.clearRect(0,0,w,h);kg.drawImage(c,0,0);kg.globalCompositeOperation='source-in';kg.fillStyle='rgba('+col+','+a+')';kg.fillRect(0,0,w,h);kg.globalCompositeOperation='destination-out';kg.drawImage(c,-ux*q*sc,-uy*q*sc);};
+  const put=()=>{tg.globalCompositeOperation='lighter';tg.drawImage(k,0,0);tg.globalCompositeOperation='source-over';};
+  tg.save();tg.setTransform(1,0,0,1,0,0);rim(3.4,.15*L);put();rim(1.1,.36*L);put();
+  tg.globalCompositeOperation='source-atop';
+  const lg=tg.createLinearGradient(cx+ux*r,cy+uy*r,cx-ux*r,cy-uy*r);lg.addColorStop(0,'rgba('+col+','+.3*L+')');lg.addColorStop(.42,'rgba('+col+','+.08*L+')');lg.addColorStop(.62,'rgba(24,8,30,'+.14*L+')');lg.addColorStop(1,'rgba(16,5,26,'+.5*L+')');
+  tg.fillStyle=lg;tg.fillRect(0,0,w,h);
+  tg.restore();
+  /* всё блестящее вспыхивает, как вода в фонтане */
+  const tw=(i,f)=>Math.pow(Math.max(0,Math.sin(G.t*(f||3.1)+i*2.4)),6)*L,sp=(x,y,s,a,cl)=>{if(a>.03){spark25(tg,x,y,s*(.6+.5*a),a,cl);}};
+  tg.save();
+  if(kind==='iz'){const u=A.face==='side';/* глаза, колокольчик, золотые крылья */
+    if(!A.trip){tg.globalCompositeOperation='lighter';if(A.face!=='back'){if(u)glowAt(tg,-7,-26,9,'255,190,70',.4*L);else for(const q of[-1,1])glowAt(tg,q*12,-26,8,'255,190,70',.32*L);}else for(const q of[-1,1])glowAt(tg,q*9,-28,10,'255,190,70',.45*L);tg.globalCompositeOperation='source-over';
+      for(let i=0;i<4;i++)sp(u?-6-i*2.2:(i%2?1:-1)*(12+i),-24-i*3.4,3.2,tw(i),'#ffe9a0');sp(u?3:9.4,-37,3.6,tw(7,2.6),'#fff');}}
+  else if(kind==='shini'){const H=A.R.head,g0=A.gl||0;if(A.face!=='back'&&g0>.7){const tu=(A.turn||0)*2.2,fl=.55+.45*Math.sin(G.t*4.2);tg.globalCompositeOperation='lighter';for(const q of[-1,1])glowAt(tg,H[0]+tu+q*5,H[1]+.6,6,'255,214,140',.5*L*fl);
+        const v=(G.t*.75)%1.6;if(v<1){tg.strokeStyle='rgba(255,246,214,'+.75*L*Math.sin(v*Math.PI)+')';tg.lineWidth=1.5;tg.lineCap='round';const X=H[0]+tu-9+18*v;tg.beginPath();tg.moveTo(X+1.6,H[1]-2);tg.lineTo(X-1.4,H[1]+3.2);tg.stroke();}
+        tg.globalCompositeOperation='source-over';sp(H[0]+tu+Math.sign(ux||1)*7.4,H[1]-1.6,6.4,L*(.6+.4*Math.sin(G.t*5)),'#fffbe8');}
+    const n=A.R.w(0,-A.R.TH+5);if(A.face!=='back')for(let i=0;i<3;i++)sp(n[0]-2.6+i*2.6,n[1]+(i===1?1.4:0),2.6,tw(i,3.6),'#fff');}
+  else{const H=A.R.head;/* корона вспыхивает, узор маски наливается светом, звёзды на костюме мерцают */
+    tg.globalCompositeOperation='lighter';if(A.face!=='back')glowAt(tg,H[0],H[1]-1,17,'190,90,255',.2*L);glowAt(tg,H[0]-10,H[1]-20,10,'255,225,170',.5*L);tg.globalCompositeOperation='source-over';
+    for(let i=0;i<4;i++)sp(H[0]-15+i*3.4,H[1]-22-(i%2)*2.4,5,tw(i,3.4),['#fff','#ffe3a8','#e9c4ff','#bfe9ff'][i]);sp(H[0]-10,H[1]-21,6.6,L*(.5+.5*Math.sin(G.t*4.6)),'#fff');
+    if(kind==='andra')for(let i=0;i<6;i++){const q=A.R.w((h10(i,3)-.5)*14,-A.R.TH+3+h10(i,8)*13);sp(q[0],q[1],2.7,tw(i+3,4),'#fff');}}
+  tg.restore();if(A.late36)A.late36(tg);
+  return dk*(1-.92*L);}
+/* на полу: тень прочь от лампы и отблески */
+function floor36(g,x,y,kind){const G=G36,L=G.L;if(L<=.01)return;let dx=x-G.x,dy=y-(G.y+BE_HANG);const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;const c=kind==='iz'||kind==='shini'||kind==='andra'?SK.tmp:null;
+  g.save();
+  if(c&&c.width){/* силуэт прошлого кадра ложится на пол */let k=G.sh;if(!k||k.width!==c.width>>1||k.height!==c.height>>1)k=G.sh=mkC(c.width>>1,c.height>>1);const kg=k.getContext('2d');kg.setTransform(1,0,0,1,0,0);kg.globalCompositeOperation='source-over';kg.clearRect(0,0,k.width,k.height);kg.drawImage(c,0,0,k.width,k.height);kg.globalCompositeOperation='source-in';kg.fillStyle='#07030c';kg.fillRect(0,0,k.width,k.height);
+    const l=Math.min(1.05,.38+d/(T*7)),vy=(Math.abs(dy)<.2?(dy<0?-.2:.2):dy)*l*.62;g.save();g.globalAlpha=.55*L;g.translate(x,y-1);g.transform(1,0,-dx*l,-vy,0,0);g.drawImage(k,-OX25,-OY25,W25,H25);g.restore();}
+  g.globalCompositeOperation='lighter';
+  if(kind==='andra'||kind==='fat'){/* корона, как призма, рассыпает цветные зайчики */const C=['255,120,170','255,200,90','130,235,160','110,200,255','200,130,255'];
+    for(let i=0;i<14;i++){const a=i*2.4+G.t*(.35+.12*(i%3)),r=T*(.55+.95*h10(i,4)),X=x+Math.cos(a)*r,Y=y-6+Math.sin(a)*r*.55,q=(.35+.65*Math.pow(.5+.5*Math.sin(G.t*3+i*1.9),2))*L;g.save();g.translate(X,Y);g.rotate(a*.6);g.scale(1,.55);glowAt(g,0,0,7,C[i%5],.4*q);g.fillStyle='rgba('+C[i%5]+','+.55*q+')';g.beginPath();g.moveTo(-3,0);g.lineTo(0,-2.4);g.lineTo(3.4,0);g.lineTo(0,2.4);g.closePath();g.fill();g.restore();}}
+  else if(kind==='shini'){/* два зайчика от стёкол */if(G35.k>.6)for(const q of[-1,1]){const X=x+dx*T*.5+q*9+Math.sin(G.t*1.7)*12,Y=y+8+Math.cos(G.t*1.3)*5;g.save();g.translate(X,Y);g.scale(1,.5);glowAt(g,0,0,11,'255,205,120',.5*L*G35.k);g.fillStyle='rgba(255,232,180,'+.16*L*G35.k+')';g.beginPath();g.ellipse(0,0,6,4.4,.2*q,0,7);g.fill();g.restore();}}
+  else for(const q of[-1,1]){/* свет сквозь янтарные крылья */const l=Math.min(1.05,.38+d/(T*7)),X=x+q*12+dx*l*23,Y=y-1+(Math.abs(dy)<.2?(dy<0?-.2:.2):dy)*l*.62*23;g.save();g.translate(X,Y);g.rotate(q*.35+Math.sin(G.t*2)*.05);g.scale(1,.45);glowAt(g,0,0,13,'255,165,40',.4*L);glowAt(g,q*2,0,7,'255,205,110',.25*L);g.restore();}
+  g.restore();}
+/* Андра заслоняет маску раскрытой ладонью со стороны лампы */
+function andra36(A,dir,back){const G=G36,k=sm01((G.L-.12)/.3);if(k<=.01)return;A.lean=(A.lean||0)-(dir?dir*.06*k:0);if(back||A.held||A.rn>.5){A.htilt=(A.htilt||0)+.05*k;return;}
+  const s=dir||(G.x<P.x?-1:1),q=[mx25(dir?s*3:s*10,dir?s*11:s*11.5,k),mx25(14,-17+Math.sin(G.t*9)*.5,k)],right=dir?dir<0:s>0;A.htilt=(A.htilt||0)-(dir?-dir*.06:s*.07)*k;if(right){A.arm=q;A.openR=true;}else{A.armL=q;A.openL=true;}
+  if(k>.35){A.late36=g=>{const w=A.R.w(q[0],-A.R.TH+q[1]);g.save();g.fillStyle='rgba(30,6,52,.45)';g.beginPath();g.ellipse(w[0]-s*3.4,w[1]+3,7.4,6.4,0,0,7);g.fill();adGlove(g,w[0],w[1],1.6,s>0?-1.1:-2.04,true);g.globalAlpha=.32;g.fillStyle='#8a5cc0';g.beginPath();g.arc(w[0]-s*1.2,w[1]+1.4,3.4,0,7);g.fill();g.restore();};}}
+/* Извилина: жмурится, уши назад, шерсть дыбом, лапа козырьком; долгий свет щекочет нос — апчхи */
+function iz36(A,dt){const G=G36,k=sm01((G.L-.1)/.35);if(k<=.01||A.trip)return;const t=G.t;
+  A.lid=Math.max(A.lid||0,.5*k);A.puff=Math.max(A.puff||0,.75*k);A.ear=(A.ear||0)+.34*k;A.glow=mx29(A.glow==null?1:A.glow,.45+.25*Math.sin(t*21),k);A.lx=(A.face==='front'?(G.x<P.x?1:-1)*.8*k:0);A.wide=0;
+  if(G.on>.7&&G.sT<=0&&G.sneeze<0){G.sneeze=0;G.sT=4.5;G.snd=0;}
+  const z=G.sneeze;let up=1;
+  if(z>=0){const inh=s0(z,0,.45)*(1-s0(z,.5,.56)),ach=s0(z,.5,.56)*(1-s0(z,.66,1));A.htilt=(A.htilt||0)+(A.face==='side'?-.2*inh+.3*ach:.03*Math.sin(t*50)*inh);A.hy=(A.hy||0)-1.8*inh+3.4*ach;A.open=Math.max(.4*inh,.7*ach);A.lid=Math.max(A.lid,inh*.75,ach);A.blink=ach>.4?1:A.blink;A.hop=(A.hop||0)+ach*2.4;up=1-Math.max(inh,ach);
+    if(z>.5&&!G.snd){G.snd=1;S29.sqv-=1.6;try{nz18(.13,.1,'bandpass',2300,.8,0,{dec:2.6});os18('triangle',760,430,.12,.03,0);}catch(e){}}
+    if(ach>.05){const af=A.after,a0=ach;A.after=g=>{if(af)af(g);g.save();for(let i=0;i<9;i++){const v=Math.min(1,(z-.5)/.4),a=A.face==='side'?-.35+i*.13:Math.PI*(.15+.7*i/8),r=5+v*(12+5*h10(i,3)),X=(A.face==='side'?13:0)+Math.cos(a)*r,Y=-24+Math.sin(a)*r;spark25(g,X,Y,2.4*(1-v)+.6,a0*(1-v*.6),i%2?'#ffe98a':'#fff');}g.restore();};}}
+  if(A.face==='back'||A.rn>.5||held()||!up)return;const q=k*up;
+  if(A.face==='side'){A.pR=[mx29(4,10.5,q),mx29(-9.4,-29.5+Math.sin(t*10)*.4,q)];}
+  else{const r=G.x>P.x,h=[mx29(r?11:-11,r?6.6:-6.6,q),mx29(-9.4,-35.4+Math.sin(t*10)*.4,q)];if(r){A.pR=h;A.ovR=q>.4?1:0;}else{A.pL=h;A.ovL=q>.4?1:0;}}}
+{const _d=drawIzvilina;drawIzvilina=function(g,x,y,face,walk,t,moving,dk,down){
+  if(down||x!==P.x||y!==P.y||P.hidden||mode!=='run')return _d(g,x,y,face,walk,t,moving,dk,down);
+  try{gazeTick36();if(G36.L>.01){const k=skinNow23();floor36(g,x,y,k==='andra'&&fatOn31()?'fat':k||'iz');}}catch(e){if(!G36.err){G36.err=1;console.error('gaze',e);}}
+  return _d(g,x,y,face,walk,t,moving,dk,down);};}
+{const _s=startRun;startRun=function(){Object.assign(G36,{L:0,hot:0,hold:0,on:0,sneeze:-1,sT:0});return _s.apply(this,arguments);};}
 
 })();
 </script>
