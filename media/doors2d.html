@@ -10096,26 +10096,27 @@ function eggPlace(C){const R=C.R,y0=R.y0,isF=(x,y)=>C.floor.has(x+','+y)&&!C.sid
   R.lfx.push({k:'dancer',cx:c.x,cy:c.y,side:c.side,ph:rnd()*6});cRes(C,c.x,c.y);cRes(C,c.x-c.side,c.y);}
 function eggXY(R,o){const x=(R.off+o.cx+(o.side<0?0:1))*T,y=(R.oy+o.cy-1)*T+T*0.05;return[x,y];}
 
-function eggWeb(g,x,y,side,dk){const a=Math.max(0.13,0.62*(1-dk*0.75)),R0=50,n=7;g.save();g.translate(x,y);g.scale(-side,1);g.lineCap='round';
+function eggWeb(g,x,y,side,dk){const a=0.42*(1-dk*0.7),R0=30,n=7;if(a<0.03)return;g.save();g.translate(x,y);g.scale(-side,1);g.lineCap='round';
   const P=(i,r)=>{const an=0.03+i/n*(Math.PI/2-0.06),k=r*(1-0.07*Math.sin(i*2.3+1));return[Math.cos(an)*k,Math.sin(an)*k*0.94];};
   for(const[c,w]of[['rgba(10,8,14,'+a*0.7+')',1.5],['rgba(236,238,246,'+a+')',0.62]]){g.strokeStyle=c;g.lineWidth=w;
     for(let i=0;i<=n;i++){const p=P(i,R0*(i%2?0.94:1.06));g.beginPath();g.moveTo(0,0);g.lineTo(p[0],p[1]);g.stroke();}
-    for(let r=9;r<R0;r+=6.5){g.beginPath();for(let i=0;i<=n;i++){const p=P(i,r);if(!i){g.moveTo(p[0],p[1]);continue;}const q=P(i-0.5,r*0.9);g.quadraticCurveTo(q[0],q[1],p[0],p[1]);}g.stroke();}
+    for(let r=6;r<R0;r+=5){g.beginPath();for(let i=0;i<=n;i++){const p=P(i,r);if(!i){g.moveTo(p[0],p[1]);continue;}const q=P(i-0.5,r*0.9);g.quadraticCurveTo(q[0],q[1],p[0],p[1]);}g.stroke();}
     /* нить-гамак, на которой он сидит */
-    g.beginPath();g.moveTo(0,29);g.quadraticCurveTo(22,36,47,27);g.lineWidth=w*1.5;g.stroke();}
+    g.beginPath();g.moveTo(0,18);g.quadraticCurveTo(14,23,29,16);g.lineWidth=w*1.2;g.stroke();}
   g.restore();}
 /* На каждый такт шкатулки — шаг, подскок или бросок цилиндра. */
 function drawDancer(g,o,t,dk,x0,y0){
-  const near=EGG.near,cx=x0-o.side*22,fy=y0+33;
+  const near=EGG.near,cx=x0-o.side*14,fy=y0+20.5;
   const beat=(EGG.step+16-EGG.beat/0.19)%16,phase=beat*Math.PI/2;
   const rock=Math.sin(phase)*near,tap=Math.abs(rock);
   const jump=near*Math.sin(Math.PI*Math.max(0,Math.min(1,(beat-8)/2)));
   const toss=near*Math.max(0,Math.min(1,(beat-12)/4)),arc=4*toss*(near-toss);
   const bow=near*Math.sin(Math.PI*Math.max(0,Math.min(1,(beat-10)/2)));
   eggWeb(g,x0,y0,o.side,dk);
-  /* в темноте виден слабым силуэтом, на свету целиком; глаза блестят поверх темноты (см. eggGlint) */
-  const lit=Math.max(0,Math.min(1,(0.95-dk)/0.35)),vis=0.3+0.7*lit*lit*(3-2*lit);
-  g.save();g.globalAlpha=vis;g.translate(cx,fy+Math.sin(t*1.6+o.ph)*0.7*(1-near));g.scale(0.74,0.74);
+  /* секрет: издалека это обычная паутина, даже со свечой. Паучок проступает, только когда подойдёшь почти вплотную */
+  const d=Math.hypot(P.x-cx,P.y-(y0+T*1.1))/T,k=Math.max(0,Math.min(1,(1.9-d)/0.8)),vis=0.9*k*k*(3-2*k);
+  if(vis<0.02)return;
+  g.save();g.globalAlpha=vis;g.translate(cx,fy+Math.sin(t*1.6+o.ph)*0.7*(1-near));g.scale(0.4,0.4);
   g.lineJoin=g.lineCap='round';
   function oval(x,y,rx,ry,col){
     g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();
@@ -10180,23 +10181,12 @@ const monEntities5=monEntities;monEntities=function(L,t,vis){monEntities5(L,t,vi
 /* музычка: весёлая и тихая, громче, когда ближе */
 const EGG_NOTES=[523,659,784,659,698,880,784,659,587,698,880,698,659,784,1047,784];
 function eggTick(dt){if(mode!=='run'||!M||!M.rooms){EGG.near=0;return;}let best=1e9;
-  for(const R of M.rooms){if(!R.lfx||R.n!==RUN.cur)continue;for(const o of R.lfx)if(o.k==='dancer'&&o.cx!=null){const p=eggXY(R,o);best=Math.min(best,Math.hypot(P.x-(p[0]-o.side*22),P.y-(p[1]+T*1.1)));}}
-  const tgt=best<T*2.1?1:0;EGG.near+=(tgt-EGG.near)*Math.min(1,dt*3);
-  /* шкатулку слышно издалека: тихо за 6 клеток, громко рядом. Королеву эта музыка не привлекает */
-  if(best<T*6&&state==='play'){const q=1-best/(T*6),v=Math.min(1,q*q*1.5+0.05);EGG.beat-=dt;if(EGG.beat<=0){EGG.beat+=0.19;const n=EGG_NOTES[EGG.step%EGG_NOTES.length];
+  for(const R of M.rooms){if(!R.lfx||R.n!==RUN.cur)continue;for(const o of R.lfx)if(o.k==='dancer'&&o.cx!=null){const p=eggXY(R,o);best=Math.min(best,Math.hypot(P.x-(p[0]-o.side*14),P.y-(p[1]+T*1.1)));}}
+  const tgt=best<T*1.5?1:0;EGG.near+=(tgt-EGG.near)*Math.min(1,dt*3);
+  /* музыка только рядом с ним, чтобы не выдавала. Королеву она не привлекает */
+  if(best<T*1.5&&state==='play'){const v=Math.min(1,(1-best/(T*1.5))*2.2);EGG.beat-=dt;if(EGG.beat<=0){EGG.beat+=0.19;const n=EGG_NOTES[EGG.step%EGG_NOTES.length];
       try{tone(n,n*0.995,0.15,'square',0.018*v);if(EGG.step%2===0)tone(n/4,n/4.1,0.16,'triangle',0.04*v);}catch(e){}EGG.step++;}
-    if(!EGG.seen&&best<T*1.8){EGG.seen=true;toast('Ты нашёл паучка-танцора в цилиндре!',3200);}}}
-/* блеск глаз и росинок поверх темноты: манит издалека, но сквозь стены не виден */
-function eggGlint(g,t){if(mode!=='run'||!M||!M.rooms||ADM.bright)return;
-  for(const R of M.rooms){if(!R.lfx||R.n!==RUN.cur)continue;for(const o of R.lfx){if(o.k!=='dancer'||o.cx==null)continue;
-    const p=eggXY(R,o),x=p[0]-o.side*22,y=p[1]+33,fy=y+T*0.6,d=Math.hypot(P.x-x,P.y-fy);if(d>T*10||fogAt(x,fy)>0.9)continue;
-    const see=Math.max(losVis15(x,fy),losVis15(x,fy+T*0.6));if(see<0.05)continue;
-    const a=see*Math.min(1,(T*10-d)/(T*3))*(1-0.75*EGG.near);if(a<0.03)continue;
-    g.save();g.globalCompositeOperation='lighter';
-    if(Math.cos(t*2.7+o.ph)<0.985)for(const s of [-1,1]){glowAt(g,x+s*2.7,y-22,5,'255,190,235',0.5*a);g.fillStyle='rgba(255,236,250,'+0.85*a+')';g.beginPath();g.arc(x+s*2.7,y-22,0.85,0,7);g.fill();}
-    for(let i=0;i<5;i++){const tw=Math.pow(Math.max(0,Math.sin(t*1.3+i*2.4+o.ph)),9);if(tw<0.04)continue;const an=0.2+i*0.27,r=20+(i*11)%28;glowAt(g,p[0]-o.side*Math.cos(an)*r,p[1]+Math.sin(an)*r*0.94,4.5,'205,225,255',0.75*tw*a);}
-    g.restore();}}}
-const monOverEgg=monOver;monOver=function(g,t){monOverEgg(g,t);try{eggGlint(g,t);}catch(e){console.error(e);}};
+    if(!EGG.seen&&best<T*1.2){EGG.seen=true;toast('Ты нашёл паучка-танцора в цилиндре!',3200);}}}
 const monUpdate2=monUpdate;monUpdate=function(dt){monUpdate2(dt);try{eggTick(dt);}catch(e){console.error(e);}};
 
 /* ================= ОТВЛЕЧЬ КОРОЛЕВУ: столкнуть вазу, завести напольные часы, ударить по клавишам пианино.
