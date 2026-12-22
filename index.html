@@ -4471,6 +4471,10 @@ const onMsg=async(e)=>{
     }
     return;
   }
+  if(e.data?.type==='andra-doors-master'&&g.code?.type==='doors2d'){
+    if(typeof e.data.run==='string')await sb.rpc('doors_master',{p_run:e.data.run});
+    return;
+  }
   if(e.data?.type==='andra-doors-start'&&g.code?.type==='doors2d'){
     const ticket=e.data.ticket;
     if(!hotelStart||hotelStart.ticket!==ticket){
