@@ -316,21 +316,6 @@ body.invopen #hname{opacity:0}
 #sneak.on .lb{color:#bfe8a8}
 @media (max-height:460px){#sneak{width:58px;height:58px;right:104px;bottom:18px}#sneak .ic{width:28px;height:28px}}
 body.inmenu #sneak,body.cine #sneak,body.scare #sneak{display:none!important}
-/* кнопка «Шаг / Бег» — переключатель над джойстиком */
-#gait{left:12px;bottom:158px;width:66px;height:66px;border-radius:50%;border:0;padding:0;display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;outline:none;
-  background:radial-gradient(circle closest-side,#2b2017 0,#1a130d 62%,#0e0a07 76%,transparent 78%),conic-gradient(from 200deg,#4a3010,#f0d898 10%,#b08540 24%,#3e280c 46%,#7a5822 64%,#e2c27e 84%,#4a3010);box-shadow:0 7px 16px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.85);transition:transform .08s,box-shadow .2s;user-select:none;-webkit-user-select:none}
-#gait::before{content:"";position:absolute;inset:8px;border-radius:50%;box-shadow:inset 0 4px 8px rgba(0,0,0,.85),inset 0 -1px 0 rgba(255,228,170,.16);pointer-events:none}
-#gait .ic{width:32px;height:32px;line-height:0;position:relative;margin-top:-4px;transition:filter .2s,transform .15s}
-#gait .ic img{width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
-#gait .lb{position:relative;margin-top:-1px;font:700 8.5px/1 Georgia,serif;letter-spacing:1.2px;text-transform:uppercase;color:#d8c08c;pointer-events:none}
-#gait .glow{position:absolute;inset:-5px;border-radius:50%;box-shadow:0 0 18px 4px rgba(255,170,60,.6);opacity:0;pointer-events:none;transition:opacity .2s}
-#gait:active{transform:scale(.92)}
-#gait.on .glow{opacity:1}
-#gait.on .ic{filter:drop-shadow(0 0 6px rgba(255,190,90,.9)) brightness(1.1);}
-#gait.on .lb{color:#ffd27a}
-@media (max-height:460px){#gait{width:58px;height:58px;left:10px;bottom:138px}#gait .ic{width:28px;height:28px}}
-body.inmenu #gait,body.cine #gait,body.scare #gait{display:none!important}
-body.fallen #gait,body.reading #gait{visibility:hidden!important;pointer-events:none!important}
 body.inmenu #plate{display:none!important}
 
 #throwb{right:204px;bottom:28px;width:66px;height:66px;border-radius:50%;border:0;padding:0;display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;outline:none;background:radial-gradient(circle closest-side,#2b2017 0,#1a130d 62%,#0e0a07 76%,transparent 78%),conic-gradient(from 200deg,#4a3010,#f0d898 10%,#b08540 24%,#3e280c 46%,#7a5822 64%,#e2c27e 84%,#4a3010);box-shadow:0 7px 16px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.85);transition:transform .08s,box-shadow .2s;user-select:none;-webkit-user-select:none}
@@ -3181,14 +3166,14 @@ function update(dt){
   if(joy.id!==null){mx+=joy.dx;my+=joy.dy;}
   if(window.__BOTM){mx=window.__BOTM[0];my=window.__BOTM[1];}
   const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m;}
-  const sp=(ADM.fast?250:(chRunning()?CHASE_SPEED.player:gaitV37(dt,m)))*(P.slow>0?0.55:1)*(P.boost>0?1.35:1)*(sneakOn()&&!chRunning()?0.5:1);
+  const sp=(ADM.fast?250:(chRunning()?CHASE_SPEED.player:118))*(P.slow>0?0.55:1)*(P.boost>0?1.35:1)*(sneakOn()&&!chRunning()?0.5:1);
   P.moving=false;
   if(state==='play'&&!P.hidden&&!CH.lock&&m>0.12){
     const px=P.x,py=P.y,nx=px+mx*sp*dt,ny=py+my*sp*dt;
     if(!blocked(nx,P.y,P.r))P.x=nx;else if(Math.abs(mx)>Math.abs(my)*1.6)slip37(1,nx,sp*dt*Math.abs(mx));
     if(!blocked(P.x,ny,P.r))P.y=ny;else if(Math.abs(my)>Math.abs(mx)*1.6)slip37(0,ny,sp*dt*Math.abs(my));
     if(Math.abs(mx)>Math.abs(my)*1.05)P.face=mx>0?'right':'left';else P.face=my>0?'down':'up';
-    P.walk+=dt*Math.min(1,m)*(ADM.fast?17:(chRunning()?13.5:10.5+3*G37.k));P.moving=true;
+    P.walk+=dt*Math.min(1,m)*(ADM.fast?17:(chRunning()?13.5:10.5));P.moving=true;
     const stride=Math.hypot(P.x-px,P.y-py);P.stepT-=stride;
     if(stride>0&&P.stepT<=0){stay.steps++;P.stepT+=sneakOn()&&!chRunning()?30:40;SND.step();fx.push({k:'dust',x:P.x+(rnd()-0.5)*8,y:P.y+HB37,t:0,life:450,vx:-mx*0.25,vy:-0.12});}
   }
@@ -9411,7 +9396,7 @@ const QSPD={walk:72,walkLib:78,run:265,runLib:275,back:160};
 function queenTick(dt){
   if(!QN.init){QN.px=P.x;QN.py=P.y;QN.init=true;}
   const mv=Math.hypot(P.x-QN.px,P.y-QN.py)/Math.max(dt,1e-3);QN.px=P.x;QN.py=P.y;
-  if(state==='play'&&!P.hidden&&P.moving&&mv<500){const r=mv<78?0:(mv-78)/42;if(r>0){QN.ev.push({x:P.x,y:P.y,amt:r*dt,step:true,r:r,loud:fastOn37()});QN.ripT-=dt;if(QN.ripT<=0&&QL.length){QN.ripT=0.34;QN.rip.push({x:P.x,y:P.y+2+HB37,t:0,a:fastOn37()?1.7:Math.min(1,r*0.8)});}}}
+  if(state==='play'&&!P.hidden&&P.moving&&mv<500){const r=mv<78?0:(mv-78)/42;if(r>0){QN.ev.push({x:P.x,y:P.y,amt:r*dt,step:true,r:r});QN.ripT-=dt;if(QN.ripT<=0&&QL.length){QN.ripT=0.34;QN.rip.push({x:P.x,y:P.y+2+HB37,t:0,a:Math.min(1,r*0.8)});}}}
   QN.rip.forEach(r=>r.t+=dt);QN.rip=QN.rip.filter(r=>r.t<0.75);
   const evs=QN.ev;QN.ev=[];
   for(const Q of QL.slice())if(!Q.gone&&!Q.R.rect&&!(M.rooms||[]).includes(Q.R))qGone(Q);
@@ -9428,7 +9413,7 @@ function qStep(Q,dt,evs){
     for(const e of evs){if(!e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
       if(d<((Q.lib||(Q.R&&Q.R.type==='biglib'))?T*80:T*14)){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.lureT=1;Q.pt=0;Q.acc=0;if(Q.st==='search'){Q.st='hunt';Q.t=0;}else if(Q.st==='hunt')Q.t=0;}}
     const busy=Q.lureT&&(Q.st==='hunt'||Q.st==='alert'||Q.st==='search'||Q.st==='listen');
-    const HR0=HR;for(const e of evs){if(e.lure)continue;const HR=e.loud?HR0*1.6:HR0,d=Math.hypot(e.x-Q.x,e.y-Q.y);/* быстрый шаг слышно заметно дальше */
+    for(const e of evs){if(e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
       if(busy||d>=HR)continue;const h=e.amt*(Q.lib?0.45+0.55*(1-d/HR):Math.pow(1-d/HR,1.3))*1.6;Q.sus+=h;if((e.step?e.r>=0.05:h>=0.1)&&(Q.st==='roam'||Q.st==='listen'||Q.st==='search')){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.fast=1;}
       if(Q.st==='hunt'){Q.acc=(Q.acc||0)+h;if(Q.acc>=0.05){Q.acc=0;Q.hx=e.x;Q.hy=e.y;}}else if(h>=(Q.lastH||0)*0.6||Q.st==='roam'||Q.st==='listen'){Q.hx=e.x;Q.hy=e.y;Q.lastH=h;}}}
   Q.lastH=Math.max(0,(Q.lastH||0)-dt);
@@ -15963,7 +15948,7 @@ function qxFeel(Q,dt){
   /* в погоне дотягивается лапами, когда ты уже вплотную */
   if(st==='hunt'){const reach=(sneak&&!mov)?T*0.82:T*1.0+(Q.spd>150?T*0.18:0);if(d<reach){goAttack();return;}}
   /* вибрация пола: только если ходишь прямо рядом с ней (на цыпочках — ещё ближе). Стоишь на месте — для неё тебя нет */
-  let R=mov?(sneak?T*1.5:fastOn37()?T*3.8:T*2.6):0;if(awake)R*=1.2;
+  let R=mov?(sneak?T*1.5:T*2.6):0;if(awake)R*=1.2;
   if(Q.lureT&&awake&&d>T*1.3)R=0;
   if(d<R){const k=1-d/R,lead=mov?Math.min(0.25,d/420):0;
     Q.sus=Math.min(1.4,Q.sus+dt*(mov?5.2:3.0)*k);
@@ -19359,14 +19344,14 @@ function head25(g,A,kr){
   if(A.glint>0&&A.glint<1){const x=-10+20*A.glint;spark25(g,x,-1.2,3.4*Math.sin(A.glint*Math.PI),1,'#fff');}g.restore();}
 /* поза целиком, (0,0) — пол под ногами, единица — 1/12 радиуса головы. Возвращает якоря для плаща и волос */
 function pose25(A){
-  const D=DIM25[A.kind],an=A.kind==='andra',ph=A.ph||0,wk=A.wk||0,rn=A.rn||0,sn=A.sn||0,t=A.t||0,back=A.face==='back',s=A.dir||0,sd=s?1:0,c=Math.cos(ph),fl=an?rn:0,gr=1-fl,J=(A.jog||0)*(1-rn)*(1-sn);
-  const crouch=sn*(an?3.4:5)+(A.duck||0)+J*(an?1.5:0.5),hover=fl*(6.5+Math.sin(t*4.2)*1.3)+(A.hop||0);
-  const bob=-(Math.abs(Math.sin(ph))*(1.5*wk*(1-rn)+3.4*rn*(an?0:1)+J*(an?-0.9:1.9))*(1-sn*0.6))+(1-wk)*Math.sin(t*2.2)*0.32;
-  const rot=s*(0.045*wk+(an?0.62:0.36)*rn+0.2*sn+J*(an?0.3:0.13))+(sd?0:J*(an?0.12:0.03)*Math.sin(ph))+(A.lean||0)*(sd?1:0.5)+(A.tilt||0)+(sd?0:Math.sin(ph)*0.035*wk);
-  const fs=sd?0:rn*(an?0.1:0.13),TH=D.T*(1-fs)*(1-0.07*sn),hy=-(D.L-crouch)+bob-hover,sway=(A.hipx||0)+(1-wk)*Math.sin(t*1.1)*0.5+(sd?0:-Math.sin(ph)*(0.9*wk+J*(an?2.8:0.3))),hx=sway;
+  const D=DIM25[A.kind],an=A.kind==='andra',ph=A.ph||0,wk=A.wk||0,rn=A.rn||0,sn=A.sn||0,t=A.t||0,back=A.face==='back',s=A.dir||0,sd=s?1:0,c=Math.cos(ph),fl=an?rn:0,gr=1-fl;
+  const crouch=sn*(an?3.4:5)+(A.duck||0),hover=fl*(6.5+Math.sin(t*4.2)*1.3)+(A.hop||0);
+  const bob=-(Math.abs(Math.sin(ph))*(1.5*wk*(1-rn)+3.4*rn*(an?0:1))*(1-sn*0.6))+(1-wk)*Math.sin(t*2.2)*0.32;
+  const rot=s*(0.045*wk+(an?0.62:0.36)*rn+0.2*sn)+(A.lean||0)*(sd?1:0.5)+(A.tilt||0)+(sd?0:Math.sin(ph)*0.035*wk);
+  const fs=sd?0:rn*(an?0.1:0.13),TH=D.T*(1-fs)*(1-0.07*sn),hy=-(D.L-crouch)+bob-hover,sway=(A.hipx||0)+(1-wk)*Math.sin(t*1.1)*0.5+(sd?0:-Math.sin(ph)*0.9*wk),hx=sway;
   const w=(x,y)=>[hx+Math.cos(rot)*x-Math.sin(rot)*y,hy+Math.sin(rot)*x+Math.cos(rot)*y];
   /* ноги */
-  const str=mx25(mx25(0,6.4,wk),an?6.4:11,rn)*(1-0.35*sn)+J*(an?4.4:2.8),lf=mx25(3.3,an?3:7.6,rn)*wk+sn*1.4*wk+J*(an?1:3.8),legs=[],hop34=(A.hop||0)*gr;
+  const str=mx25(mx25(0,6.4,wk),an?6.4:11,rn)*(1-0.35*sn),lf=mx25(3.3,an?3:7.6,rn)*wk+sn*1.4*wk,legs=[],hop34=(A.hop||0)*gr;
   for(const d of [-1,1]){const pu=ph+(d>0?Math.PI:0),cc=Math.cos(pu),lift=Math.max(0,-Math.sin(pu))*lf,hw=sd?-d*s*1.5:d*(an?3.4:4.1);
     const hip=[hx+hw*(1+(A.fat||0)*0.6),hy+0.6];let ank,rt=0;
     if(sd){ank=[hx*0.4+hw*0.6+s*(cc*str+(1-wk)*(-d*s*0.4)),-3.2-lift-hop34];rt=wk*(cc>0?-0.32*cc*(lift>0.4?1:0.6):0.75*-cc*(lift>0.2?1:0.25));}
@@ -19388,10 +19373,6 @@ function pose25(A){
       if(an){if(sd){if(isN){rx=s*15;ry=sy-1.6+Math.sin(t*5)*0.5;}else{rx=sx-s*7;ry=sy+8;}}else if(d>0){rx=back?12.4:7.4;ry=back?sy-9:sy+3.4;}else{rx=-9.6;ry=sy+8.6;}}
       else{const f=Math.sin(t*17+d)*0.9;if(sd){rx=sx-s*9.8;ry=sy+2.4+f+(isN?0:-1.8);}else{rx=d*(D.sh+8.6);ry=sy+4.6+f;}op=1;}
       x=mx25(x,rx,rn);y=mx25(y,ry,rn);}
-    if(J>0.01){let rx,ry;
-      if(an){/* конькобежец: одна рука за спиной, другая машет размашисто; лицом — балансирует обеими */if(sd){if(isN){rx=sx+s*sg*11.5;ry=sy+9.6-Math.abs(sg)*4.6;}else{rx=-s*7.4;ry=sy+9.4;}}else{rx=d*(D.sh+6.4-1.8*sg);ry=sy+6.6-sg*2.8*(back?-1:1);}}
-      else{/* пробежка трусцой: локти согнуты, кулаки у груди работают в такт */if(sd){rx=sx+s*(4.6+sg*5);ry=sy+6.4-Math.max(0,sg)*4.4+Math.max(0,-sg)*0.8;}else{rx=d*(D.sh-0.4-Math.max(0,sg)*2.4);ry=sy+6.6-sg*3.6*(back?-1:1);}}
-      x=mx25(x,rx,J);y=mx25(y,ry,J);}
     if(sn>0.01){let rx,ry;const f=Math.sin(ph*1+d*1.5)*1.2*wk+Math.sin(t*3+d)*0.4;
       if(an){if(isN){rx=sd?s*9.4:back?9:-7.2;ry=back?sy+7:sy-4.4+f*0.4;}else{rx=sd?s*4:d*9.2;ry=sy+8;}}
       else{rx=sd?s*(isN?8.6:11)+f*0.6:d*7.2;ry=sy+2.6+f*(d>0?1:-1)*0.8;if(sn>0.5)op=2;}
@@ -19443,8 +19424,7 @@ function step25(kind,face,moving){
   S.vx+=((ok?dx/dt:0)-S.vx)*k(16);S.vy+=((ok?dy/dt:0)-S.vy)*k(16);
   const run=moving&&(P.boost>0||chRunning())?1:0,dir=face==='right'?1:face==='left'?-1:0;
   S.wk+=((moving?1:0)-S.wk)*k(13);S.rn+=(run-S.rn)*k(8);S.sn+=((SNK.k>0.5?1:0)-S.sn)*k(11);S.turn+=(dir-S.turn)*k(17);
-  S.jg=(S.jg||0)+((moving&&fastOn37()&&!run?1:0)-(S.jg||0))*k(9);
-  if(ok){const w=dist/(S.sn>0.5?30:run?47:S.jg>0.5?(kind==='andra'?66:48):40)*Math.PI;/* конькобежец задерживается в скольжении, а толчок делает быстро */S.ph+=kind==='andra'?w*(1-0.42*S.jg*Math.cos(2*S.ph)):w;}
+  if(ok){S.ph+=dist/(S.sn>0.5?30:run?47:40)*Math.PI;}
   if(S.wk<0.4&&!moving){const n=Math.round((S.ph-Math.PI/2)/Math.PI)*Math.PI+Math.PI/2;S.ph+=(n-S.ph)*k(9);}
   S.leanV+=(-S.lean*150-S.leanV*10+cl25((S.vx-px)/dt,-2600,2600)*0.016)*dt;S.lean=cl25(S.lean+S.leanV*dt,-0.4,0.4);
   if(S.hid){S.hid=false;S.pop=1;S.idle=0;S.cape=S.hair=null;}
@@ -19454,8 +19434,8 @@ function step25(kind,face,moving){
   S.blink-=dt;if(S.blink<=0){S.bl=0.13;S.blink=1.8+Math.random()*3.6;}S.bl=Math.max(0,S.bl-dt);
   /* следы: у Андры звёздная пыль, у Шини пыль из-под кед */
   const st=Math.floor(S.ph/Math.PI);
-  if(kind==='andra'){if(moving)S.trail+=Math.min(dist,14)*(S.rn>0.4?1:S.jg>0.5?0.5:0.16);while(S.trail>7){S.trail-=7;if(S.fx.length<46)S.fx.push({x:P.x-(dir||0)*8+(Math.random()-0.5)*14,y:P.y-(S.rn>0.4?10+Math.random()*26:3+Math.random()*16),t:0,l:0.5+Math.random()*0.5,s:1.4+Math.random()*2.2,c:Math.random()<0.3?'#ffffff':Math.random()<0.5?'#d29bff':'#8fd0ff'});}}
-  else if(st!==S.step&&(S.rn>0.5||S.jg>0.5))for(let i=0;i<2;i++)fx.push({k:'dust',x:P.x-(dir||0)*7+(Math.random()-0.5)*6,y:P.y,t:0,life:420,vx:-(dir||0)*0.5*Math.random(),vy:-0.2});
+  if(kind==='andra'){if(moving)S.trail+=Math.min(dist,14)*(S.rn>0.4?1:0.16);while(S.trail>7){S.trail-=7;if(S.fx.length<46)S.fx.push({x:P.x-(dir||0)*8+(Math.random()-0.5)*14,y:P.y-(S.rn>0.4?10+Math.random()*26:3+Math.random()*16),t:0,l:0.5+Math.random()*0.5,s:1.4+Math.random()*2.2,c:Math.random()<0.3?'#ffffff':Math.random()<0.5?'#d29bff':'#8fd0ff'});}}
+  else if(st!==S.step&&S.rn>0.5)for(let i=0;i<2;i++)fx.push({k:'dust',x:P.x-(dir||0)*7+(Math.random()-0.5)*6,y:P.y,t:0,life:420,vx:-(dir||0)*0.5*Math.random(),vy:-0.2});
   S.step=st;for(const f of S.fx)f.t+=dt;S.fx=S.fx.filter(f=>f.t<f.l);
   return dt;}
 function tmp25(Q){const w=Math.ceil(W25*Q*DPR),h=Math.ceil(H25*Q*DPR);let c=SK.tmp;if(!c||c.width!==w||c.height!==h)c=SK.tmp=mkC(w,h);const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);return[c,g];}
@@ -19463,7 +19443,7 @@ function still25(kind,A){const D=DIM25[kind],R=pose25(A),s=A.dir||0,n=(p,seg,k)=
   A.cape=n([R.neck[0],R.neck[1]+1],4.4,0.5);A.hair=n([R.head[0]-s*1.5,R.head[1]+3],3.9,0.3);return A;}
 skinDraw23=function(g,x,y,face,walk,t,moving,dk,kind){
   if(!moving&&S25.idle>1.8&&(face!=='up'||S25.idle>5))face='down';const S=S25,dt=step25(kind,face,moving),Q=Math.max(1,Math.min(2.2,ZOOM)),kr=K25*Q,back=face==='up',dir=face==='right'?1:face==='left'?-1:0,[c,tg]=tmp25(Q),sc=Q*DPR,h=held();
-  const sp=cl25(Math.hypot(S.vx,S.vy)/200,0,1),A={kind,t,face:back?'back':'front',dir,turn:S.turn,ph:S.ph,wk:S.wk,rn:S.rn,sn:S.sn,jog:S.jg||0,lean:S.lean,sp,hit:S.hit>0?Math.sin(Math.min(1,S.hit*1.6)*Math.PI/2):0,blink:S.bl>0?1:0,sw:P.swing||0,gl:kind==='shini'?S.rn:0,glint:S.rn>0.6?1.5-((S.rn-0.6)/0.4)*1.5:0};
+  const sp=cl25(Math.hypot(S.vx,S.vy)/200,0,1),A={kind,t,face:back?'back':'front',dir,turn:S.turn,ph:S.ph,wk:S.wk,rn:S.rn,sn:S.sn,lean:S.lean,sp,hit:S.hit>0?Math.sin(Math.min(1,S.hit*1.6)*Math.PI/2):0,blink:S.bl>0?1:0,sw:P.swing||0,gl:kind==='shini'?S.rn:0,glint:S.rn>0.6?1.5-((S.rn-0.6)/0.4)*1.5:0};
   if(S.sn>0.4&&kind==='shini'){A.lx=Math.sin(t*2.6)*1.5;A.emo=Math.sin(t*0.7)>0.6?'surp':'';}
   if(S.hit>0.2)A.emo=kind==='shini'?'surp':'';
   if(S.pop>0){const u=1-S.pop;A.hop=Math.sin(u*Math.PI)*7;A.lean+=Math.sin(u*Math.PI*2)*0.12;}
@@ -19479,7 +19459,6 @@ skinDraw23=function(g,x,y,face,walk,t,moving,dk,kind){
   if(dt>0)chainStep25(S[key],an0[0],an0[1],seg,dt,{t,g:an?mx25(1050,330,S.rn):mx25(1250,520,S.rn),drag:an?mx25(4.6,6.4,S.rn):mx25(4,6,S.rn),wind:60+sp*(an?900:700),push:-dir*S.rn*260+(A.push||0),floor,min:dir?-1:an?0.62:0.6,side:dir?0:1});
   const nodes=S[key].map(p=>[(p.x-x)/K25,(p.y-y)/K25]);A[key]=nodes;A.lock=cl25(-(nodes[3][0]-nodes[0][0])/14,-0.7,0.7);
   tg.setTransform(sc*K25,0,0,sc*K25,OX25*sc,OY25*sc);
-  skate37(tg,S,x,y,A,dir,dt);
   if(I&&I.back)I.back(tg);if(A.pre)A.pre(tg);rig25(tg,A,kr);if(I&&I.front)I.front(tg);if(A.after)A.after(tg);
   dk=lit36(tg,c,sc,dk,A,kind);
   if(dk>0.015){tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='source-atop';tg.globalAlpha=Math.min(1,dk);tg.fillStyle='rgb(3,2,4)';tg.fillRect(0,0,c.width,c.height);tg.globalAlpha=1;tg.globalCompositeOperation='source-over';}
@@ -21345,7 +21324,7 @@ function step29(face,moving){
   const dx=P.x-S.x,dy=P.y-S.y,dist=Math.hypot(dx,dy);S.x=P.x;S.y=P.y;if(dist>70){S.tail=null;S.vx=S.vy=0;S.fx.length=0;}
   if(dt<=0)return dt;const k=r=>1-Math.exp(-dt*r),ok=dist<=70,ovx=S.vx,ovy=S.vy;
   S.vx+=((ok?dx/dt:0)-S.vx)*k(16);S.vy+=((ok?dy/dt:0)-S.vy)*k(16);
-  const run=moving&&(P.boost>0||chRunning()||ADM.fast)?1:0;S.wk+=((moving?1:0)-S.wk)*k(13);S.gal=moving&&fastOn37()?1:0;S.rn+=((run||S.gal)-S.rn)*k(11);S.sn+=((SNK.k>0.5?1:0)-S.sn)*k(11);
+  const run=moving&&(P.boost>0||chRunning()||ADM.fast)?1:0;S.wk+=((moving?1:0)-S.wk)*k(13);S.gal=run&&IZ_RUN==='белочка'?1:0;S.rn+=(run-S.rn)*k(11);S.sn+=((SNK.k>0.5?1:0)-S.sn)*k(11);
   if(S.face!==face){if(S.face)S.turn=1;S.face=face;S.tail&&face!=='down'&&S.tail.forEach(c=>{c[3]-=30;});}S.turn=Math.max(0,S.turn-dt/0.16);
   if(ok)S.ph+=dist/(S.sn>0.5?27:S.gal?40:run?56:33)*Math.PI;
   if(S.wk<0.4&&!moving){const n=Math.round(S.ph/Math.PI)*Math.PI;S.ph+=(n-S.ph)*k(9);}
@@ -21914,7 +21893,7 @@ const FIT={key:'',t:0};
 #stage.fit #hotbar .slot{width:var(--sl)!important;height:var(--sl)!important}#stage.fit #hotbar .slot canvas{width:calc(var(--sl)*.79)!important;height:calc(var(--sl)*.79)!important}
 #stage.fit #hotbar #bagBtn{width:calc(var(--sl) - 2px)!important;height:calc(var(--sl) - 2px)!important}#stage.fit #hotbar #bagBtn img{width:calc(var(--sl)*.62)!important;height:calc(var(--sl)*.62)!important}
 #stage.fit #act{width:var(--ac)!important;height:var(--ac)!important}#stage.fit #act .ic{width:46%!important;height:46%!important}
-#stage.fit #sneak,#stage.fit #gait{width:var(--sn)!important;height:var(--sn)!important}#stage.fit #sneak .ic,#stage.fit #gait .ic{width:48%!important;height:48%!important}
+#stage.fit #sneak{width:var(--sn)!important;height:var(--sn)!important}#stage.fit #sneak .ic{width:48%!important;height:48%!important}
 #stage.fit #hname{position:absolute;bottom:100%;white-space:nowrap}
 #stage.fit.hudN #hudL{flex-wrap:wrap;max-width:var(--hw);row-gap:2px}#stage.fit.hudN #hudL .tk{position:static!important}
 #stage.fit.plN #plate{font-size:11px;letter-spacing:1.4px;padding:3px 9px}
@@ -21924,11 +21903,11 @@ const FIT={key:'',t:0};
 function uiFit(force){
   const now=performance.now();if(!force&&now-FIT.t<200)return;FIT.t=now;
   if(state==='menu'||state==='load'||mode==='menu')return;
-  const E=i=>$(i),hud=E('hudL'),pl=E('plate'),go=E('goal'),to=E('toast'),cap=E('actCap'),iv=E('inv'),hw=E('hotwrap'),ac=E('act'),sn=E('sneak'),gt=E('gait'),tu=E('tut'),adm=E('admBtn'),open=iv.classList.contains('on');
+  const E=i=>$(i),hud=E('hudL'),pl=E('plate'),go=E('goal'),to=E('toast'),cap=E('actCap'),iv=E('inv'),hw=E('hotwrap'),ac=E('act'),sn=E('sneak'),tu=E('tut'),adm=E('admBtn'),open=iv.classList.contains('on');
   const key=[W,H,TOUCH,hud.textContent,E('hHP').style.display,pl.textContent,go.textContent,go.className,to.textContent,cap.textContent,open,open?iv.textContent.length:0,tu.className,tu.classList.contains('on')?tu.textContent.length:0,sn?sn.style.display:'',adm.style.display,restKey.hidden,restKey.style.right].join('|');
   if(!force&&key===FIT.key)return;FIT.key=key;
   const set=(e,o)=>{if(e)for(const k in o)e.style.setProperty(k,o[k]==null?'':typeof o[k]==='number'?Math.round(o[k])+'px':o[k],o[k]==null?'':'important');},cw=(e,x)=>({left:x,right:'auto'});
-  stage.classList.add('fit');for(const e of [hud,pl,go,cap,ac,sn,gt,restKey,adm])if(e)e.classList.remove('fitoff');
+  stage.classList.add('fit');for(const e of [hud,pl,go,cap,ac,sn,restKey,adm])if(e)e.classList.remove('fitoff');
   /* ---- низ: джойстик | рюкзак | кнопки ---- */
   const lo=H<=460;let A=lo?78:88,N=lo?58:66,m=lo?16:24,sl=lo?42:48,arc=false,hotL,hotB=lo?8:10,rL=W;
   const joyR=TOUCH?(lo?52:62)*2+30:8,barW=s=>s*5-2+4*5+3+12;
@@ -21947,7 +21926,7 @@ function uiFit(force){
     const c=m+A/2,D=A/2+N/2+7;let sR,sB;
     if(!arc){sR=m+A+8;sB=m+2;}
     else{/* дугой: «Тихо» над рюкзаком, слева-сверху от главной кнопки */sB=Math.max(H-hotT+6,m+A*.62);const dy=sB+N/2-c;sR=c+Math.sqrt(Math.max(0,D*D-dy*dy))-N/2;}
-    set(sn,{right:sR,bottom:sB});if(gt)set(gt,{left:lo?10:12,right:'auto',bottom:Math.min((lo?52:62)*2+34,H-N-64)});/* «Шаг» — над джойстиком, у левого края */
+    set(sn,{right:sR,bottom:sB});
     const cb=arc?sB+N+7:m+A+8,w=Math.min(cap.offsetWidth,W*.5),cx=Math.max(w/2+8,c);
     set(cap,{right:cx,bottom:cb});capT=H-cb-24;}
   /* ---- верх: счёт | номер комнаты | пауза ---- */
@@ -21965,7 +21944,7 @@ function uiFit(force){
   /* рюкзак: целиком на экране; что под ним — прячется, пока он открыт */
   if(open){set(iv,{'max-width':'none'});const h=iv.offsetHeight,w=iv.offsetWidth,free=hotT-12,k=Math.min(1,free/h,(W-12)/w);set(iv,{bottom:H-hotT+6,'max-width':'none','transform-origin':'50% 100%',transform:'translateX(-50%) scale('+k.toFixed(3)+')'});
     const L=W/2-w*k/2-3,R=W/2+w*k/2+3,Tp=hotT-6-h*k-3,Bt=hotT-3;
-    for(const e of [hud,pl,go,cap,ac,sn,gt,restKey,adm]){if(!e||!e.offsetWidth)continue;let a=0,b=0,q=e;a=e.offsetLeft;b=e.offsetTop;if(e===pl||e===go)a-=e.offsetWidth/2;if(e===cap)a+=e.offsetWidth/2;if(a<R&&a+q.offsetWidth>L&&b<Bt&&b+q.offsetHeight>Tp)e.classList.add('fitoff');}}
+    for(const e of [hud,pl,go,cap,ac,sn,restKey,adm]){if(!e||!e.offsetWidth)continue;let a=0,b=0,q=e;a=e.offsetLeft;b=e.offsetTop;if(e===pl||e===go)a-=e.offsetWidth/2;if(e===cap)a+=e.offsetWidth/2;if(a<R&&a+q.offsetWidth>L&&b<Bt&&b+q.offsetHeight>Tp)e.classList.add('fitoff');}}
   /* сообщение: над рюкзаком, а если там тесно — под заданием */
   set(to,{'max-width':W-16});const tw=to.offsetWidth,th=to.offsetHeight,cb=hotT-10-th,tY=()=>{let q=y;const l=W/2-tw/2,r=W/2+tw/2;if(l<hr+6&&!hud.classList.contains('fitoff'))q=Math.max(q,hudB+4);if(r>topR)q=Math.max(q,54);return q+10;};
   if(open)set(to,{top:pl.classList.contains('fitoff')?(hud.classList.contains('fitoff')||W/2-tw/2>hr+6)?14:hudB+14:tY(),bottom:'auto',left:Math.max(tw/2+4,Math.min(W/2,topR-tw/2))});
@@ -22177,40 +22156,18 @@ function iz36(A,dt){const G=G36,k=sm01((G.L-.1)/.35);if(k<=.01||A.trip)return;co
   return _d(g,x,y,face,walk,t,moving,dk,down);};}
 {const _s=startRun;startRun=function(){Object.assign(G36,{L:0,hot:0,hold:0,on:0,sneeze:-1,sT:0});return _s.apply(this,arguments);};}
 
-/* ================= 37. ШАГ И БЕГ: переключатель скорости, своя быстрая ходьба у каждого, хитбокс повыше =================
-   Кнопка над джойстиком (на ПК — R) включает быстрый шаг. Он быстрее обычного в полтора раза, но громче:
-   Королева слышит его дальше. «Тихо» важнее: пока крадёшься, быстрый шаг выключен.
-   В погоне скорость у всех одна и та же, а режим решает только, как бежит Извилина: на двух лапах или белочкой. */
-const HB37=9,G37={on:false,k:0,btn:null,told:0};
-function fastOn37(){return G37.on&&!sneakOn();}
-function gaitV37(dt,m){G37.k+=((fastOn37()?1:0)-G37.k)*Math.min(1,dt*9);return 118+54*G37.k;}
+/* ================= 37. БЕГ ИЗВИЛИНЫ БЕЛОЧКОЙ, ХИТБОКС ПОВЫШЕ =================
+   IZ_RUN выбирает, как Извилина бегает в погоне и под витаминами:
+     'белочка' — галоп на четырёх лапах (izGal37), сейчас включён;
+     'ноги'    — прошлый бег на двух ногах (ветка «бег» внутри iz29), оставлен про запас.
+   Чтобы вернуть прошлый бег, достаточно поменять одно слово ниже. */
+const IZ_RUN='белочка',HB37=9;
 /* зацепился краешком за угол — мягко соскальзывает, а не упирается */
 function slip37(ax,n,st){for(let o=2;o<=10;o+=2)for(const d of [1,-1]){const x=ax?n:P.x+d*o,y=ax?P.y+d*o:n;if(blocked(x,y,P.r))continue;
     const q=d*Math.min(o,st*0.8),X=ax?P.x:P.x+q,Y=ax?P.y+q:P.y;if(!blocked(X,Y,P.r)){P.x=X;P.y=Y;}return;}}
-function setGait37(on,say){G37.on=!!on;lsSet('d2d_gait',on?'1':'0');const b=G37.btn;if(b){b.classList.toggle('on',G37.on);b.setAttribute('aria-pressed',G37.on);b.querySelector('.lb').textContent=G37.on?'бег':'шаг';b.querySelector('img').src=icon(G37.on?'gaitrun':'gaitwalk');}
-  if(say){try{os18('triangle',on?520:420,on?760:300,.07,.035,0);nz18(.05,.05,'bandpass',1500,1.4,0,{dec:3});}catch(e){}if(navigator.vibrate)try{navigator.vibrate(12);}catch(e){}
-    if(on&&!G37.told&&mode==='run'){G37.told=1;toast('Быстрый шаг. Комнаты летят, но Королева слышит его издалека',2600);}}}
-/* ботинок: идёт — ровно, бежит — с наклоном и чертами скорости */
-const boot37=g=>{g.beginPath();g.moveTo(30,14);g.lineTo(52,14);g.quadraticCurveTo(53,34,57,42);g.quadraticCurveTo(66,50,78,53);g.quadraticCurveTo(86,56,85,68);g.lineTo(29,68);g.quadraticCurveTo(25,52,29,38);g.closePath();g.fill();g.beginPath();rr(g,27,71,59,9,3);g.fill();},
-  bootE37=g=>{g.lineWidth=2.4;for(const q of [[38,24,51,24],[38,33,53,32],[41,42,57,40],[47,50,63,46]]){g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[2],q[3]);g.stroke();}};
-ICON_DEF.gaitwalk={sil(g){boot37(g);},eng(g){bootE37(g);}};
-ICON_DEF.gaitrun={sil(g){g.save();g.translate(56,46);g.rotate(-0.24);g.translate(-49,-48);boot37(g);g.restore();g.lineWidth=6;for(const q of [[6,34,22],[2,50,19],[8,66,24]]){g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[2],q[1]);g.stroke();}},
-  eng(g){g.save();g.translate(56,46);g.rotate(-0.24);g.translate(-49,-48);bootE37(g);g.restore();}};
-function gaitMake37(){if(G37.btn)return;const b=document.createElement('button');b.id='gait';b.className='ui';b.type='button';b.setAttribute('aria-label','Шаг или бег');
-  b.innerHTML='<span class="glow"></span><span class="ic"><img alt="" draggable="false"></span><span class="lb"></span>';stage.appendChild(b);G37.btn=b;setGait37(G37.on);
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ac();setGait37(!G37.on,true);});b.addEventListener('contextmenu',e=>e.preventDefault());}
-G37.on=lsGet('d2d_gait')==='1';
-{const _t=snkTick;snkTick=function(dt){_t(dt);if(!TOUCH)return;gaitMake37();const w=SNK.btn?SNK.btn.style.display:'none';if(G37.btn.style.display!==w){G37.btn.style.display=w;FIT.key='';}};}
-addEventListener('keydown',e=>{if(e.repeat||state!=='play'||(mode!=='run'&&mode!=='tut')||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(e.code==='KeyR'||k==='r'||k==='к'){if(/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;e.preventDefault();setGait37(!G37.on,true);if(!TOUCH)toast(G37.on?'Быстрый шаг · Королева слышит его издалека':'Обычный шаг',1300);}});
-try{const h=$('pcHelp');if(h)h.innerHTML+=' · <b>R</b> — шаг / бег';}catch(e){}
 /* хитбокс выше: круг столкновений теперь на уровне ног и поясницы, а не под подошвами */
 {const _d=drawIzvilina;drawIzvilina=function(g,x,y,face,walk,t,moving,dk,down){if(down||x!==P.x||y!==P.y||P.hidden||(mode!=='run'&&mode!=='tut'))return _d(g,x,y,face,walk,t,moving,dk,down);
   g.save();g.translate(0,HB37);try{return _d(g,x,y,face,walk,t,moving,dk,down);}finally{g.restore();}};}
-/* Андра скользит, как на коньках: за ступнями тянутся две светящиеся дорожки */
-const SK37=[];
-function skate37(g,S,x,y,A,dir,dt){const J=A.kind==='andra'?(A.jog||0)*(1-(A.rn||0)):0;if(dt>0){for(const p of SK37)p.t+=dt;while(SK37.length&&SK37[0].t>.5)SK37.shift();const l=SK37[SK37.length-1];if(l&&Math.hypot(l.x-x,l.y-y)>70)SK37.length=0;if(J>.3)SK37.push({x,y,t:0,a:J,o:Math.sin(S.ph)});}
-  if(SK37.length<3)return;g.save();g.globalCompositeOperation='lighter';g.lineCap='butt';for(const d of [-1,1])for(let i=1;i<SK37.length;i++){const a=SK37[i-1],b=SK37[i],u=1-b.t/.5,on=.35+.65*Math.max(0,d*b.o);if(u<=0)continue;const P0=p=>[(p.x-x)/K25+(dir?0:d*4.4)-(dir?0:p.o*1.4),(p.y-y)/K25-1+(dir?d*1.5:0)];const p=P0(a),q=P0(b);
-      g.strokeStyle='rgba(176,110,255,'+(.5*u*on*b.a)+')';g.lineWidth=3.2*u;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();g.strokeStyle='rgba(240,222,255,'+(.7*u*on*b.a)+')';g.lineWidth=1.1*u;g.stroke();}g.restore();}
 /* белочка: прежний галоп Извилины на четырёх лапах */
 function gal37(A){const c=Math.sin(A.ph);A.gal=1;A.rn=1;A.gy=-Math.max(0,Math.sin(A.ph+0.45))*5;A.flap=Math.sin(A.t*26)*0.12+0.12;
   A.tq=A.face==='side'?[[-12,-15+A.gy],[-13,-6],[-28,-11+Math.sin(A.ph+0.9)*6],[-41,-5+Math.sin(A.ph-0.2)*11]]:A.face==='back'?[[0,-9],[4*c,-12],[9*Math.sin(A.ph-0.8),-24],[15*Math.sin(A.ph-1.6),-38]]:[[2,-13],[5*c,-14],[11*Math.sin(A.ph-0.8),-28],[17*Math.sin(A.ph-1.6),-40]];A.tqk=1;}
