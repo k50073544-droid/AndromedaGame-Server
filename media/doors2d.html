@@ -6991,7 +6991,7 @@ const DEATH={
   shush:['Шушук укусил','Услышала «пс-с»? Повернись к нему лицом — он испугается и сбежит.'],
   clock:['Часовщик заметил движение','Когда бьют часы и открывается глаз — замри и не двигайся, пока он не закроется.'],
   shadow:['Отражение догнало тебя','Твоя тень идёт по твоим следам. Не стой на месте — или спрячься, и она потеряет тебя.'],
-  boss:['Морок настиг тебя','Он летит прямо на тебя, сквозь стены. На развилке беги за голубыми огоньками, обходи провалы, слизь и руки.'],
+  boss:['Морок настиг тебя','Он летит прямо на тебя, сквозь стены. Он медленнее тебя: не останавливайся и оторвёшься. На развилке присмотрись, прежде чем выбрать дорогу.'],
   hazard:['Погоня оказалась сильнее','Трещина на стене — оттуда ударит щупальце, тень на полу — сверху что-то упадёт.'],
   spider:['Тимоша оказался последней каплей','Береги здоровье: бинты иногда лежат в ящиках.'],
   mimic:['Сундук-кусака','Иногда сундук кусается — но добычу он всё равно отдаёт.'],
@@ -7333,7 +7333,7 @@ function candleFor(R){if(R.furn.some(f=>!f.searched&&(f.loot||[]).some(e=>e==='l
 const CHASE_T={chase_intro:'intro',chase:'run',chase_post:'post'};
 // Скорости по длине пути, пикселей в секунду. Ошибки замедляют только игрока.
 const CHASE_SPEED={player:200,morok:190},CHK=200/152;
-const BEAT=60/140,DROP1=20.62,CUTB=24,END1=DROP1+128*BEAT,LOOPL=32*4*BEAT,L2START=3.0,L2LOCK=1.8,PRE_SIL=4,CUT_PRE=24+PRE_SIL/BEAT;
+const BEAT=60/140,DROP1=20.62,CUTB=24,END1=DROP1+128*BEAT,LOOPL=32*4*BEAT,L2START=3.0,L2LOCK=1.8,PRE_SIL=0,CUT_PRE=24+PRE_SIL/BEAT;
 // Метки исходных MP3. Отсчёт ритма от первой сильной доли каждого микса.
 // Фора игрока при проломе стены остаётся одинаковой в обеих версиях.
 const chaseScore={
@@ -7367,8 +7367,8 @@ BP.chase_intro=function(C){
 };
 /* коридоры погони: прямой, с поворотом, зал с колоннами */
 BP.chase=function(C){
-  const R=C.R,B=RUN.boss||{c:0,k1:6,post:7,k2:4,two:false},two=!!(B.two&&R.n>B.post),idx=two?R.n-B.post:R.n-B.c,last=two?B.k2:B.k1;
-  C.mir=false;R.chase=two?2:1;R.chI=idx;R.chLast=idx>=last;R.fire=idx>=last-2||(two&&idx>=2);
+  const R=C.R,B=RUN.boss||{c:0,k1:12,post:13,k2:9,two:false},two=!!(B.two&&R.n>B.post),idx=two?R.n-B.post:R.n-B.c,last=two?B.k2:B.k1;
+  C.mir=false;R.chase=two?2:1;R.chI=idx;R.chLast=idx>=last;R.fire=idx>=last-(two?3:2);
   const v=C.want28==='z'&&C.at<10?pick([1,1,1,2]):0;
   const P=(k,x,y,w,h,o)=>cPut(C,k,x,y,w,h,o);
   if(v===1){
@@ -7385,7 +7385,7 @@ BP.chase=function(C){
     if(rnd()<0.7)P('plant',xa+1.2,(yb>eY?yA0:yB0),0.7,0.55);
   }else if(v===2){
     const iw=rr2(14,16),ih=5;const y0=cBody(C,iw,ih);if(C.fail)return;cEntry(C);cExit(C,y0+rr2(1,3));
-    for(let x=3,i=0;x<iw-1;x+=3,i++)P('pillar',x+0.15,i%2?y0+ih-1.75:y0+1.15,0.7,0.6);
+    for(let x=3,i=0;x<iw-1;x+=4,i++)P('pillar',x+0.15,i%2?y0+ih-1.75:y0+1.15,0.7,0.6);
     for(let t=0,n=0;t<8&&n<2;t++)if(P('wardrobe',rr2(2,iw-3)+0.2,y0,1.6,0.6))n++;
     R.decor.push({k:'runner',lx:0,y:(y0+2-0.12)*T,w:(iw+1)*T,h:1.25*T,c:R.rugC});
   }else{
@@ -7502,7 +7502,7 @@ function musWanted(c){
   if(c.n==='menu')return state==='menu'&&mode==='menu';
   if(mode!=='run'||(state!=='play'&&state!=='code'))return false;
   if(c.n==='scary')return RUN.rooms[RUN.cur]?.type==='biglib';
-  return (CH.st==='run'||(CH.st==='cut'&&c.n==='chase1'))&&!CH.dead&&c.n===(CH.which===1?'chase1':RUN.boss?.v2);
+  return (CH.st==='run'||(CH.st==='cut'&&c.n==='chase1')||(CH.st==='smash'&&c.n!=='chase1'))&&!CH.dead&&c.n===(CH.which===1?'chase1':RUN.boss?.v2);
 }
 function musStart(c){
   if(!musWanted(c)||c.pending)return;
@@ -7511,7 +7511,7 @@ function musStart(c){
     if(c.reloaded)return;
     c.reloaded=true;a.load();
   }
-  if(chaseScore[c.n]&&CH.st==='cut'){if(a.ended)c.seek=0;}
+  if(chaseScore[c.n]&&(CH.st==='cut'||CH.st==='smash')){if(a.ended)c.seek=0;}
   else if(chaseScore[c.n]&&(a.ended||a.currentTime<chaseStart(c.n)-.05||a.currentTime>=chaseScore[c.n].end))
     c.seek=chaseStart(c.n)+(CH.t%LOOPL);
   if(c.seek!=null&&a.readyState>=1){
@@ -7618,22 +7618,22 @@ function cutStart(R){const B=RUN.boss;morArt();
   document.body.classList.add('cine');
   CH.hole={x:(R.off+3.4)*T,y:(R.oy+R.y0+1.05)*T,r:0};CH.cracks=[];CH.boss=null;CH.title=0;CH.goT=0;
   CH.cam={x:cam.x,y:cam.y,k:40};CH.px=P.x;CH.py=P.y;
-  // В первые секунды катсцены слышны только звуки разлома.
-  musGet('chase1');musStop(0.1);
+  // Музыка вступает в тот же миг, когда у игрока забирают управление.
+  CH.flags.mus=1;musPlay('chase1',0,.06);
   nz18(1.38,.13,'bandpass',980,1.1,0,{att:.24,f1:96,pan:.55,panEnd:-.7});
   os18('sine',91,41,1.74,.085,0,{att:.42});
   if(B.two)musGet(B.v2);
 }
 function cutUpdate(dt){
-  cutSync21(dt);const tt=CH.t;if(tt>=PRE_SIL&&!CH.flags.mus){CH.flags.mus=1;musPlay('chase1',0,1.2);}
+  cutSync21(dt);const tt=CH.t;if(tt>=PRE_SIL&&!CH.flags.mus){CH.flags.mus=1;musPlay('chase1',0,.06);}
   const b=tt/BEAT-CUT_PRE,h=CH.hole;cutPre21(dt,b);P.x=CH.px;P.y=CH.py;P.moving=false;
   const hx=h.x+T*(0.6+ease((b-12)/4)),hy=h.y+T*(0.35-0.7*ease((b-12)/4)),px=P.x,py=P.y-T*0.5;
   const u=b<0?0:b<3?ease(b/3):b<20?1:b<23?1-ease((b-20)/3):0;
-  const u0=0.92*ease((tt-1.5)/4)*(b<20?1:1-ease((b-20)/3)),uu=Math.max(u,u0);
+  const u0=0.92*ease((tt-0.3)/2.6)*(b<20?1:1-ease((b-20)/3)),uu=Math.max(u,u0);
   CH.cam.x=px+(hx-px)*uu;CH.cam.y=py+(hy-py)*uu;
   CH.bars=Math.min(1,CH.bars+dt*2);
   rumbleAdd(0.07+0.55*Math.max(0,Math.min(1,(b+CUT_PRE)/(CUT_PRE+24))),120);
-  [5.2,7.3,9.2,11.0,12.8,14.6,16.4,18.0].forEach((ct,i)=>{if(tt>=ct&&!CH.flags['c'+i]){CH.flags['c'+i]=1;addCrack(i);chaseBurst(h.x,h.y,6+2*i,true);SND.crack(Math.min(3,i));shake=Math.max(shake,3+i*1.3);CH.flash=0.3+i*0.07;MON.flick=Math.max(MON.flick,0.5);}});
+  [1.2,3.3,5.2,7.0,8.8,10.6,12.4,14.0].forEach((ct,i)=>{if(tt>=ct&&!CH.flags['c'+i]){CH.flags['c'+i]=1;addCrack(i);chaseBurst(h.x,h.y,6+2*i,true);SND.crack(Math.min(3,i));shake=Math.max(shake,3+i*1.3);CH.flash=0.3+i*0.07;MON.flick=Math.max(MON.flick,0.5);}});
   if(b>=12&&!CH.flags.hole){CH.flags.hole=1;SND.hole();chaseBurst(h.x,h.y,38,true);shake=Math.max(shake,9);CH.flash=0.8;}
   if(CH.flags.hole)h.r=Math.min(1,Math.max(0,b-12));
   if(b>=13&&!CH.boss)CH.boss={x:h.x,y:h.y,s:0.2,a:0,scr:0,dir:1};
@@ -7673,7 +7673,7 @@ function runUpdate(dt){const bs=CH.boss;if(!bs)return;
     smashTick21(dt);bs.s=0.55+0.78*ease(CH.t/0.4)-0.33*ease((CH.t-L2LOCK)/0.6);bs.scr=CH.t<L2LOCK+0.2?1:Math.max(0,bs.scr-dt*3);shake=Math.max(shake,CH.t<L2LOCK?6:1.5);rumbleAdd(0.6,120);
     bs.y=bs.y0+Math.sin(tNow*3)*4-T*0.35*ease(CH.t/0.35);
     if(CH.t>=L2START){scoreImpact();CH.st='run';CH.t=0;
-      const n=RUN.boss.v2;musPlay(n,chaseStart(n),.045);
+      const n=RUN.boss.v2,mc=MUS.cur,at=chaseScore[n].beat+3*BEAT;if(!(mc&&mc.n===n&&!mc.a.paused&&Math.abs(mc.a.currentTime-at)<.7))musPlay(n,at,.045);
       morReset21();CH.bombT=3.5;CH9.atkT=4.2;CH13.t0=tNow;}return;}
   CH.grace=Math.max(0,CH.grace-dt);
   const gap=morFly28(dt,bs);
@@ -7710,7 +7710,7 @@ function smashStart(R,w){const B=RUN.boss;
   for(let x=(R.off+1)*T;x<(R.off+R.iw+1)*T;x+=10)for(let k=0;k<2;k++)MON.fx.push({k:'chunk',x:x+Math.random()*10,y:(R.oy+R.y0-0.5)*T+Math.random()*T*0.5,vx:(Math.random()-0.5)*80,vy:40+Math.random()*120,g:520,t:0,life:0.9+Math.random()*0.4,r:2+Math.random()*4,c:Math.random()<0.5?'70,60,52':'40,30,24'});
   CH.boss={x:w.x,y:(R.oy+R.y0+0.1)*T,y0:(R.oy+R.y0+0.1)*T,s:0.55,a:1,scr:1,dir:1};
   trInit(w.x,(R.oy+R.y0+0.7)*T);trPush(P.x,P.y);CH.lpx=P.x;CH.lpy=P.y;
-  musStop(.12);musGet(B.v2);
+  musPlay(B.v2,0,.06);
   CH.goT=1.6;smashCine21(R,w);
 }
 /* ---------- опасности ---------- */
@@ -7760,7 +7760,7 @@ function hazFire(h,R,o){const oy=R.oy*T;
 function addRubble(R,rb,o){const f=F('rubble',rb.x,rb.y,rb.w,rb.h,{room:R});f.lx=f.x;f.ly=f.y;f.x=f.lx+o;f.y=f.ly+R.oy*T;R.furn.push(f);M.furn.push(f);}
 /* ---------- бомбы: круги на полу предупреждают, куда упадёт ---------- */
 function bombUpdate(dt){
-  if(CH.st==='run'&&CH.boss){CH.bombT-=dt;if(CH.bombT<=0){CH.bombT=(CH.which===2?3.0:4.0)+Math.random()*(CH.which===2?1.6:2.0);throwBomb();}}
+  if(CH.st==='run'&&CH.boss){CH.bombT-=dt;if(CH.bombT<=0){CH.bombT=(CH.which===2?5.0:6.0)+Math.random()*2.4;throwBomb();}}
   CH.bombs=CH.bombs.filter(b=>{b.t+=dt;
     if(!b.tick&&b.t>=b.dur-0.34){b.tick=true;os18('sine',1150,770,0.19,0.055,0);}
     if(b.t>=b.dur&&!b.ex){b.ex=true;explode(b);if(state!=='play')return false;}return b.t<b.dur+0.1;});
@@ -10923,7 +10923,7 @@ function dupeAdd(R,x,fy,num){for(let i=R.wall.length-1;i>=0;i--){const v=R.wall[
 /* при генерации: в каждой ~8-й комнате после 12-й */
 const finishRoomD=finishRoom;
 finishRoom=function(C){const ok=finishRoomD(C);if(!ok)return ok;const R=C.R;
-  if(R.n>=12&&!R.final&&!R.dark&&!CHASE_T[R.type]&&!chaseZone(R.n)&&!['biglib','antelib','lobby','treasure'].includes(R.type)&&R.n!==RUN.last-1&&rnd()<0.13){
+  if(R.n>=12&&!R._beC&&!R.final&&!R.dark&&!CHASE_T[R.type]&&!chaseZone(R.n)&&!['biglib','antelib','lobby','treasure'].includes(R.type)&&R.n!==RUN.last-1&&rnd()<0.13){
     const S=dupeSpots(R);if(S.length){const k0=S.filter(q=>!q[2].length).length,p=S[Math.floor(rnd()*(k0||S.length))];const keep=R.furn.slice();dupeClear(R,p[2]);const w=dupeAdd(R,p[0],p[1],dupeNum(R.n,rnd()));if(!roomOK(R)){R.wall.splice(R.wall.indexOf(w),1);R.furn.length=0;keep.forEach(f=>R.furn.push(f));}}}
   return ok;};
 /* админка: прямо в этой комнате */
@@ -11072,12 +11072,12 @@ function chAttack(){
 }
 function chase9Tick(dt){if(!chRunning()||state!=='play'){CH9.vig=Math.max(0,CH9.vig-dt*2);return;}const bs=CH.boss;if(!bs||CH.st!=='run')return;
   const L=trLen(),gap=L-CH.sB;
-  CH9.atkT-=dt;if(CH9.atkT<=0&&CH.grace<=0){CH9.atkT=(CH.which===2?2.2:2.7)+Math.random()*1.3;chAttack();}
+  CH9.atkT-=dt;if(CH9.atkT<=0&&CH.grace<=0){CH9.atkT=(CH.which===2?4.8:5.6)+Math.random()*2.4;chAttack();}
   for(const l of CH9.lanes){l.t+=dt;if(l.t>l.warn&&l.t<l.warn+l.act&&!l.hit&&P.x>=l.x0&&P.x<=l.x1&&Math.floor(P.y/T)===l.y&&HP.inv<=0){l.hit=true;hurt(14,'hazard',{tag:'lane',sh:8,slow:0.4,iv:1});if(state!=='play')return;}
     if(!l.burst&&l.t>l.warn){l.burst=1;try{SND.tentacle(1);}catch(e){}shake=Math.max(shake,5);for(let x=l.x0;x<l.x1;x+=14)MON.fx.push({k:'chunk',x,y:(l.y+0.6)*T,vx:(Math.random()-0.5)*40,vy:-60-Math.random()*60,g:420,t:0,life:0.6,r:1.5+Math.random()*2,c:'120,70,200'});}}
   CH9.lanes=CH9.lanes.filter(l=>l.t<l.warn+l.act+0.3);
   /* 3) трещины на полу за Мороком */
-  if(Math.random()<dt*9&&bs.fx!=null&&morTrailSite(bs.fx,bs.fy))CH9.cr.push({x:bs.fx+(Math.random()-0.5)*30,y:bs.fy+(Math.random()-0.5)*20,a:Math.random()*6,t:0,life:3+Math.random()*2,s:6+Math.random()*10});
+  if(false)CH9.cr.push({x:bs.fx+(Math.random()-0.5)*30,y:bs.fy+(Math.random()-0.5)*20,a:Math.random()*6,t:0,life:3+Math.random()*2,s:6+Math.random()*10});
   CH9.cr.forEach(c=>c.t+=dt);CH9.cr=CH9.cr.filter(c=>c.t<c.life);
   CH9.vig+=((Math.max(0,1-gap/(T*7)))-CH9.vig)*Math.min(1,dt*3);}
 const chUpdate9=chUpdate;chUpdate=function(dt){chUpdate9(dt);try{chase9Tick(dt);}catch(e){console.error(e);}if(!chRunning()){CH9.lanes=[];}};
@@ -11334,7 +11334,7 @@ function adminToChase(){if(mode!=='run')startRun();const B=RUN.boss;chReset();mu
 // При позднем старте первой погони админский тест завершаем до преддверия.
 function setSecondChase(B,on){
   B.two=on;
-  B.k2=Math.min(4,100*centOf(B.c)+48-B.post);
+  B.k2=Math.min(9,100*centOf(B.c)+47-B.post);
   B.end2=B.post+B.k2;
   for(let k=Math.max(RUN.b+1,B.post+1);k<RUN.rooms.length;k++)RUN.rooms[k]=null;
 }
@@ -14753,9 +14753,9 @@ Object.assign(KW_IC,{
 RUN.last=1e9;
 function centOf(n){return Math.max(0,Math.floor((n-1)/100));}
 function bossPlanK(k){srand(hash3(RUN.seed,k,4242));for(let i=0;i<3;i++)rnd();
-  // Сначала бросок за весь забег. Оставляем место до 048, если будет продолжение.
-  const base=k*100,k1=6,k2=4,two=rnd()<0.33;
-  const c=base+rr2(30,two?47-k1-1-k2:40),end2=c+k1+1+k2;
+  // Погоня всегда начинается в 20–25 комнате сотни; даже вдвоём с продолжением она кончается до 048.
+  const base=k*100,k1=12,k2=9,two=rnd()<0.33;
+  const c=base+rr2(20,25),end2=c+k1+1+k2;
   const B={c,k1,post:c+k1+1,two,k2,end2,v2:rnd()<0.5?'chase2a':'chase2b',cent:k};srand(Date.now());return B;}
 bossPlan=function(){RUN.boss=bossPlanK(0);INF.cent=0;};
 const pickType10=pickType;
@@ -19346,18 +19346,18 @@ function pose25(A){
   const fs=sd?0:rn*(an?0.1:0.13),TH=D.T*(1-fs)*(1-0.07*sn),hy=-(D.L-crouch)+bob-hover,sway=(A.hipx||0)+(1-wk)*Math.sin(t*1.1)*0.5+(sd?0:-Math.sin(ph)*0.9*wk),hx=sway;
   const w=(x,y)=>[hx+Math.cos(rot)*x-Math.sin(rot)*y,hy+Math.sin(rot)*x+Math.cos(rot)*y];
   /* ноги */
-  const str=mx25(mx25(0,6.4,wk),an?6.4:11,rn)*(1-0.35*sn),lf=mx25(3.3,an?3:7.6,rn)*wk+sn*1.4*wk,legs=[];
+  const str=mx25(mx25(0,6.4,wk),an?6.4:11,rn)*(1-0.35*sn),lf=mx25(3.3,an?3:7.6,rn)*wk+sn*1.4*wk,legs=[],hop34=(A.hop||0)*gr;
   for(const d of [-1,1]){const pu=ph+(d>0?Math.PI:0),cc=Math.cos(pu),lift=Math.max(0,-Math.sin(pu))*lf,hw=sd?-d*s*1.5:d*(an?3.4:4.1);
     const hip=[hx+hw*(1+(A.fat||0)*0.6),hy+0.6];let ank,rt=0;
-    if(sd){ank=[hx*0.4+hw*0.6+s*(cc*str+(1-wk)*(-d*s*0.4)),-3.2-lift];rt=wk*(cc>0?-0.32*cc*(lift>0.4?1:0.6):0.75*-cc*(lift>0.2?1:0.25));}
-    else ank=[hw*(1.02+0.12*rn),-3.2-lift+cc*1.7*wk*(back?-1:1)];
+    if(sd){ank=[hx*0.4+hw*0.6+s*(cc*str+(1-wk)*(-d*s*0.4)),-3.2-lift-hop34];rt=wk*(cc>0?-0.32*cc*(lift>0.4?1:0.6):0.75*-cc*(lift>0.2?1:0.25));}
+    else ank=[hw*(1.02+0.12*rn),-3.2-lift-hop34+cc*1.7*wk*(back?-1:1)];
     if(A.tap&&d>0&&!wk)rt=-0.35*Math.max(0,Math.sin(t*9));
     if(fl>0.01){const k=Math.sin(t*7+d*1.4)*0.9,p=sd?w(-s*(1.2+d*1.1)+k*0.5,D.L-3.6-(d>0?1.6:0)):[hx+hw*0.8,hy+D.L-5.2-(d>0?2.6:0)+k*0.5];ank=[mx25(ank[0],p[0],fl),mx25(ank[1],p[1],fl)];rt=mx25(rt,sd?0.62+0.2:0,fl);}
     const lo=A.lg&&A.lg[d];if(lo){ank=[hx+lo[0],hy+lo[1]];rt=lo[2]||0;}
     const Lg=(D.L-3.8)/2+0.1+0.4*wk+0.7*rn*gr;let kn;
     if(sd){let dx=ank[0]-hip[0],dy=ank[1]-hip[1];const dd=Math.hypot(dx,dy),m=2*Lg-0.05;if(dd>m){ank=[hip[0]+dx/dd*m,hip[1]+dy/dd*m];}
       const e1=shIK(hip,ank,Lg,Lg,1),e2=shIK(hip,ank,Lg,Lg,-1);kn=(e1[0]-e2[0])*s>0?e1:e2;}
-    else{const sl=Math.max(0,2*Lg-Math.hypot(ank[0]-hip[0],ank[1]-hip[1]));kn=[(hip[0]+ank[0])/2+d*(0.3+Math.min(2.6,sl*0.45)),(hip[1]+ank[1])/2-Math.min(1,sl*0.12)];}
+    else{if(!lo){const dx=ank[0]-hip[0],dy=ank[1]-hip[1],dd=Math.hypot(dx,dy),m=2*Lg+0.4;if(dd>m)ank=[hip[0]+dx/dd*m,hip[1]+dy/dd*m];}const sl=Math.max(0,2*Lg-Math.hypot(ank[0]-hip[0],ank[1]-hip[1]));kn=[(hip[0]+ank[0])/2+d*(0.3+Math.min(2.6,sl*0.45)),(hip[1]+ank[1])/2-Math.min(1,sl*0.12)];}
     if(lo&&lo[3])kn=[hx+lo[3][0],hy+lo[3][1]];legs.push({d,hip,kn,ank,rt,far:sd&&d*s>0});}
   /* руки: цели кистей в системе туловища */
   const near=sd?-s:1,arms={};
@@ -19441,7 +19441,7 @@ skinDraw23=function(g,x,y,face,walk,t,moving,dk,kind){
   const sp=cl25(Math.hypot(S.vx,S.vy)/200,0,1),A={kind,t,face:back?'back':'front',dir,turn:S.turn,ph:S.ph,wk:S.wk,rn:S.rn,sn:S.sn,lean:S.lean,sp,hit:S.hit>0?Math.sin(Math.min(1,S.hit*1.6)*Math.PI/2):0,blink:S.bl>0?1:0,sw:P.swing||0,gl:kind==='shini'?S.rn:0,glint:S.rn>0.6?1.5-((S.rn-0.6)/0.4)*1.5:0};
   if(S.sn>0.4&&kind==='shini'){A.lx=Math.sin(t*2.6)*1.5;A.emo=Math.sin(t*0.7)>0.6?'surp':'';}
   if(S.hit>0.2)A.emo=kind==='shini'?'surp':'';
-  if(S.pop>0){const u=1-S.pop;A.hop=Math.sin(u*Math.PI)*9;A.lean+=Math.sin(u*Math.PI*2)*0.12;}
+  if(S.pop>0){const u=1-S.pop;A.hop=Math.sin(u*Math.PI)*7;A.lean+=Math.sin(u*Math.PI*2)*0.12;}
   if(h){A.held=(q,d)=>{q.save();q.scale(1/K25,1/K25);izHeld(q,0,-1,d);q.restore();};}
   const I=idlePose(A);
   if(I)A.turn=0;else if(S.idle>0&&!back)idle25(A);
@@ -19460,7 +19460,7 @@ skinDraw23=function(g,x,y,face,walk,t,moving,dk,kind){
   g.translate(x,y);
   const sr=12*(1-0.03*R.hover),sg=g.createRadialGradient(0,0,0,0,0,sr);sg.addColorStop(0,'rgba(0,0,0,'+(0.55-0.02*R.hover)+')');sg.addColorStop(1,'rgba(0,0,0,0)');
   g.save();g.scale(1,0.36);g.fillStyle=sg;g.beginPath();g.arc(0,0,sr,0,Math.PI*2);g.fill();g.restore();
-  if(S.pop>0){const q=Math.sin(Math.min(1,(1-S.pop)*2.2)*Math.PI);g.scale(1-0.12*q,1+0.14*q);}
+  if(S.pop>0){const q=Math.sin(Math.min(1,(1-S.pop)*2.2)*Math.PI);g.scale(1-0.05*q,1+0.04*q);}
   g.drawImage(c,-OX25,-OY25,c.width/sc,c.height/sc);
   g.restore();};
 /* ---------- прятки: вместо глаз и хвоста Извилины видно саму героиню ---------- */
@@ -19530,15 +19530,19 @@ function beCells(R){
   return out;
 }
 /* ---------- Глаз на люстре: летает под потолком своей комнаты и смотрит. Заметил — свой скример, который отнимает много здоровья и может убить ---------- */
-const BE_DMG=60,BE_HANG=58,BE_FAST=.72,BE_P=[.12,.68],BE_REST=3;
-const beNeed=R=>Math.max(3,Math.min(6,Math.round(beArea(R)/32)));
+const BE_DMG=35,BE_HANG=58,BE_FAST=.6,BE_P=[.12,.68],BE_REST=3;
+const beNeed=R=>Math.max(4,Math.min(9,Math.round(beArea(R)/20)));
 const beHides=R=>R.furn.filter(f=>f.k==='wardrobe'||f.k==='bed').length;
-const beOK=R=>!(R.gala||R.final||R.n<12||R.n%100>=98||R.n%100===0||BE_BAD.includes(R.type)||chaseZone(R.n));
+const beOK=R=>!(R.gala||R.final||R.n<=100||R.n%100>=98||R.n%100===0||BE_BAD.includes(R.type)||chaseZone(R.n));
 {const _x=extraHide;extraHide=function(C){_x(C);const R=C.R;if(!beOK(R))return;const dk=!!R.dark,ar=beArea(R);R._beU=rnd();if(ar<(dk?60:110)||R._beU>=BE_P[+dk])return;
+  R._beC=1;/* здесь может жить Око, значит других монстров не будет */for(const f of R.furn)if(f.mimic)f.mimic=false;
   const dyn=R.wall.filter(w=>w.dyn),fs=faceList(C).filter(p=>p[0]>=1&&p[0]<=R.iw-1&&!C.side.has(p[0]+','+(p[1]+1))&&!dyn.some(w=>Math.abs(w.lx/T-.5-p[0])<2.4)&&!R.doors.some(d=>d.o==='n'&&Math.abs(d.lx-p[0])<2.2));
   const far=p=>{let d=99;for(const f of R.furn)if(f.k==='wardrobe'||f.k==='bed')d=Math.min(d,Math.hypot((f.x+f.w/2)/T-p[0]-1,(f.y+f.h/2)/T-p[1]-1.3));return d;};
-  let cutN=0;for(let t=0;t<40&&fs.length&&beHides(R)<beNeed(R);t++){let b=0,bs=-1;fs.forEach((p,i)=>{const q=far(p)+rnd()*.8;if(q>bs){bs=q;b=i;}});if(bs<3.2)break;const p=fs.splice(b,1)[0];let ok=0;for(const o of [.2,-.3,.6])if(!ok&&cPut(C,'wardrobe',p[0]+o,p[1]+1,1.6,.6))ok=1;
-    if(!ok){/* мешает мелочь у стены: убираем её и ставим шкаф */const x=p[0]+.2,y=p[1]+1,q=R.furn.filter(f=>['plant','vase','statue','crate','barrel','flamp','bench','shelf','piano','clock','armchair','chair','chairb'].concat(cutN<2?['dresser','locker','filecab']:[]).includes(f.k)&&!f.secret&&!f.need&&!f.lever&&f.x<(x+1.8)*T&&f.x+f.w>(x-.2)*T&&f.y<(y+.8)*T&&f.y+f.h>(y-.1)*T);if(q.length&&q.length<4){const keep=R.furn.slice();R.furn=R.furn.filter(f=>!q.includes(f));if(!cPut(C,'wardrobe',x,y,1.6,.6))R.furn=keep;else if(q.some(f=>f.search))cutN++;}}}};}
+  let cutN=0;for(let t=0;t<40&&fs.length&&beHides(R)<beNeed(R);t++){let b=0,bs=-1;fs.forEach((p,i)=>{const q=far(p)+rnd()*.8;if(q>bs){bs=q;b=i;}});if(bs<2.5)break;const p=fs.splice(b,1)[0];let ok=0;for(const o of [.2,-.3,.6])if(!ok&&cPut(C,'wardrobe',p[0]+o,p[1]+1,1.6,.6))ok=1;
+    if(!ok){/* мешает мелочь у стены: убираем её и ставим шкаф */const x=p[0]+.2,y=p[1]+1,q=R.furn.filter(f=>['plant','vase','statue','crate','barrel','flamp','bench','shelf','piano','clock','armchair','chair','chairb'].concat(cutN<2?['dresser','locker','filecab']:[]).includes(f.k)&&!f.secret&&!f.need&&!f.lever&&f.x<(x+1.8)*T&&f.x+f.w>(x-.2)*T&&f.y<(y+.8)*T&&f.y+f.h>(y-.1)*T);if(q.length&&q.length<4){const keep=R.furn.slice();R.furn=R.furn.filter(f=>!q.includes(f));if(!cPut(C,'wardrobe',x,y,1.6,.6))R.furn=keep;else if(q.some(f=>f.search))cutN++;}}}
+  /* у стен места не хватило — шкафы встают посреди комнаты, чтобы до укрытия всегда было близко */
+  const fc=[...C.floor].filter(k=>!C.res.has(k)).map(k=>k.split(',').map(Number)).filter(p=>p[0]>=2&&p[0]<=R.iw-2&&C.floor.has((p[0]+1)+','+p[1])&&C.floor.has(p[0]+','+(p[1]+1))&&C.floor.has((p[0]+1)+','+(p[1]+1))&&!C.side.has(p[0]+','+p[1]));
+  for(let t=0;t<30&&fc.length&&beHides(R)<9;t++){let b=0,bs=-1;fc.forEach((p,i)=>{const q=far(p)+rnd()*.5;if(q>bs){bs=q;b=i;}});if(bs<(beHides(R)<beNeed(R)?3:4.6))break;const p=fc.splice(b,1)[0];for(const oy of [.2,0])if(cPut(C,'wardrobe',p[0]+.2,p[1]+oy,1.6,.6,{mg:.45}))break;}};}
 function beMake(x,y,grace,i){
   return{x,y,ax:x,ay:y,lx:0,ly:0,sp:Array.from({length:1},(_,k)=>({x:x+Math.cos(k*2.1)*1.5*T,y:y+Math.sin(k*2.1)*1.1*T,vx:0,vy:0,has:0,wait:0,tx:x,ty:y})),trace:null,t:0,n:0,spot:0,grace,ph:Math.random()*6,wob:Math.random()*6+(i||0)*2.4,sleep:0,bt:0,bw:0,pick:0,h:0,fl:[1,1],sw:0,bn:0,lid:grace>0?.0:1,look:0,lookY:0,blink:1.5+Math.random()*3,blinkT:0};
 }
@@ -19548,8 +19552,8 @@ function beEnter(R){
   const dk=!!R.dark||!!(R.offL&&R.offL.size);
 if(R._be===undefined){
     const rest=R.n>(BE.last||0)&&R.n-(BE.last||0)<BE_REST,u=R._beU===undefined?Math.random():R._beU;
-    R._be=!rest&&beArea(R)>=(dk?60:110)&&u<BE_P[+dk]&&beHides(R)>=2?(Math.random()<(dk?.3:.15)?2:1):0;
-    if(R.n<=(BE.free||0))R._be=0;
+    R._be=!rest&&beArea(R)>=(dk?60:110)&&u<BE_P[+dk]&&beHides(R)>=4?1:0;
+    if(R.n<=(BE.free||0)||monBusy()||MON.force.next||R.wall.some(w=>w.k==='fakedoor'))R._be=0;
     if(R._be)BE.last=R.n;
   }
   // Прошёл дальше — в пройденную комнату Око уже не возвращается.
@@ -19581,7 +19585,7 @@ function beSpotsTick(e,dt){
   if(m){
     m.age+=dt;
     if(m.age>.22&&e.sp.some(q=>Math.hypot(q.x-m.x,q.y-m.y)<1.55*T))m.scan+=dt;
-    if(m.age>5.6||m.scan>2.65){e.trace=null;for(const q of e.sp){q.has=0;q.wait=0;}}
+    if(m.age>3.6||m.scan>1.8){e.trace=null;for(const q of e.sp){q.has=0;q.wait=0;}}
   }
   e.sp.forEach((q,k)=>{
     let tx,ty,cap;
@@ -19728,14 +19732,16 @@ function beTick(dt){
     e.lid+=(lidT-e.lid)*(1-Math.exp(-dt*(lidT<e.lid?16:5)));
     let lvl=0;
     if(!P.hidden&&e.grace<=0&&awake){
-      for(const q of e.sp)lvl=Math.max(lvl,sm01((1.12-Math.hypot((P.x-q.x)/(htRX*T),(P.y-q.y)/(htRY*T)))/.79));
-      if(held()==='lantern')lvl=Math.max(lvl,.86*sm01((7-Math.hypot(P.x-e.x,P.y-e.y)/T)/2.35));
+      for(const q of e.sp)lvl=Math.max(lvl,sm01((1.0-Math.hypot((P.x-q.x)/(htRX*T),(P.y-q.y)/(htRY*T)))/.79));
+      if(held()==='lantern')lvl=Math.max(lvl,.7*sm01((4.6-Math.hypot(P.x-e.x,P.y-e.y)/T)/2));
     }
     if(lvl>.06){
-      const was=e.spot;e.spot=Math.min(1,e.spot+dt*(.17+.58*lvl));
+      const was=e.spot;e.spot=Math.min(1,e.spot+dt*(.1+.36*lvl));
       if(was<.15&&e.spot>=.15){try{bellRoar(.45);}catch(er){}learnCase('eye',1);}
       if(e.spot>=.15){e.trace={x:P.x,y:P.y,age:0,scan:0};}
-    }else e.spot=Math.max(0,e.spot-dt*(P.hidden?1.74:1.05));
+    }else e.spot=Math.max(0,e.spot-dt*(P.hidden?2.2:1.5));
+    /* раз в несколько секунд само закрывается: окно, чтобы перебежать к следующему укрытию */
+    if(awake&&e.grace<=0&&!e.trace&&e.spot<=0){e.nap=(e.nap==null?7+Math.random()*3:e.nap)-dt;if(e.nap<=0){e.nap=7+Math.random()*4;e.sleep=3.4;}}
     if(e.spot>=1){if(SCR.k)e.spot=.95;else{e.trace=null;beScare(e);}}
   }
   // Глаза зовут друг друга: заметил один — остальные тоже идут на игрока.
@@ -20088,9 +20094,10 @@ finishRoom=function(C){
 const monEnterInv=monEnter;
 monEnter=function(R){
   if(R&&R.type==='invite'){BE.list=[];BE.R=R;return;}
-  const r=monEnterInv(R);
+  /* сначала решаем, живёт ли здесь Око: если да — других монстров в комнате нет */
   try{beEnter(R);}catch(e){console.error(e);}
-  return r;
+  if(R&&R._be>0&&BE.R===R&&BE.list.length){MON.since++;for(const m of MON.list)if(!m.big)m.dead=true;return;}
+  return monEnterInv(R);
 };
 const interactablesInv=interactables;
 interactables=function(){
@@ -20871,9 +20878,9 @@ const drawJumpscareM=drawJumpscare;drawJumpscare=function(t){if(SCR.k!=='boss')r
 /* ================= 28. ПОГОНЯ МОРОКА ЗАНОВО =================
    Морок летит с одной постоянной скоростью прямо в Извилину: сквозь стены и мебель, а не по её следам.
    За ним отель проваливается в пустоту, впереди рушатся пол и потолок, под ногами слизь и руки,
-   а в залах-развилках надо выбирать, куда бежать: верную дорогу показывают голубые огоньки. */
+   а в залах-развилках надо выбирать, куда бежать: верную дорогу выдаёт лишь едва заметная пыль на сквозняке. */
 const C28={fall:new Map(),front:-1e9,seen:-1e9,br:[],fly:[],dec:[],inW:false,brT:0,sq:0,bt:-1,evT:0,near:0,tx:0};
-const V28={1:180,2:186};
+const V28={1:148,2:154};
 const gX28=x=>x+M.gx0*T,gY28=y=>y+M.gy0*T,key28=(gx,gy)=>(gx+20000)*4000+gy+2000;
 function fallen28(tx,ty){return C28.fall.size>0&&C28.fall.has(key28(tx+M.gx0,ty+M.gy0));}
 function reset28(){C28.fall.clear();C28.front=-1e9;C28.br=[];C28.fly=[];C28.dec=[];C28.inW=false;C28.brT=0;C28.near=0;}
@@ -20883,7 +20890,9 @@ const chaseGo28=chaseGo;chaseGo=function(){chaseGo28();reset28();};
 /* ---------- полёт ---------- */
 function morFly28(dt,bs){
   if(bs.fx==null){bs.fx=bs.x;bs.fy=bs.y+T*0.95;}
-  const v=V28[CH.which]||V28[1],dx=P.x-bs.fx,dy=P.y-bs.fy,d=Math.hypot(dx,dy)||1,st=Math.min(d,v*dt);
+  const dx=P.x-bs.fx,dy=P.y-bs.fy,d=Math.hypot(dx,dy)||1;
+  /* рядом он заметно медленнее героя — всегда можно оторваться; далеко отстав, поднажимает, но догнать не может */
+  const v=mx25(V28[CH.which]||V28[1],186,Math.max(0,Math.min(1,(d-T*6.5)/(T*3.5)))),st=Math.min(d,v*dt);
   bs.fx+=dx/d*st;bs.fy+=dy/d*st;
   bs.x=bs.fx;bs.y=bs.fy-T*0.95+Math.sin(tNow*3)*5;bs.dir=dx>=0?1:-1;bs.a=1;
   const gap=d-st,near=Math.max(0,Math.min(1,(T*4-gap)/(T*2)));
@@ -20894,7 +20903,7 @@ function morFly28(dt,bs){
   CH.sB=trLen()-gap;
   breach28(dt,bs);return gap;}
 /* пробивает стены и расшвыривает мебель */
-function breach28(dt,bs){
+function breach28(dt,bs){return;/* проходит сквозь стены и мебель, ничего не ломая */
   C28.brT-=dt;const tx=Math.floor(bs.fx/T),ty=Math.floor((bs.fy-T*0.4)/T),c=M.g[ty]&&M.g[ty][tx],solid=c!==undefined&&c!=='.'&&!(c==='D'&&(()=>{const d=doorAt(tx,ty);return d&&(d.st==='broken'||d.st==='free');})());
   const edge=solid&&(isFloor(M,tx-1,ty)||isFloor(M,tx+1,ty)||isFloor(M,tx,ty+1)||isFloor(M,tx,ty-1));
   if(edge){const gx=tx+M.gx0,gy=ty+M.gy0;
@@ -20915,7 +20924,7 @@ function chunks28(x,y,n,v,cols){const m=Math.min(n,200-MON.fx.length);for(let i=
 
 /* ---------- пустота позади: плитки проваливаются вслед за Мороком ---------- */
 function sink28(gx,gy,age){const k=key28(gx,gy);if(C28.fall.has(k))return false;C28.fall.set(k,{gx,gy,b:tNow-(age||0),r:(h10(gx*7+gy,3)-0.5)*3,d:h10(gx+gy*5,8)-0.5});return true;}
-function void28(all){const bs=CH.boss;if(!bs||bs.fx==null)return;
+function void28(all){return;/* отель за Мороком остаётся целым */const bs=CH.boss;if(!bs||bs.fx==null)return;
   const want=Math.min(gX28(bs.fx)+T*0.1,gX28(P.x)-T*2.4);if(want>C28.front)C28.front=want;
   const fc=Math.floor(C28.front/T)-M.gx0,x0=all?0:Math.max(0,fc-3),x1=Math.min(M.w-1,fc+1);let n=0;
   for(let x=x0;x<=x1;x++)for(let y=0;y<M.h;y++){const gx=x+M.gx0,gy=y+M.gy0;
@@ -20956,10 +20965,10 @@ function lastRoom28(C){const R=C.R,iw=rr2(20,22),ih=5,y0=cBody(C,iw,ih);if(C.fai
   for(let x=3;x<iw-2;x+=rr2(4,5))cPut(C,rnd()<0.5?'wardrobe':'dresser',x+0.1,y0,rnd()<2?1.6:1.5,0.6);
   R.final28=1;}
 const bpChase28=BP.chase;BP.chase=function(C){
-  const R=C.R,B=RUN.boss||{c:0,k1:6,post:7,k2:4,two:false},two=!!(B.two&&R.n>B.post),idx=two?R.n-B.post:R.n-B.c,last=two?B.k2:B.k1;
-  const s=hash3(RUN.seed,B.c,two?91:90)%2,plan=two?(s?['3','z','2','L']:['2','z','3','L']):(s?['0','2','z','3','p','L']:['0','3','z','2','p','L']);
-  const w=(C.at||0)>=14?'0':(plan[idx-1]||'0');
-  if(w==='2'||w==='3'||w==='p'||w==='L'){C.mir=false;R.chase=two?2:1;R.chI=idx;R.chLast=idx>=last;R.fire=idx>=last-2||(two&&idx>=2);
+  const R=C.R,B=RUN.boss||{c:0,k1:12,post:13,k2:9,two:false},two=!!(B.two&&R.n>B.post),idx=two?R.n-B.post:R.n-B.c,last=two?B.k2:B.k1;
+  const s=hash3(RUN.seed,B.c,two?91:90)%2,plan=two?(s?['3','z','0','2','z','p','0','3']:['2','z','p','0','3','z','0','2']):(s?['0','2','z','0','3','z','p','0','2','z','3']:['0','3','z','p','0','2','z','3','0','z','2']);
+  const w=(C.at||0)>=14?'0':idx>=last?'L':(plan[idx-1]||'0');
+  if(w==='2'||w==='3'||w==='p'||w==='L'){C.mir=false;R.chase=two?2:1;R.chI=idx;R.chLast=idx>=last;R.fire=idx>=last-(two?3:2);
     if(w==='L')lastRoom28(C);else forkRoom28(C,w==='3',w==='p'?'pick':w==='3'?'bad':two?'pick':'bad');
     if(C.fail)return;cCorners(C,{s:['flamp'],p:0.3});C.wd={pw:0.25,win:0.4,sp:3};return;}
   const at=C.at;if(w==='0')C.at=99;C.want28=w;try{bpChase28(C);}finally{C.at=at;}
@@ -21243,6 +21252,8 @@ function ant29(g,x0,y0,x1,y1,k){g.strokeStyle=IZC.stalk;g.lineWidth=1.5;g.lineCa
   const r=5+3.6*k;glowAt(g,x1,y1,r,'255,220,95',0.35+0.6*k);const og=g.createRadialGradient(x1-0.7,y1-0.7,0,x1,y1,2.6);og.addColorStop(0,k>0.5?'#fffbe0':'#f0dca0');og.addColorStop(0.6,k>0.5?'#ffe24a':'#d6b23a');og.addColorStop(1,'#d89a10');g.fillStyle=og;g.beginPath();g.arc(x1,y1,2.4,0,7);g.fill();}
 /* лапа от плеча до точки */
 function limb29(g,n,a,h,q,wd){const dx=h[0]-a[0],dy=h[1]-a[1],d=Math.hypot(dx,dy)||1;g.save();g.translate((a[0]+h[0])/2,(a[1]+h[1])/2);g.rotate(Math.atan2(dy,dx)-Math.PI/2);g.scale(wd||1,cl29(d/8.6,0.72,2));pt29(g,n,q);g.restore();}
+/* лапа бегуна: не длиннее, чем расстояние между суставами */
+function limb34(g,n,a,h,q,wd){const dx=h[0]-a[0],dy=h[1]-a[1],d=Math.hypot(dx,dy)||1;g.save();g.translate((a[0]+h[0])/2,(a[1]+h[1])/2);g.rotate(Math.atan2(dy,dx)-Math.PI/2);g.scale(wd||1,cl29((d+2)/8.6,0.42,1.05));pt29(g,n,q);g.restore();}
 function wing29(g,x,y,s,op,al,q,kx){g.save();g.translate(x,y);g.scale(s*(kx||1),1);g.rotate(-0.6-op);g.globalAlpha*=al;pt29(g,'wg',q);g.restore();}
 function foot29(g,n,x,y,r,q){g.save();g.translate(x,y);g.rotate(r||0);pt29(g,n,q);g.restore();}
 /* ---- герой целиком: (0,0) — пол, смотрит вправо, вниз или вверх ---- */
@@ -21251,15 +21262,16 @@ function iz29(g,A,q){
   const bob=wk*(Math.abs(c)*2.3-0.6)*(1-sn*0.6)+(A.hop||0),crouch=sn*3.4+sit*3.6+(A.duck||0),sy=(1+A.sq)*(1-0.05*sn+br*0.012+(A.st||0)*0.09),sx=1-A.sq*0.8-br*0.006-(A.st||0)*0.05;
   const earA=A.ear||0,fl=A.flap||0,gl=A.glow==null?1:A.glow;
   const anten=(x0,y0,tx,ty,i)=>{const a=A.an[i];ant29(g,x0,y0,tx+a[0]*A.s,ty+a[1],gl);};
-  if(A.face==='side'&&rn>0.5){/* бег: корпус вперёд, колени выше, локти согнуты */
-    const fl2=Math.abs(c2),up=-6.4-2.6*fl2,tl=0.2+0.03*Math.sin(ph*2);A.gy=up;
-    const foot=o=>{const p=ph+o,x=Math.cos(p),k=Math.max(0,-Math.sin(p));return[1.5+x*11.5,-k*7.4-Math.max(0,-x)*k*3-2*Math.pow(fl2,3),x>0?-0.35*x*(k>0.05?1:0.6):0.95*-x*(k>0.05?1:0.45)];};
-    const leg=(o,n,fn)=>{const f=foot(o),h=[-0.6,-7.4+up+2],a=[f[0]-1.2*Math.sin(f[2]),f[1]-3.8],k1=shIK(h,a,6.4,6.4,1),k2=shIK(h,a,6.4,6.4,-1),kn=k1[0]>k2[0]?k1:k2;limb29(g,n,h,kn,q,1.2);limb29(g,n,kn,a,q,0.98);foot29(g,fn,f[0],f[1],f[2],q);};
-    const sh=[4,-18.6+up],arm=(o,n)=>{const v=Math.cos(ph+o),h=[sh[0]+1.2+v*8.6,sh[1]+6.2-Math.max(0,v)*7.6+Math.max(0,-v)*0.6],k1=shIK(sh,h,5.4,5.6,1),k2=shIK(sh,h,5.4,5.6,-1),el=k1[0]<k2[0]?k1:k2;limb29(g,n,sh,el,q,0.95);limb29(g,n,el,h,q,1);return h;};
-    arm(0,'pwd');leg(Math.PI,'pwd','fd');A.drawTail();wing29(g,-4,-22+up,-1,0.35+fl,0.7,q,0.8);
-    g.save();g.translate(-0.5,-4+up);g.rotate(tl);g.scale(sx,sy);g.translate(0,4);pt29(g,'bs',q);g.restore();
-    leg(0,'pw','fs');wing29(g,-4.6,-22+up,-1,0.5+fl,0.95,q);
-    g.save();g.translate(4.6,-20+up);g.rotate(0.07+(A.htilt||0)+Math.sin(ph*2-0.7)*0.04);g.translate(0,20+Math.sin(ph*2-0.9)*0.8);head();g.restore();
+  if(A.face==='side'&&rn>0.5){/* бег: короткие лапы одной длины, колено вперёд, пятка назад, локти согнуты и почти не гуляют */
+    const fl2=c2*c2,up=-3.1-1.7*fl2,tl=0.15+0.025*Math.sin(ph*2);A.gy=up;
+    const foot=o=>{const p=ph+o,x=Math.cos(p),k=Math.max(0,-Math.sin(p));return[1+x*7.6-k*0.8,-k*4.6-Math.max(0,-x)*k*1.6-1.5*fl2*fl2,x>0?-0.3*x*(k>0.05?1:0.6):0.8*-x*(k>0.05?1:0.4)];};
+    const leg=(o,n,fn)=>{const f=foot(o),h=[-0.4,-5.4+up];let a=[f[0]-1.1*Math.sin(f[2]),f[1]-3.6];const dx=a[0]-h[0],dy=a[1]-h[1],d=Math.hypot(dx,dy),m=8.9;/* дальше своей длины лапа не тянется: стопа подъезжает к телу */if(d>m){const ox=a[0],oy=a[1];a=[h[0]+dx/d*m,h[1]+dy/d*m];f[0]+=a[0]-ox;f[1]+=a[1]-oy;}
+      const k1=shIK(h,a,4.5,4.5,1),k2=shIK(h,a,4.5,4.5,-1),kn=k1[0]>k2[0]?k1:k2;limb34(g,n,h,kn,q,1.2);limb34(g,n,kn,a,q,1);foot29(g,fn,f[0],f[1],f[2],q);};
+    const sh=[3.4,-17.6+up],arm=(o,n)=>{const v=Math.cos(ph+o),h=[sh[0]+2.4+v*4.6,sh[1]+6.4-Math.max(0,v)*2.6-Math.max(0,-v)*0.7],k1=shIK(sh,h,4.2,4.4,1),k2=shIK(sh,h,4.2,4.4,-1),el=k1[0]<k2[0]?k1:k2;limb34(g,n,sh,el,q,0.95);limb34(g,n,el,h,q,1);return h;};
+    arm(0,'pwd');leg(Math.PI,'pwd','fd');A.drawTail();wing29(g,-4,-22+up,-1,0.3+fl,0.7,q,0.8);
+    g.save();g.translate(-0.3,-4+up);g.rotate(tl);g.scale(sx,sy);g.translate(0,4);pt29(g,'bs',q);g.restore();
+    leg(0,'pw','fs');wing29(g,-4.6,-22+up,-1,0.42+fl,0.95,q);
+    g.save();g.translate(3.4,-20+up);g.rotate(0.05+(A.htilt||0)+Math.sin(ph*2-0.7)*0.03);g.translate(0,20+Math.sin(ph*2-0.9)*0.7);head();g.restore();
     const h=arm(Math.PI,'pw');A.hand=[h[0]+1,h[1]-0.5];return;}
   function head(){/* голова сбоку, в исходных координатах */
     ear29('esf',-6.2,-38.3,-earA*0.9-rn*0.55);pt29(g,'hs',q);eyes29(g,[[6.8,-31.2,3.2,4.2,0.8]],A);mouth29(g,12,-25.4,A,1);ear29('esn',1.1,-40.4,-earA-rn*0.6+(A.tw[1]||0));
@@ -21278,12 +21290,12 @@ function iz29(g,A,q){
     g.save();g.translate(0,-20+up);g.rotate(tilt*0.5+(A.htilt||0)+Math.sin(ph*2-0.7)*0.035*wk);g.translate(sn*2.2,20+(A.hy||0)+Math.sin(ph*2-0.9)*0.7*wk+br*0.35+sn*1.2);head();g.restore();
     if(A.pR)limb29(g,'pw',[2.4,-17.5+up],pw,q);
     A.hand=[pw[0]+1,pw[1]-0.5];return;}
-  const back=A.face==='back',up=-bob+crouch-rn*(5+2.4*Math.abs(c2)),lean=(A.lean||0)*0.6+c*0.035*wk+c*0.06*rn;
-  const lf=d=>{const p=d<0?c:-c;return-Math.max(0,p)*3.4*wk;},feet=()=>{for(const d of [-1,1]){const k=Math.max(0,d<0?c:-c),z=(d<0?-c2:c2)*0.9,fx=d*mx29(5+sn*1.2+sit*2.4,4.6+k*0.8,rn),fy=mx29(lf(d)+(back?0:z*wk),-k*(back?9.5:7.6)-1.6*Math.pow(Math.abs(c2),3)+z*0.8,rn)+sit*0.6,X=fx+(A.hx||0)*0.3,Y=Math.min(0.6,fy);
-    if(rn>0.3)limb29(g,back?'pw':'pwd',[d*4.4+(A.hx||0),-5.6+up],[X,Y-3.4-(back?0:k*1.2)],q,1.2);foot29(g,'ft',X,Y,d*(sit*0.55)+(A.tapF&&d>0?-0.25*Math.max(0,Math.sin(t*9)):0),q);}};
+  const back=A.face==='back',up=-bob+crouch-rn*(2+1.5*c2*c2),lean=(A.lean||0)*0.6+c*0.035*wk+c*0.06*rn;
+  const lf=d=>{const p=d<0?c:-c;return-Math.max(0,p)*3.4*wk;},feet=()=>{for(const d of [-1,1]){const k=Math.max(0,d<0?c:-c),z=(d<0?-c2:c2)*0.9,fx=d*mx29(5+sn*1.2+sit*2.4,4.6+k*0.8,rn),fy=mx29(lf(d)+(back?0:z*wk),-k*(back?6.4:5)-1.2*c2*c2*c2*c2+z*0.6,rn)+sit*0.6,X=fx+(A.hx||0)*0.3,Y=Math.min(0.6,fy);
+    if(rn>0.3)limb34(g,back?'pw':'pwd',[d*4.4+(A.hx||0),-5.2+up],[X,Y-3.4-(back?0:k*0.8)],q,1.2);foot29(g,'ft',X,Y,d*(sit*0.55)+(A.tapF&&d>0?-0.25*Math.max(0,Math.sin(t*9)):0),q);}};
   const body=n=>{g.save();g.translate((A.hx||0),up);g.translate(0,-3);g.rotate(lean);g.scale(sx,sy);g.translate(0,3);pt29(g,n,q);g.restore();};
   const pawT=d=>{const o=d<0?A.pL:A.pR;if(o)return o;const s=d<0?c:-c,p=ph+(d>0?0.5:0);let x=d*(11.2-0.6*Math.max(0,s)*wk),y=-9.4+s*2.6*wk+up;x=mx29(x,d*5.4,sn);y=mx29(y,-16+up+Math.sin(t*3.4+d)*0.9,sn);
-    const v=d<0?-c:c;x=mx29(x,d*(10.6-Math.max(0,v)*4.2),rn);y=mx29(y,-13+up-Math.max(0,v)*(back?3:7.4)+Math.max(0,-v)*1.6,rn);return[x+(A.hx||0),y];};
+    const v=d<0?-c:c;x=mx29(x,d*(10.8-Math.max(0,v)*2.2),rn);y=mx29(y,-11.6+up-Math.max(0,v)*(back?2:3.4)+Math.max(0,-v)*0.8,rn);return[x+(A.hx||0),y];};
   const paw=d=>{const h=pawT(d);limb29(g,'pw',[d*9+(A.hx||0),-17.8+up],h,q,1);return h;};
   const headT=fn=>{g.save();g.translate((A.hx||0)*1.15,-21+up);g.rotate((A.htilt||0)+lean*0.5+Math.sin(ph-0.7)*0.045*wk);g.translate((A.lx||0)*0.35,21+(A.hy||0)+Math.sin(ph*2-0.9)*0.6*wk+br*0.4+rn*1.2+sn*1.4);fn();g.restore();};
   const ears=(l,r)=>{ear29(l,-8.2,-37.25,-earA-rn*0.45+(A.tw[0]||0));ear29(r,8.2,-37.25,earA+rn*0.45+(A.tw[1]||0));};
@@ -21306,7 +21318,7 @@ function step29(face,moving){
   S.vx+=((ok?dx/dt:0)-S.vx)*k(16);S.vy+=((ok?dy/dt:0)-S.vy)*k(16);
   const run=moving&&(P.boost>0||chRunning()||ADM.fast)?1:0;S.wk+=((moving?1:0)-S.wk)*k(13);S.rn+=(run-S.rn)*k(11);S.sn+=((SNK.k>0.5?1:0)-S.sn)*k(11);
   if(S.face!==face){if(S.face)S.turn=1;S.face=face;S.tail&&face!=='down'&&S.tail.forEach(c=>{c[3]-=30;});}S.turn=Math.max(0,S.turn-dt/0.16);
-  if(ok)S.ph+=dist/(S.sn>0.5?27:run?38:33)*Math.PI;
+  if(ok)S.ph+=dist/(S.sn>0.5?27:run?56:33)*Math.PI;
   if(S.wk<0.4&&!moving){const n=Math.round(S.ph/Math.PI)*Math.PI;S.ph+=(n-S.ph)*k(9);}
   /* пружины: сжатие тела на шаге, уши, усики */
   const st=Math.floor(S.ph/Math.PI);if(st!==S.step){S.step=st;if(moving){S.sqv-=run?1.5:0.7;if(run)for(let i=0;i<2;i++)fx.push({k:'dust',x:P.x-S.vx*0.03+(Math.random()-0.5)*8,y:P.y,t:0,life:430,vx:-S.vx*0.002*Math.random(),vy:-0.2});}}
@@ -21356,21 +21368,24 @@ function idle29(A){const S=S29,T0=S.idle,w=(c,a,b,d,e)=>s0(c,a,b)*(1-s0(c,d,e)),
 function izLive29(g,x,y,face,walk,t,moving,dk){
   const S=S29,dt=step29(face,moving),Q=Math.max(1,Math.min(2.2,ZOOM))*(DPR<1.6?1.45:1.2),q=kq(K29*Q*1.15),[c,tg]=tmp25(Q),sc=Q*DPR;
   const f2=S.idle>1.8&&(face!=='up'||S.idle>5)?'down':face,s=f2==='left'?-1:1;if(S.f2&&S.f2!==f2&&f2==='down'&&S.idle>1.8)S.turn=1;S.f2=f2;
-  const sp=Math.hypot(S.vx,S.vy),A={t,s,face:f2==='up'?'back':f2==='down'?'front':'side',ph:S.ph,wk:S.wk,rn:S.rn,sn:S.sn,sq:S.sq,ear:-S.ear*0.6+S.sn*0.42+(HP.v<30?0.22:0),an:S.an,tw:S.tw.slice(),blink:S.bl>0?1:0,lx:moving?0:S.lx*(1-S.rn),puff:S.puff,flap:Math.sin(t*(moving?26:3))*(moving?0.2:0.06)+S.rn*(0.12+Math.sin(t*46)*0.22),glow:1-0.6*S.sn,lean:0};
+  const sp=Math.hypot(S.vx,S.vy),A={t,s,face:f2==='up'?'back':f2==='down'?'front':'side',ph:S.ph,wk:S.wk,rn:S.rn,sn:S.sn,sq:S.sq,ear:-S.ear*0.6+S.sn*0.42+(HP.v<30?0.22:0),an:S.an,tw:S.tw.slice(),blink:S.bl>0?1:0,lx:moving?0:S.lx*(1-S.rn),puff:S.puff,flap:Math.sin(t*(moving?26:3))*(moving?0.2:0.06)*(1-S.rn)+S.rn*(0.14+Math.sin(S.ph*2)*0.07),glow:1-0.6*S.sn,lean:0};
   if(S.sn>0.4){A.lx=Math.sin(t*2.4)*1.4;A.wide=0.4;}
   if(S.hit>0){const u=Math.sin(Math.min(1,S.hit*1.6)*Math.PI/2);A.wide=1;A.open=0.55*u;A.ear+=0.3*u;if(A.face==='front'){A.pL=[-13,-19-4*u];A.pR=[13,-19-4*u];}}
-  if(S.pop>0){const u=1-S.pop;A.hop=Math.sin(u*Math.PI)*9;A.st=Math.sin(u*Math.PI)*0.9;}
+  if(S.pop>0){const u=1-S.pop;A.hop=Math.sin(u*Math.PI)*7;A.st=Math.sin(u*Math.PI)*0.35;}
   if(HP.v<30&&!moving)A.lid=0.28;
   if(S.idle>0&&A.face==='front')idle29(A);
-  if(A.rn>0.5&&A.face==='side')A.gy=-6.4-2.6*Math.abs(Math.cos(S.ph));
+  if(A.rn>0.5&&A.face==='side')A.gy=-3.1-1.7*Math.cos(S.ph)*Math.cos(S.ph);
+  /* прыжок поднимает всего героя вместе с лапами, а не вытягивает их */
+  const up34=A.hop||0;A.hop=0;
   const nodes=tailStep29(A,x,y,s,dt);A.drawTail=()=>tailDraw29(tg,nodes,A.puff,0.95);
   const h=held(),hold=()=>{if(!h||!A.hand)return;tg.save();const[a,b]=A.hand;if(s<0){tg.translate(a,b);tg.scale(1,1);izHeld(tg,0,0,1);}else izHeld(tg,a,b,A.face==='back'?-1:1);tg.restore();};
   if(h&&A.face==='front'){A.pR=[11.5,-11-(P.swing||0)*3];}
   tg.setTransform(sc*K29*s,0,0,sc*K29,OX25*sc,OY25*sc);
+  if(up34)tg.translate(0,-up34);
   if(A.face==='back'&&h){A.hand=[-10.5,-11];hold();}iz29(tg,A,q);if(A.face!=='back')hold();if(A.after)A.after(tg);
   if(dk>0.015){tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='source-atop';tg.globalAlpha=Math.min(1,dk);tg.fillStyle='rgb(3,2,4)';tg.fillRect(0,0,c.width,c.height);tg.globalAlpha=1;tg.globalCompositeOperation='source-over';}
   g.save();for(const f of S.fx){const u=f.t/f.l;spark25(g,f.x,f.y,f.s*(1-u*0.6),(1-u)*(1-dk)*0.9,'#ffe27a');}
-  g.translate(x,y);const air=(A.hop||0)+S.rn*2*Math.abs(Math.cos(S.ph)),sr=12*(1+0.12*S.rn),sg=g.createRadialGradient(0,0,0,0,0,sr);sg.addColorStop(0,'rgba(0,0,0,'+Math.max(0.25,0.55-0.03*air)+')');sg.addColorStop(1,'rgba(0,0,0,0)');
+  g.translate(x,y);const air=up34+S.rn*2*Math.abs(Math.cos(S.ph)),sr=12*(1+0.12*S.rn),sg=g.createRadialGradient(0,0,0,0,0,sr);sg.addColorStop(0,'rgba(0,0,0,'+Math.max(0.25,0.55-0.03*air)+')');sg.addColorStop(1,'rgba(0,0,0,0)');
   g.save();g.scale(1,0.36);g.fillStyle=sg;g.beginPath();g.arc(0,0,sr,0,7);g.fill();g.restore();
   if(S.turn>0)g.scale(1-0.3*Math.sin(S.turn*Math.PI),1+0.05*Math.sin(S.turn*Math.PI));
   g.drawImage(c,-OX25,-OY25,c.width/sc,c.height/sc);g.restore();}
@@ -21940,6 +21955,58 @@ function uiFit(force){
  const _l=recordMoment;recordMoment=function(now){try{sweep();}catch(e){if(!freeRoom33.e){freeRoom33.e=1;console.error('mem',e);}}return _l(now);};
  /* самый слабый режим: без цветного фильтра и зерна поверх кадра */
  const st=document.createElement('style');st.textContent='body.lowfx #cv{filter:none}body.lowfx #grain{animation:none}';document.head.appendChild(st);let lf=null;setInterval(()=>{const v=graphicsLevel()>=3;if(v!==lf){lf=v;document.body.classList.toggle('lowfx',v);}},1000);}
+
+/* ================= 34. ПРАВКИ АНДРЫ: честная погоня, скромная подсказка, Око без соседей ================= */
+/* проверка «всё сразу»: если сработают все ловушки комнаты разом, от входа до выхода всё равно остаётся широкий проход */
+const loc34=(R,h)=>h.k==='fire'?{x:h.lx,y:h.y,w:h.w,h:h.h}:h.k==='fall'?{x:h.f.x,y:h.f.y,w:h.f.w,h:T*1.45}:h.k==='wall'?{x:h.x0,y:(h.fy+1)*T,w:h.w,h:T*0.9}:h.k==='ceil'?{x:h.lx-h.r,y:h.y-h.r,w:h.r*2,h:h.r*2}:{x:h.lx-TENT_HALF,y:h.y0,w:2*TENT_HALF,h:h.y1-h.y0};
+function way34(R,rad,add){
+  const S=12,no=new Set((R.solid||[]).map(p=>p[0]+','+p[1])),fl=new Set();for(const r of R.rects)for(let y=r[1];y<=r[3];y++)for(let x=r[0];x<=r[2];x++)if(!no.has(x+','+y))fl.add(x+','+y);
+  const E=R.ent||{x:0,y:R.eY},ex=R.xX!=null?R.xX:R.iw+1,ey=R.xDY!=null?R.xDY:R.xY,dr=(x,y)=>(x<=E.x&&y===E.y)||(x>=ex&&y===ey);
+  const obs=R.furn.concat(add||[]);for(const h of R.haz||[])obs.push(loc34(R,h));for(const q of R.pits28||[])obs.push({x:q.lx,y:q.y,w:q.w,h:q.h});
+  const memo=new Map(),ok=(i,j)=>{const k=i*4096+j;let v=memo.get(k);if(v!==undefined)return v;const px=i*S,py=j*S,tx=Math.floor(px/T),ty=Math.floor(py/T);v=1;
+    const door=dr(tx,ty),rr=door||dr(tx-1,ty)||dr(tx+1,ty)?Math.min(rad,P.r+1):rad;
+    for(let y=Math.floor((py-rr)/T);v&&y<=Math.floor((py+rr)/T);y++)for(let x=Math.floor((px-rr)/T);x<=Math.floor((px+rr)/T);x++)if(!fl.has(x+','+y)&&!dr(x,y)&&hitsRect(px,py,rr,{x:x*T,y:y*T,w:T,h:T})){v=0;break;}
+    if(v)for(const o of obs)if(hitsRect(px,py,rr,o)){v=0;break;}memo.set(k,v);return v;};
+  const q=[[Math.round((E.x+0.5)*T/S),Math.round((E.y+0.5)*T/S)]],seen=new Set([q[0][0]*4096+q[0][1]]),gx=(ex+0.3)*T;
+  while(q.length){const[i,j]=q.pop();if(i*S>=gx&&Math.abs(j*S-(ey+0.5)*T)<T)return true;
+    for(const[a,b]of[[0,1],[0,-1],[-1,0],[1,0]]){const k=(i+a)*4096+j+b;if(i+a<0||seen.has(k)||!ok(i+a,j+b))continue;seen.add(k);q.push([i+a,j+b]);}}
+  return false;}
+function clear34(R,rad){const F=R.fork28;if(!F)return way34(R,rad);
+  for(let i=0;i<F.br.length;i++){if(i===F.bad)continue;const add=[];F.br.forEach((b,j)=>{if(j!==i)add.push({x:(F.hw+1)*T+4,y:b[0]*T-6,w:T*0.8,h:(b[1]-b[0]+1)*T+4});});if(!way34(R,rad,add))return false;}return true;}
+const chaseHaz34=chaseHaz;chaseHaz=function(C){chaseHaz34(C);const R=C.R;try{
+  const F=R.fork28,fin=!!R.final28,idx=R.chI||1,late=R.fire&&!fin;
+  /* одна комната — две-три ловушки, и никогда две рядом: сначала увернись от одной, потом появится следующая */
+  let max=fin?2:F?2:idx<=2?1:late||R.chase===2?3:2,fire=fin?0:late?1:0;const gap=fin?T*5:T*3.6,keep=[],pits=[],all=[];
+  const cx=h=>h.k==='fire'?h.lx+h.w/2:h.lx;
+  for(const q of R.pits28||[])all.push({x:q.lx+q.w/2,q});for(const h of R.haz||[])all.push({x:cx(h),h});
+  for(let i=all.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
+  if(fin)all.sort((a,b)=>(a.q?0:1)-(b.q?0:1));
+  const xs=[];for(const o of all){const fr=o.h&&o.h.k==='fire';if(fr?fire<=0:max<=0)continue;if(xs.some(x=>Math.abs(x-o.x)<(F?T*2.6:gap)))continue;if(!F&&o.x<T*3.6)continue;
+    xs.push(o.x);fr?fire--:max--;o.q?pits.push(o.q):keep.push(o.h);}
+  R.haz=keep;R.pits28=pits;
+  /* слизь и руки держат за ноги, поэтому рядом с ловушкой их не бывает */
+  let n=fin?0:F?2:1;R.slw28=(R.slw28||[]).filter(s=>n>0&&!xs.some(x=>Math.abs(x-s.lx)<T*1.7)&&(n--,1));
+  /* ширина прохода: сколько позволяет сама мебель, столько и должно остаться со всеми ловушками */
+  const H=R.haz,Q=R.pits28;R.haz=[];R.pits28=[];let rad=P.r+1;for(const r of [P.r+11,P.r+8,P.r+5])if(clear34(R,r)){rad=r;break;}
+  for(const h of H){R.haz.push(h);if(!clear34(R,rad))R.haz.pop();}for(const q of Q){R.pits28.push(q);if(!clear34(R,rad))R.pits28.pop();}
+  R.way34=rad;
+}catch(e){console.error(e);}};
+/* броски и щупальца не добавляются туда, где игрок уже уворачивается, и не бывают в последней комнате */
+function busy34(){const k=roomAtP(),R=RUN.rooms[k];if(!R||R.final28)return true;const near=x=>x>P.x-T*0.6&&x<P.x+T*6.5;
+  for(const Q of [R,RUN.rooms[k+1]]){if(!Q||Q.off==null)continue;const o=Q.off*T;for(const h of Q.haz||[])if(h.st<3&&near(o+h.lx))return true;for(const q of Q.pits28||[])if(near(o+q.lx+q.w/2))return true;for(const s of Q.slw28||[])if(near(o+s.lx))return true;}
+  return !!(R.fork28&&P.x<(R.off+R.fork28.xe+1)*T);}
+const throwBomb34=throwBomb;throwBomb=function(){if(busy34()){CH.bombT=Math.min(CH.bombT,1.5);return;}return throwBomb34();};
+const laneStart34=laneStart;laneStart=function(){return busy34()?false:laneStart34();};
+/* подсказка на развилке: вместо потока голубых огней — десяток пылинок, которые тянет сквозняком в верную дорогу */
+guideWisp28=function(g,R,t){const F=R.fork28,G=R.guide28;if(!F||!G)return;const b=F.br[F.good],y0=(b[0]+R.oy+0.35)*T,h=(b[1]-b[0]+0.5)*T,x0=(F.hw-0.2+R.off)*T;g.save();
+  for(let i=0;i<10;i++){const s=h10(i,R.n),u=(t*(0.16+0.07*s)+i/10)%1,x=x0+u*T*3.4,y=y0+h*h10(i,R.n+5)+Math.sin(t*1.3+i*2)*4,a=Math.sin(u*Math.PI)*0.62;g.fillStyle='rgba(206,226,246,'+a.toFixed(3)+')';g.beginPath();g.arc(x,y,1.1+0.8*s,0,7);g.fill();}g.restore();};
+/* пока Око в комнате, она принадлежит только ему */
+const beHere34=()=>mode==='run'&&BE.list.length>0&&RUN.rooms[RUN.cur]===BE.R;
+const shushTick34=shushTick;shushTick=function(dt){if(beHere34()){MON.shT=Math.max(MON.shT,4);return;}return shushTick34(dt);};
+const hideTick34=hideTick;hideTick=function(dt){if(beHere34()){MON.hideT=0;MON.hideW=false;return;}return hideTick34(dt);};
+const spiderTry34=spiderTry;spiderTry=function(f){if(beHere34()&&!MON.force.spider)return false;return spiderTry34(f);};
+const jackTry34=jackTry;jackTry=function(f){if(beHere34()&&!MON.force.jack)return false;return jackTry34(f);};
+const monSpawn34=monSpawn;monSpawn=function(k,R,o){if(beHere34()&&!(o&&o.force))return false;return monSpawn34(k,R,o);};
 
 })();
 </script>
