@@ -488,20 +488,53 @@ body.fallen #stage>.ui,body.fallen #joy,body.fallen #restKey,body.fallen #admBtn
 .caseFace>.caseSide{left:0}
 #lastStay.rise{animation:stayIn .42s ease-out both}
 #lastStay.rise #folio{animation:bookRise .56s cubic-bezier(.2,.7,.25,1) both}
-.arrive #caseDesk{animation:deskLit .9s cubic-bezier(.33,.1,.3,1) both}
-.arrive #folio{animation:bookFly 1.8s .3s both}
-.arrive #caseCover{display:flex;animation:coverOpen .76s 1.34s both}
-.arrive #boardL,.arrive #caseSpread>.left{animation:coverBack .76s 1.34s both;transform-origin:right center}
-.arrive #caseActions,.arrive #caseTabs{animation:fadeIn .45s 2s both}
+#lampDark{display:none;position:absolute;inset:0;z-index:9;pointer-events:none;background:#000;opacity:0}
+.death #lampDark{display:block}
+.dark #folio,.arrive #folio,.dark #caseCover,.arrive #caseCover,.dark #boardL,.arrive #boardL,.dark #caseSpread>.left,.arrive #caseSpread>.left,.dark .caseStamp,.arrive .caseStamp,.arrive #lampDark{will-change:transform,opacity}
+.dark #caseCover,.arrive #caseCover{display:flex}
+.dark #caseLeather,.arrive #caseLeather,.dark #caseSpread,.arrive #caseSpread{perspective:2000px}
+.arrive #lampDark{animation:lampOn .74s linear both}
+.arrive #folio{animation:bookNear 2.5s cubic-bezier(.3,.05,.2,1) both}
+.arrive #caseCover{animation:coverOpen 1.05s 1.15s cubic-bezier(.55,.02,.25,1) both}
+.arrive #boardL,.arrive #caseSpread>.left{animation:coverBack 1.05s 1.15s cubic-bezier(.55,.02,.25,1) both;transform-origin:right center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.arrive .caseStamp{animation:stampHit .3s 2.42s cubic-bezier(.6,0,.9,.5) both}
+.arrive #caseLeather{animation:deskJolt .22s 2.7s linear}
+.arrive #caseActions,.arrive #caseTabs{animation:fadeIn .5s 2.8s both}
 .arrive #caseSpread,.arrive #caseActions,.arrive #caseTabs{pointer-events:none}
-.arrive #folio,.arrive #caseCover,.arrive #boardL,.arrive #caseSpread>.left{will-change:transform}
-@keyframes deskLit{from{opacity:.01}to{opacity:1}}
+body.reading #grain{display:none}
+body.reading #cv,body.reading #vig{visibility:hidden}
+/* Дело погибшего: чёрная кожа, тусклый металл, старая бумага под одной лампой. */
+.death .board,.death #caseCover{border-color:#6c655a66}
+.death .board{box-shadow:0 16px 30px #000,0 2px 0 #050404,inset 0 1px 3px #b8aa9044,inset 0 0 0 5px #0f0c0c,inset 0 0 0 6px #6c655a66}
+.death #boardL{background:linear-gradient(135deg,#7d7668 0 18px,transparent 18px) top left/32px 32px no-repeat,linear-gradient(45deg,#7d7668 0 18px,transparent 18px) bottom left/32px 32px no-repeat,linear-gradient(#251f1f,#161212 60%,#0c0a0a)}
+.death #boardR{background:linear-gradient(225deg,#7d7668 0 18px,transparent 18px) top right/32px 32px no-repeat,linear-gradient(315deg,#7d7668 0 18px,transparent 18px) bottom right/32px 32px no-repeat,linear-gradient(#251f1f,#161212 60%,#0c0a0a)}
+.death #caseCover{color:#a39a87;text-shadow:0 1px 0 #000;box-shadow:inset 0 0 70px #000b;background:linear-gradient(225deg,#7d7668 0 18px,transparent 18px) top right/32px 32px no-repeat,linear-gradient(315deg,#7d7668 0 18px,transparent 18px) bottom right/32px 32px no-repeat,linear-gradient(90deg,#000c,transparent 8%),radial-gradient(ellipse at 50% 34%,#39302f,#1c1717 62%,#0e0b0b),#161212}
+.death #caseCover b{color:#c9bda4;border-block-color:#7d7668;text-indent:10px}
+#caseCover em{display:none}
+.death #caseCover em{display:block;position:absolute;right:46px;bottom:70px;transform:rotate(-11deg);font:bold 27px Georgia;letter-spacing:7px;padding:6px 10px 6px 17px;border:4px double #8c2018;color:#a3281d;text-shadow:none;opacity:.88}
+.death .caseSide{color:#24170d;background:radial-gradient(ellipse at 74% 22%,#e3cc9a40,transparent 58%),radial-gradient(ellipse at 8% 96%,#2c140a70,transparent 46%),linear-gradient(91deg,#2a150799,transparent 9%,transparent 84%,#2c170a80),#b89d6d;box-shadow:inset 0 0 52px #2a140a88,0 2px #6e5735,0 5px #2c1c10}
+.death .caseSide.right{background:radial-gradient(ellipse at 26% 22%,#e3cc9a40,transparent 58%),radial-gradient(ellipse at 95% 96%,#2c140a70,transparent 46%),linear-gradient(87deg,#1d0d0599,transparent 13%,transparent 88%,#2c170a80),#bda271}
+.death .caseSide.gone{background:radial-gradient(ellipse at 45% 45%,#2f1c13,#140a06 78%),#140a06}
+.death .caseLabel h2,.death .caseSide h2{color:#1f1209}
+.death #lastTitle{color:#5e0f09}
+.death .deathTip,.death .caseCause{color:#2f1b0d}
+.death .caseSide header{color:#4b2a14}
+.death .casePhoto{background:#cdbb98;box-shadow:1px 5px 9px #140a05a8}
+.death .casePhoto:after{background:radial-gradient(ellipse,transparent 42%,#0a0504b8)}
+.death .caseStamp{color:#7a140c;border-color:#7a140c;opacity:.95}
+.death #caseTabs [data-tab=index]{background:linear-gradient(#5a211a,#2c0f0b)}
+.death #caseTabs [data-tab=diary]{background:linear-gradient(#27382f,#111b16)}
+.death #caseActions button{background:linear-gradient(#2a211c,#120d0b);border-color:#6c655a;color:#d9c9a8}
+.death #caseActions .main{background:linear-gradient(#b9a16e,#7c5c2c);color:#1a0e05;border-color:#cdb685}
+@keyframes lampOn{0%{opacity:1}9%{opacity:.45}14%{opacity:.96}24%{opacity:.9}32%{opacity:.3}40%{opacity:.82}56%{opacity:.62}100%{opacity:0}}
+@keyframes bookNear{0%{transform:translate3d(-25%,1.4%,0) rotate(-2.4deg) scale(.9)}46%{transform:translate3d(-25%,.4%,0) rotate(-.7deg) scale(.955)}100%{transform:translate3d(0,0,0) rotate(0) scale(1)}}
+@keyframes stampHit{0%{opacity:0;transform:rotate(-13deg) scale(2.7)}35%{opacity:.9}100%{opacity:.95;transform:rotate(-5deg) scale(1)}}
+@keyframes deskJolt{0%{transform:translate3d(0,0,0)}25%{transform:translate3d(0,4px,0)}60%{transform:translate3d(0,-2px,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes stayIn{from{opacity:0}to{opacity:1}}
 @keyframes bookRise{from{opacity:0;transform:translate3d(0,5%,0) scale(.965)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes bookFly{0%{opacity:0;transform:translate3d(-46%,-92%,0) rotate(-17deg) scale(.7);animation-timing-function:cubic-bezier(.2,.7,.25,1)}8%{opacity:1}36%{opacity:1;transform:translate3d(-25%,2.5%,0) rotate(2.2deg) scale(1.035);animation-timing-function:ease-out}44%{transform:translate3d(-25%,-.6%,0) rotate(-.5deg) scale(.995);animation-timing-function:ease-in-out}50%{transform:translate3d(-25%,0,0) rotate(0deg) scale(1);animation-timing-function:linear}58%{transform:translate3d(-25%,0,0) rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.45,.05,.2,1)}100%{opacity:1;transform:translate3d(0,0,0) rotate(0deg) scale(1)}}
 @keyframes coverOpen{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}
-@keyframes coverBack{0%,49%{opacity:0;transform:rotateY(90deg)}50%{opacity:1;transform:rotateY(90deg)}100%{opacity:1;transform:rotateY(0)}}
+@keyframes coverBack{0%{transform:rotateY(180deg)}100%{transform:rotateY(0)}}
 @keyframes leafRight{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
 @keyframes leafLeft{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
 @media(prefers-reduced-motion:reduce){#lastStay,#lastStay *{animation:none!important}#caseCover{display:none!important}}
@@ -510,10 +543,10 @@ body.fallen #stage>.ui,body.fallen #joy,body.fallen #restKey,body.fallen #admBtn
 <canvas id="caseDesk"></canvas>
 <div id="bookFit"><div id="folio">
 <div id="caseLeather"><div id="caseSpread"><i id="boardL" class="board"></i><i id="boardR" class="board"></i><section id="caseLeft" class="caseSide left"></section><section id="caseRight" class="caseSide right"></section></div>
-<div id="caseCover">◆ ОТЕЛЬ ◆<b>ДОСЬЕ</b><i>ЛИЧНОЕ ДЕЛО</i></div></div>
+<div id="caseCover"><span>◆ ОТЕЛЬ ◆</span><b>ДЕЛО</b><i>ЛИЧНОЕ · ЗАКРЫТО</i><em>ПОГИБ</em></div></div>
 <nav id="caseTabs" aria-label="Разделы архива"><button type="button" data-tab="index" class="on">Досье</button><button type="button" data-tab="diary">Журнал</button></nav>
 <footer id="caseActions"><button id="lastRev" class="main" type="button">Ожить</button><button id="lastAgain" type="button">Новый забег</button><button id="lastMenu" type="button">В меню</button></footer>
-</div></div></div>
+</div></div><i id="lampDark"></i></div>
 <div id="over" class="ui"><h2 id="overT">Комната пройдена</h2><p id="overP"></p><p id="overH"></p><button class="bigbtn" id="overRev" type="button" style="display:none">✦ Ожить</button><button class="bigbtn" id="overBtn" type="button">Сыграть ещё раз</button><button class="bigbtn alt" id="overMenu" type="button">В меню</button></div>
 <div id="menu" class="ui"><style>
 
@@ -1380,7 +1413,7 @@ function finalMoment(){
   return image;
 }
 function caseDeskArt(){
-  const canvas=$('caseDesk'),key=W+'x'+H;
+  const grim=$('lastStay').classList.contains('death'),canvas=$('caseDesk'),key=W+'x'+H+(grim?'d':'');
   if(canvas._k===key)return;
   const scale=Math.min(1,1400/W,800/H);
   canvas.width=Math.max(2,Math.round(W*scale));canvas.height=Math.max(2,Math.round(H*scale));canvas._k=key;
@@ -1408,6 +1441,12 @@ function caseDeskArt(){
   g.fillStyle=shine;g.beginPath();g.roundRect(-9,-87,18,177,7);g.fill();
   g.fillStyle='#daa657';for(const y of [-81,-58,51,60,85])g.fillRect(-9,y,18,3);
   g.beginPath();g.moveTo(-6,89);g.lineTo(0,116);g.lineTo(6,89);g.fill();g.restore();
+  if(grim){
+    // После смерти: ночь, одна лампа над столом.
+    g.fillStyle='rgba(5,5,9,.66)';g.fillRect(0,0,W,H);
+    const lamp=g.createRadialGradient(W*.5,H*.4,0,W*.5,H*.4,Math.max(W,H)*.56);
+    lamp.addColorStop(0,'rgba(214,190,140,.2)');lamp.addColorStop(.45,'rgba(90,70,48,.07)');lamp.addColorStop(1,'rgba(0,0,0,.72)');g.fillStyle=lamp;g.fillRect(0,0,W,H);
+  }
 }
 function fitFolio(){
   const z=Math.min((W-14)/920,(H-12)/504,1.38);
@@ -1422,7 +1461,7 @@ addEventListener('resize',()=>{
   const redraw=()=>{
     if(!files.open)return;
     const c=$('lastStay').classList;
-    if(c.contains('arrive')||c.contains('rise')){deskTimer=setTimeout(redraw,300);return;}
+    if(c.contains('arrive')||c.contains('dark')||c.contains('rise')){deskTimer=setTimeout(redraw,300);return;}
     caseDeskArt();
   };
   deskTimer=setTimeout(redraw,200);
@@ -1837,6 +1876,8 @@ $('caseTabs').addEventListener('click',ev=>{
   if(diary?files.page==='diary':files.page==='index')return;
   if(diary){casePage('diary',1);archivePost('history');}else casePage('index',-1);
 });
+// Касание во время открытия сразу показывает готовое дело.
+$('lastStay').addEventListener('pointerdown',()=>{if($('lastStay').classList.contains('arrive'))endArrive();});
 $('caseSpread').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.part!=null){casePage(files.page,0,Number(b.dataset.part));return;}
@@ -1848,7 +1889,8 @@ $('caseSpread').addEventListener('click',ev=>{
 });
 function endArrive(){
   const el=$('lastStay');
-  el.classList.remove('arrive','rise');
+  clearTimeout(files.arrival);
+  el.classList.remove('arrive','rise');document.body.classList.remove('unfolding');
   if(files.dirty){files.dirty=false;refreshCase();}
 }
 function openFiles(death){
@@ -1857,7 +1899,7 @@ function openFiles(death){
   const el=$('lastStay');
   clearTimeout(files.arrival);clearTimeout(files.prep);clearTimeout(files.lights);clearTurn();
   files.dirty=false;
-  el.classList.remove('arrive','dark','rise');el.classList.add('open');
+  el.classList.remove('arrive','dark','rise');el.classList.toggle('death',!!death);$('caseCover').querySelector('em').textContent=skinNow23()?'ПОГИБЛА':'ПОГИБ';el.classList.add('open');
   $('lastRev').hidden=!death||HP.revives<=0;
   $('lastRev').textContent='Ожить · '+HP.revives;
   $('lastAgain').hidden=!death;
@@ -1866,24 +1908,25 @@ function openFiles(death){
   fitFolio();casePage(death?'run':'index',0);
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(death){
-    // Чёрный экран, потом включается свет, и досье само ложится на стол.
-    el.classList.add('dark');
+    // Темнота, щёлкает лампа, на столе лежит закрытое дело. Обложка тяжело открывается, падает штамп.
+    // Все слои заводятся ещё в темноте, поэтому во время движения браузер ничего не дорисовывает.
+    el.classList.add('dark');document.body.classList.add('unfolding');
     files.prep=setTimeout(caseDeskArt,90);
     files.lights=setTimeout(()=>{
       if(!files.open)return;
       caseDeskArt();
-      // Старт ровно на границе кадра: книга к этому моменту уже в растре.
-      requestAnimationFrame(()=>{
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(!files.open)return;
         el.classList.remove('dark');el.classList.add('arrive');
         try{
-          tone(2100,900,.04,'square',.03);noise(.06,.05,3200,0,2);tone(118,112,.55,'sawtooth',.011,.05);
-          noise(.5,.05,1300,.3,1.2);
-          noise(.22,.12,260,.95,1.4);tone(94,40,.32,'sine',.13,.95);
-          noise(.4,.05,900,1.4,2);tone(210,170,.5,'triangle',.02,1.4);noise(.25,.04,2600,1.85,1.5);
+          tone(1900,700,.05,'square',.03);noise(.07,.06,2600,0,2);noise(.04,.04,3400,.16,2);noise(.05,.05,2900,.36,2);
+          tone(62,58,3,'sine',.07,.1);tone(93,87,2.6,'triangle',.018,.3);
+          tone(150,96,.8,'sawtooth',.014,1.2);noise(.9,.05,620,1.2,1.1);
+          noise(.26,.13,210,2.12,1.4);tone(82,38,.36,'sine',.13,2.12);
+          noise(.12,.2,420,2.62,1.2);tone(120,44,.24,'sine',.22,2.62);
         }catch(e){console.error(e);}
-        files.arrival=setTimeout(endArrive,calm?60:2650);
-      });
+        files.arrival=setTimeout(endArrive,calm?60:3350);
+      }));
     },calm?250:950);
   }else{
     caseDeskArt();
@@ -1896,7 +1939,7 @@ function closeFiles(){
   if(files.editing)writerClose();
   files.open=false;files.editing=false;clearTimeout(files.arrival);clearTimeout(files.prep);clearTimeout(files.lights);clearTurn();
   document.body.classList.remove('reading');
-  $('lastStay').classList.remove('open','arrive','dark','rise');
+  $('lastStay').classList.remove('open','arrive','dark','rise');document.body.classList.remove('unfolding');
 }
 function clearFall(){
   fall=null;document.body.classList.remove('fallen');closeFiles();
@@ -8730,7 +8773,7 @@ const MART={jobs:[],c:{}};
 function martReq(key,mk){if(MART.c[key]||MART.jobs.some(j=>j.key===key))return;MART.jobs.push({key,mk,it:null});}
 function martStep(ms){const t0=performance.now();while(MART.jobs.length&&performance.now()-t0<ms){const j=MART.jobs[0];if(!j.it)j.it=j.mk();const r=j.it.next();if(r.done){MART.c[j.key]=r.value;MART.jobs.shift();}}}
 function martGet(key){return MART.c[key]||null;}
-(function martLoop(){try{const busy=typeof chRunning==='function'&&chRunning();martStep(TOUCH?(busy?0.65:2):(busy?1.5:8));}catch(e){console.error(e);MART.jobs.shift();}requestAnimationFrame(martLoop);})();
+(function martLoop(){if(document.body.classList.contains('unfolding')){requestAnimationFrame(martLoop);return;}try{const busy=typeof chRunning==='function'&&chRunning();martStep(TOUCH?(busy?0.65:2):(busy?1.5:8));}catch(e){console.error(e);MART.jobs.shift();}requestAnimationFrame(martLoop);})();
 /* дымка: клуб дыма с рваными краями */
 function* mPuff(N,col,sd){const c=mkC(N,N),g=c.getContext('2d'),id=g.createImageData(N,N),d=id.data;
   for(let j=0;j<N;j++){for(let i=0;i<N;i++){const u=(i+0.5)/N*2-1,v=(j+0.5)/N*2-1,r=Math.hypot(u,v),w=mW(u*1.7+sd,v*1.7,sd|0,2.2);
@@ -15602,7 +15645,7 @@ worldToScreen=function(x,y){if(LOS15.gp&&LOS15.ok){const v=Math.max(losVis15(x,y
 const monOver15=monOver;monOver=function(g,t){monOver15(g,t);LOS15.gp=true;};
 const monScreen15=monScreen;monScreen=function(t){LOS15.gp=false;return monScreen15(t);};
 const drawHideOverlay15=drawHideOverlay;drawHideOverlay=function(t){LOS15.gp=false;return drawHideOverlay15(t);};
-const draw15=draw;draw=function(){LOS15.gp=false;if(!losOn15()){LOS15.ok=false;LOS15.snap=true;}try{draw15();}finally{LOS15.gp=false;}};
+const draw15=draw;draw=function(){LOS15.gp=false;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(!losOn15()){LOS15.ok=false;LOS15.snap=true;}try{draw15();}finally{LOS15.gp=false;}};
 /* карта сдвигается (бесконечный отель) — сдвигаем и сетку видимости */
 const monShift15=monShift;monShift=function(dx,dy){monShift15(dx,dy);dy=dy||0;if(LOS15.cur){LOS15.gx0-=dx;LOS15.gy0-=dy;LOS15.segKey='';LOS15.key='';}};
 Object.assign(window.__D2D,{LOS15,losVis15:(x,y)=>losVis15(x,y)});
@@ -16881,6 +16924,8 @@ case 'crank':bellCrank(R);break;
 }
 function bqOverlay(R,g){
   const B=R.gala;
+  // Дальше координаты нужны для надписей, а не для ореолов: видимость не должна гасить весь холст.
+  LOS15.gp=false;
   hallAtmosphere(g,R,tNow);
   bellReticle(g,R);
   bellDark(g,R);
@@ -17879,7 +17924,7 @@ for(let i=0;i<B.tables.length;i++){
 })();
 
 /* Звонарь. Храним всё в координатах зала, чтобы прокрутка карты не сдвигала световые пятна. */
-DEATH.eye=['Око заметило тебя','Луч его глаза мечется по комнате быстрее, чем у Звонаря, и ищет тебя. Прячься под стол или уходи в тень, пока оно не отвернулось. Заметит — потеряешь часть здоровья, а глаз надолго закроется.'];
+DEATH.eye=['Око заметило тебя','Оно летает по комнате и ищет тебя лучом. Прячься или уходи в тень: каждая поимка стоит 60 здоровья.'];
 DEATH.hunter=['Звонарь сомкнул челюсти','Уходи от луча, убери свечу и прячься под столом до конца осмотра. Целься в цепь над люстрой.'];
 // Удар сверху и захлопывание челюстей. Все фазы идут по часам скримера.
 function bellScare(g,S,k,w=W,h=H){
@@ -19465,8 +19510,8 @@ function beCells(R){
   }
   return out;
 }
-/* ---------- Глаз на люстре: летает под потолком своей комнаты и смотрит. Заметил — свой скример, который лишь отнимает здоровье ---------- */
-const BE_DMG=35,BE_HANG=58,BE_FAST=1.05;
+/* ---------- Глаз на люстре: летает под потолком своей комнаты и смотрит. Заметил — свой скример, который отнимает много здоровья и может убить ---------- */
+const BE_DMG=60,BE_HANG=58,BE_FAST=.86;
 function beMake(x,y,grace,i){
   return{x,y,ax:x,ay:y,lx:0,ly:0,sp:Array.from({length:1},(_,k)=>({x:x+Math.cos(k*2.1)*1.5*T,y:y+Math.sin(k*2.1)*1.1*T,vx:0,vy:0,has:0,wait:0,tx:x,ty:y})),trace:null,t:0,n:0,spot:0,grace,ph:Math.random()*6,wob:Math.random()*6+(i||0)*2.4,sleep:0,lid:grace>0?.0:1,look:0,lookY:0,blink:1.5+Math.random()*3,blinkT:0};
 }
@@ -19619,7 +19664,7 @@ function beTick(dt){
       if(held()==='lantern')lvl=Math.max(lvl,.86*sm01((7-Math.hypot(P.x-e.x,P.y-e.y)/T)/2.35));
     }
     if(lvl>.06){
-      const was=e.spot;e.spot=Math.min(1,e.spot+dt*(.24+.83*lvl));
+      const was=e.spot;e.spot=Math.min(1,e.spot+dt*(.17+.58*lvl));
       if(was<.15&&e.spot>=.15){try{bellRoar(.45);}catch(er){}learnCase('eye',1);}
       if(e.spot>=.15){e.trace={x:P.x,y:P.y,age:0,scan:0};}
     }else e.spot=Math.max(0,e.spot-dt*(P.hidden?1.74:1.05));
@@ -19629,12 +19674,14 @@ function beTick(dt){
   const boss=BE.list.find(e=>e.trace&&!e.trace.helper&&e.sleep<=0);
   if(boss)for(const e of BE.list)if(e!==boss&&e.sleep<=0&&e.grace<=0)e.trace=Object.assign({},boss.trace,{helper:1});
 }
-// Скример глаза: короткий, со своим лицом. Не убивает — снимает часть здоровья и глаз засыпает.
+// Скример глаза со своим лицом: снимает BE_DMG здоровья и глаз засыпает. Если здоровья не хватило, это смерть.
 function beScare(e){
   e.spot=0;e.sleep=9;e.grace=0;
-  jumpscare('eye',{dur:1.25});
-  const dmg=ADM.god?0:Math.max(0,Math.min(BE_DMG,HP.v-1));
-  if(dmg>0)hurt(dmg,'eye',{force:true,sh:17,iv:1.4});else HP.flash=1;
+  const lethal=!ADM.god&&HP.v<=BE_DMG;
+  if(lethal&&crossSave('eye'))return;
+  jumpscare('eye',lethal?{lethal:true}:{dur:1.25});
+  if(ADM.god)HP.flash=1;else hurt(BE_DMG,'eye',{force:true,sh:17,iv:1.4});
+  if(lethal)return;
   toast('Око заметило тебя · оно закрылось на время',2600);
 }
 // Лампа-глаз целиком в своих координатах: глазница в (0,1), ширина ~80 единиц. o: look, lookY, hot, lid, ph, awake.
