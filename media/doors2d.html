@@ -2658,7 +2658,9 @@ function enterRoom(R){if(!R||R.seen)return;R.seen=true;try{monEnter(R);}catch(e)
   else if(R.dark&&!RUN.darkTold){RUN.darkTold=1;toast(hasItem('lantern')?'Темно… возьми свечу в руки':'Здесь нет света — ищи свечи в ящиках',2400);}}
 /* shiftWindow -> layout.js */
 /* следующую комнату готовим заранее, пока игрок идёт, чтобы переход не подтормаживал */
-let preT=0;function preGen(){clearTimeout(preT);preT=setTimeout(()=>{try{if(mode!=='run')return;ensureRoom(RUN.b+1);if(M&&M.rooms)M.rooms.forEach(R=>{if(Math.abs(R.n-RUN.cur)<=1)roomStatic(R);});}catch(e){console.error(e);}},400);}
+let preT=0;function preGen(){clearTimeout(preT);preT=setTimeout(()=>{/* готовим соседние комнаты по одной за раз, чтобы кадр не ждал всё сразу */
+  const jobs=[()=>ensureRoom(RUN.b+1)];if(mode==='run'&&M&&M.rooms)M.rooms.forEach(R=>{if(Math.abs(R.n-RUN.cur)<=1)jobs.push(()=>{if(Math.abs(R.n-RUN.cur)<=1&&M.rooms.includes(R))roomStatic(R);});});
+  const next=()=>{const j=jobs.shift();if(!j||mode!=='run')return;try{j();}catch(e){console.error(e);}if(jobs.length)preT=setTimeout(next,70);};next();},400);}
 function startRun(){
   lsSet('d2d_bellEscapes',0);
   stay=newStay();
@@ -4139,9 +4141,10 @@ function leafPanelsRaw(g,L,H,sup,dark){
   if(dark>0){g.fillStyle='rgba(0,0,0,'+dark+')';g.fillRect(0,0,L,H);}
 }
 /* наличник вокруг проёма */
+const CAS33=[];
 function casing(g,ox,oy,ow,oh,sd){const key='cas'+ow.toFixed(1)+'x'+oh.toFixed(1)+'s'+sd;let c=SPR[key];const pl=10,pt=9,cw2=ow+pl*2,ch2=oh+pt+4;
-  if(!c){c=mkC(Math.ceil(cw2*SPK),Math.ceil(ch2*SPK));const cg=c.getContext('2d');cg.scale(SPK,SPK);casingRaw(cg,pl,pt,ow,oh,sd);SPR[key]=c;}
-  g.drawImage(c,ox-pl,oy-pt,cw2,ch2);}
+  if(!c){c=mkC(Math.ceil(cw2*SPK),Math.ceil(ch2*SPK));const cg=c.getContext('2d');cg.scale(SPK,SPK);casingRaw(cg,pl,pt,ow,oh,sd);SPR[key]=c;CAS33.push(key);if(CAS33.length>40){for(let i=0;i<CAS33.length-1;i++){const o=SPR[CAS33[i]];if(o&&frameNo-(o._u||0)<120)continue;if(o)o.width=o.height=0;delete SPR[CAS33[i]];CAS33.splice(i,1);break;}}}
+  c._u=frameNo;g.drawImage(c,ox-pl,oy-pt,cw2,ch2);}
 function casingRaw(g,ox,oy,ow,oh,sd){
   const cw=5;
   g.fillStyle='rgba(0,0,0,0.32)';g.fillRect(ox+ow+cw,oy-cw+2,2.2,oh+cw-2);g.fillRect(ox-cw-1,oy+oh,ow+2*cw+3,1.5);
@@ -5029,17 +5032,22 @@ function ensureRoom(n){if(n<1||n>RUN.last||RUN.rooms[n])return;const p=n>1?RUN.r
 function mkExitDoor(R,st,opt){if(R.exS==='E'||!R.exS)return mkDoor(R.bw,R.xY,'v',st,opt);return mkDoor(R.xX,R.xDY,'n',st,Object.assign({vexit:R.exS},opt));}
 /* ---------- проверка проходимости (сетка в полклетки) ---------- */
 function roomOK(R){
-  const S=new Set();R.rects.forEach(r=>{for(let y=r[1];y<=r[3];y++)for(let x=r[0];x<=r[2];x++)S.add(x+','+y);});
-  if(R.solid)R.solid.forEach(p=>S.delete(p[0]+','+p[1]));
-  const E=R.ent||{side:'W',x:0,y:R.eY};S.add(E.x+','+E.y);
-  if(R.xX!=null&&R.xDY!=null)S.add(R.xX+','+R.xDY);R.doors.forEach(d=>S.add(d.lx+','+(d.ly==null?d.y:d.ly)));
-  let mY=MH;R.rects.forEach(r=>{if(r[3]>mY)mY=r[3];});R.doors.forEach(d=>{const dy=d.ly==null?d.y:d.ly;if(dy>mY)mY=dy;});
+  /* клетки — в плоском массиве, мебель — списками по клеткам: та же проверка, но в несколько раз быстрее */
+  const E=R.ent||{side:'W',x:0,y:R.eY};let mY=MH;R.rects.forEach(r=>{if(r[3]>mY)mY=r[3];});R.doors.forEach(d=>{const dy=d.ly==null?d.y:d.ly;if(dy>mY)mY=dy;});
+  let ax=-2,ay=-2,bx=R.bw+3,by=mY+6;const inc=(x,y)=>{if(x-2<ax)ax=x-2;if(y-2<ay)ay=y-2;if(x+2>bx)bx=x+2;if(y+2>by)by=y+2;};
+  R.rects.forEach(r=>{inc(r[0],r[1]);inc(r[2],r[3]);});inc(E.x,E.y);if(R.xX!=null&&R.xDY!=null)inc(R.xX,R.xDY);R.doors.forEach(d=>inc(d.lx,d.ly==null?d.y:d.ly));
+  const SW=bx-ax+1,SH=by-ay+1,S=new Uint8Array(SW*SH),at=(x,y)=>(y-ay)*SW+x-ax;
+  R.rects.forEach(r=>{for(let y=r[1];y<=r[3];y++)for(let x=r[0];x<=r[2];x++)S[at(x,y)]=1;});
+  if(R.solid)R.solid.forEach(p=>{if(p[0]>=ax&&p[0]<=bx&&p[1]>=ay&&p[1]<=by)S[at(p[0],p[1])]=0;});
+  S[at(E.x,E.y)]=1;if(R.xX!=null&&R.xDY!=null)S[at(R.xX,R.xDY)]=1;R.doors.forEach(d=>{S[at(d.lx,d.ly==null?d.y:d.ly)]=1;});
   const GW=(R.bw+1)*2+1,GH=(mY+4)*2+1,H2=T/2,memo=new Int8Array(GW*GH),seen=new Uint8Array(GW*GH);
-  const FB=new Map();for(const f of R.furn){const x0=Math.floor((f.x-12)/T),x1=Math.floor((f.x+f.w+12)/T),y0=Math.floor((f.y-12)/T),y1=Math.floor((f.y+f.h+12)/T);
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=(x+64)*1024+y+64;let L=FB.get(k);if(!L)FB.set(k,L=[]);L.push(f);}}
-  const okAt=(px,py)=>{const r=11.5,x0=Math.floor((px-r)/T),x1=Math.floor((px+r)/T),y0=Math.floor((py-r)/T),y1=Math.floor((py+r)/T);
-    for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(!S.has(tx+','+ty)&&hitsRect(px,py,r,{x:tx*T,y:ty*T,w:T,h:T}))return false;
-    const L=FB.get((Math.floor(px/T)+64)*1024+Math.floor(py/T)+64);if(L)for(const f of L)if(hitsRect(px,py,r,f))return false;return true;};
+  const FB=new Array(SW*SH);for(const f of R.furn){const x0=Math.max(ax,Math.floor((f.x-12)/T)),x1=Math.min(bx,Math.floor((f.x+f.w+12)/T)),y0=Math.max(ay,Math.floor((f.y-12)/T)),y1=Math.min(by,Math.floor((f.y+f.h+12)/T));
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=at(x,y);(FB[k]||(FB[k]=[])).push(f);}}
+  const okAt=(px,py)=>{const r=11.5,r2=r*r,x0=Math.floor((px-r)/T),x1=Math.floor((px+r)/T),y0=Math.floor((py-r)/T),y1=Math.floor((py+r)/T);
+    for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(tx>=ax&&tx<=bx&&ty>=ay&&ty<=by&&S[at(tx,ty)])continue;
+      const lx=tx*T,ly=ty*T,dx=px<lx?lx-px:px>lx+T?px-lx-T:0,dy=py<ly?ly-py:py>ly+T?py-ly-T:0;if(dx*dx+dy*dy<r2)return false;}
+    const cx=Math.floor(px/T),cy=Math.floor(py/T);if(cx<ax||cx>bx||cy<ay||cy>by)return true;
+    const L=FB[at(cx,cy)];if(L)for(let i=0;i<L.length;i++)if(hitsRect(px,py,r,L[i]))return false;return true;};
   const cell=(i,j)=>{if(i<0||j<0||i>=GW||j>=GH)return false;const id=j*GW+i;if(!memo[id])memo[id]=okAt(i*H2,j*H2)?1:2;return memo[id]===1;};
   const si=E.x*2+1,sj=E.y*2+1;if(!cell(si,sj))return false;
   const q=[si,sj];seen[sj*GW+si]=1;
@@ -15535,9 +15543,15 @@ function losRays15(ex,ey,segs,bx0,by0,bx1,by1){const all=segs.concat([[bx0,by0,b
     if(best<Infinity)pts.push([a,ex+dx*best,ey+dy*best]);}
   pts.sort((p,q)=>p[0]-q[0]);return pts;}
 function losBuf15(n){const L=LOS15;if(!L.B||L.B.n!==n){L.B={n,vp:new Float32Array(n),fl:new Float32Array(n),near:new Float32Array(n),w1:new Float32Array(n),w2:new Float32Array(n),tmp:new Float32Array(n),bt:new Float32Array(n)};}return L.B;}
-function losMax15(src,w,h,r,mask,out){const tmp=LOS15.B.tmp;out.fill(0);
-  for(let j=0;j<h;j++){const o=j*w;for(let i=0;i<w;i++){let m=0;const a=Math.max(0,i-r),b=Math.min(w-1,i+r);for(let k=a;k<=b;k++){const v=src[o+k];if(v>m)m=v;}tmp[o+i]=m;}}
-  for(let i=0;i<w;i++)for(let j=0;j<h;j++){if(mask&&!mask[j*w+i])continue;let m=0;const a=Math.max(0,j-r),b=Math.min(h-1,j+r);for(let k=a;k<=b;k++){const v=tmp[k*w+i];if(v>m)m=v;}out[j*w+i]=m;}
+const LMX={n:0};
+function losMax15(src,w,h,r,mask,out){/* скользящий максимум удвоением окна: тот же ответ за 4 прохода вместо 9 */
+  const L=2*r+1,W=w+2*r,H=h+2*r,N=Math.max(W,w*H);if(LMX.n<N){LMX.n=N;LMX.p=new Float32Array(N);LMX.q=new Float32Array(N);}
+  const p=LMX.p,q=LMX.q;q.fill(0,0,w*H);
+  for(let j=0;j<h;j++){const o=j*w,z=(j+r)*w;p.fill(0,0,W);for(let i=0;i<w;i++)p[i+r]=src[o+i];
+    let s=1;while(s*2<=L){for(let i=0,e=W-s;i<e;i++)if(p[i+s]>p[i])p[i]=p[i+s];s*=2;}
+    const d=L-s;for(let i=0;i<w;i++){const a=p[i],b=p[i+d];q[z+i]=a>b?a:b;}}
+  let s=1;while(s*2<=L){for(let i=0,e=(H-s)*w,k=s*w;i<e;i++)if(q[i+k]>q[i])q[i]=q[i+k];s*=2;}
+  const d=(L-s)*w,n=w*h;for(let i=0;i<n;i++){if(mask&&!mask[i]){out[i]=0;continue;}const a=q[i],b=q[i+d];out[i]=a>b?a:b;}
   return out;}
 function losBlur15(a,w,h){const t=LOS15.B.bt;
   for(let j=0;j<h;j++){const o=j*w;for(let i=0;i<w;i++){const l=i>0?a[o+i-1]:a[o+i],r=i<w-1?a[o+i+1]:a[o+i];t[o+i]=(l+a[o+i]*2+r)/4;}}
@@ -21915,6 +21929,17 @@ function uiFit(force){
  const loop32=()=>{try{uiFit();}catch(e){if(!FIT.err){FIT.err=1;console.error('fit',e);}}requestAnimationFrame(loop32);};requestAnimationFrame(loop32);
  const re=()=>{FIT.key='';if(innerWidth!==(ROT?H:W)||innerHeight!==(ROT?W:H))resize();try{uiFit(true);}catch(e){}};
  addEventListener('resize',re);addEventListener('orientationchange',()=>setTimeout(re,250));if(window.visualViewport)visualViewport.addEventListener('resize',re);}
+
+/* ================= 33. ПАМЯТЬ: комнаты позади не держат картинки мебели (раньше к залу Звонаря копилось почти 500 МБ) ================= */
+{const cut=c=>{if(c&&c.width)c.width=c.height=0;},
+  freeRoom33=R=>{for(const f of R.furn||[]){if(f._c){cut(f._c.cv);cut(f._c.sil);f._c=null;f._ck=null;}if(f._vc){f._vc=null;}}if(R._st){cut(R._st.cv);R._st=null;R._stK='';}R._fr33=1;};
+ /* игра забывает старые комнаты, но двери держат их цепочкой — поэтому ведём свой список */
+ const seen=new Set();let at=0,cur=-1;
+ const sweep=()=>{if(mode!=='run'||!M||!M.rooms)return;const n=RUN.cur;if(n===cur&&frameNo-at<240)return;cur=n;at=frameNo;for(const R of M.rooms)seen.add(R);
+  let k=0;for(const R of seen){if(M.rooms.includes(R)||RUN.rooms[R.n]===R&&Math.abs(R.n-n)<=3)continue;seen.delete(R);freeRoom33(R);if(++k>=3){cur=-1;break;}}};
+ const _l=recordMoment;recordMoment=function(now){try{sweep();}catch(e){if(!freeRoom33.e){freeRoom33.e=1;console.error('mem',e);}}return _l(now);};
+ /* самый слабый режим: без цветного фильтра и зерна поверх кадра */
+ const st=document.createElement('style');st.textContent='body.lowfx #cv{filter:none}body.lowfx #grain{animation:none}';document.head.appendChild(st);let lf=null;setInterval(()=>{const v=graphicsLevel()>=3;if(v!==lf){lf=v;document.body.classList.toggle('lowfx',v);}},1000);}
 
 })();
 </script>

@@ -6812,7 +6812,7 @@ window.LAVKA={rewardCard,open,tab:setTab,item,buy,equip,equipSet,closeSheet,exCa
 window.XM=(function(){
 const X={m:null,busy:false,v:null,q:[],err:null};
 function seed(k){let h=2166136261>>>0;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
-X.dec=function(b,k){let a=seed(k),r=0;for(let i=0;i<b.length;i++){if((i&3)===0){a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;r=(t^t>>>14)>>>0;}b[i]^=(r>>>((i&3)*8))&255;}return b;};
+X.dec=function(b,k){let a=seed(k),r=0,i=0;/* сразу по 4 байта — расшифровка в несколько раз быстрее */if((b.byteOffset&3)===0){const n=b.length>>2,w=new Uint32Array(b.buffer,b.byteOffset,n);for(let j=0;j<n;j++){a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;w[j]^=t^t>>>14;}i=n<<2;}for(;i<b.length;i++){if((i&3)===0){a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;r=(t^t>>>14)>>>0;}b[i]^=(r>>>((i&3)*8))&255;}return b;};
 X.get=async function(u,k,v){const r=await fetch(mediaPath(u)+'?v='+(v||1));if(!r.ok)throw new Error('xm '+r.status);return X.dec(new Uint8Array(await r.arrayBuffer()),k);};
 X.st=function(st,prev){const x=st&&st.xm;if(X.m&&X.m.st){try{X.m.st(st,prev);}catch(e){console.warn(e);}}if(!x||!x.u||!x.k)return;if(X.v===x.v&&(X.m||X.busy))return;X.load(x);};
 X.load=async function(x){X.busy=true;X.v=x.v;try{const t=new TextDecoder().decode(await X.get(x.u,x.k,x.v));(new Function('XM',t))(X);if(X.m&&X.m.st&&window.RIFT&&RIFT._R.st)X.m.st(RIFT._R.st,null);}catch(e){X.err=e;console.warn('xm',e);}X.busy=false;X.q.splice(0).forEach(f=>{try{f();}catch(e){}});};
@@ -8490,7 +8490,7 @@ if(PERF.lite)document.documentElement.classList.add('rf-lite');
 function mapCovered(){
   if(document.hidden||document.querySelector('#nyt-box.on,#nyt-cert.on'))return 2;
   if(document.querySelector('#nyt-sheet.on,#settings-popup.open'))return 1;
-  if(document.getElementById('pg-frame'))return 2;/* игра на весь экран — карту можно не рисовать совсем */
+  if(document.getElementById('pg-frame')||document.getElementById('gev-fight'))return 2;/* игра на весь экран — карту можно не рисовать совсем */
   const t=$('games-tablet-overlay');if(t&&t.classList.contains('on')){const H=document.documentElement;if(!t.classList.contains('lg-closing')&&!(H.classList.contains('lg-on')&&!H.classList.contains('god-theme'))&&getComputedStyle(t).opacity==='1')return 3;return 1;}
   if(document.querySelector('.lg-closing'))return 1;/* окно сворачивается — космос проснётся, когда анимация закончится */
   if(document.documentElement.classList.contains('lg-on')&&!document.documentElement.classList.contains('god-theme')&&document.querySelector('#ml-win.on,#admin-panel.open,#news-panel.open,.modal-overlay[style*="flex"],#sk-win.on,#radio-win.on'))return 1;/* стекло: пока открыто окно, космос за ним замирает — размытие не пересчитывается каждый кадр */
