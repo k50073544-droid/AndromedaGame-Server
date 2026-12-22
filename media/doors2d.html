@@ -12506,6 +12506,8 @@ function mwFxStep(dt){for(let i=MW.fx.length-1;i>=0;i--){const f=MW.fx[i];f.t+=d
     if(f.vs)f.s+=f.vs*dt;
     if(f.floor&&f.Y>MFY-0.01){f.Y=MFY-0.01;f.vy=0;f.vx*=0.9;f.vz*=0.9;f.vr*=0.9;}
     if(f.t>f.l||f.z<0.75)MW.fx.splice(i,1);}}
+/* сердечко над телефоном в сценке Шини */
+function heart29(g,x,y,s,a){if(!(a>0))return;g.save();g.globalAlpha*=Math.min(1,a);mwHeart(g,x,y,s*2.1,'#ffb3cf','#ff3d7f');g.restore();}
 function mwHeart(g,x,y,r,c1,c2){const gr=g.createRadialGradient(x-r*0.3,y-r*0.3,r*0.1,x,y,r*1.2);gr.addColorStop(0,c1||'#ff9ec0');gr.addColorStop(1,c2||'#e0245e');g.fillStyle=gr;g.beginPath();g.moveTo(x,y+r*0.9);
   g.bezierCurveTo(x-r*1.4,y-r*0.1,x-r*0.7,y-r*1.1,x,y-r*0.45);g.bezierCurveTo(x+r*0.7,y-r*1.1,x+r*1.4,y-r*0.1,x,y+r*0.9);g.fill();g.fillStyle='rgba(255,255,255,0.55)';shE(g,x-r*0.42,y-r*0.42,r*0.22,r*0.14,-0.6);g.fill();}
 function mwStar(g,x,y,r,c){g.fillStyle=c||'#ffd166';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();g.fill();}
@@ -19238,7 +19240,9 @@ const drawIz23=drawIzvilina;
 drawIzvilina=function(g,x,y,face,walk,t,moving,dk,down){
   const kind=(!down&&x===P.x&&y===P.y)?skinNow23():null;
   if(!kind)return drawIz23(g,x,y,face,walk,t,moving,dk,down);
-  try{skinDraw23(g,x,y,face,walk,t,moving,dk,kind);}catch(e){console.error('skin',e);drawIz23(g,x,y,face,walk,t,moving,dk,down);}};
+  try{skinDraw23(g,x,y,face,walk,t,moving,dk,kind);}catch(e){console.error('skin',e);
+    /* сценка сломалась — героиня просто стоит, но остаётся собой */
+    try{SK.tmp=null;S25.idle=0;S25.cape=S25.hair=null;skinDraw23(g,x,y,face,walk,t,moving,dk,kind);}catch(e2){SK.tmp=null;drawIz23(g,x,y,face,walk,t,moving,dk,down);}}};
 
 /* ================= 24. МОРОК ДОГОНЯЕТ: темп и рывки ================= */
 const MOR24={ph:0,scr:0};
