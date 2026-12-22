@@ -11198,7 +11198,7 @@ function showMenu(){
   musPlay('menu',0,1.15,.42);
   const done=lsGet('d2d_tut')==='1';$('mTutRec').style.display=done?'none':'block';
   $('plate').textContent='ОТЕЛЬ';
-  $('menuNote').textContent=offline?'Нет связи · без наград':goldTicket?'★  Золотые звёзды':'★  Синие звёзды';
+  $('menuNote').textContent=offline?(serverMsg==='need_login'?'Гость · звёзды дают с аккаунтом':serverMsg==='unavailable'?'Без наград':'Нет связи · без наград'):goldTicket?'★  Золотые звёзды':'★  Синие звёзды';
   $('menuNote').dataset.kind=offline?'offline':goldTicket?'gold':'blue';
   updHud();
 }

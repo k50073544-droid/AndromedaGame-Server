@@ -3943,11 +3943,11 @@ async function loadStarsGames(){
   const panel=document.getElementById('stars-panel-games');
   const{data,error}=await sb.from('games').select('id,title,thumbnail_url,game_rating_stats(rating_count,avg_stars)').eq('status','approved');
   if(error||!data||!data.length){panel.innerHTML='<div class="stars-empty">Пока нет оценённых игр</div>';return;}
-  const rows=data.map(g=>({title:g.title,thumb:g.thumbnail_url,count:g.game_rating_stats?.[0]?.rating_count||0,avg:g.game_rating_stats?.[0]?.avg_stars||0}))
+  const rows=data.map(g=>({id:g.id,title:g.title,thumb:g.thumbnail_url,count:g.game_rating_stats?.[0]?.rating_count||0,avg:g.game_rating_stats?.[0]?.avg_stars||0}))
     .filter(r=>r.count>0)
     .sort((a,b)=>b.avg-a.avg||b.count-a.count);
   if(!rows.length){panel.innerHTML='<div class="stars-empty">Пока нет оценённых игр</div>';return;}
-  panel.innerHTML=rows.map((r,i)=>'<div class="stars-row"><span class="stars-rank '+starsRankClass(i)+'">'+(i+1)+'</span>'+(r.thumb?'<img class="stars-thumb" src="'+r.thumb+'">':'<span class="stars-thumb"></span>')+'<span class="stars-name">'+escHtml(r.title)+'</span><span class="stars-value" style="color:var(--star-gold)">★ '+r.avg+' ('+r.count+')</span></div>').join('');
+  panel.innerHTML=rows.map((r,i)=>'<div class="stars-row" data-gid="'+r.id+'"><span class="stars-rank '+starsRankClass(i)+'">'+(i+1)+'</span>'+(r.thumb?'<img class="stars-thumb" src="'+r.thumb+'">':'<span class="stars-thumb"></span>')+'<span class="stars-name">'+escHtml(r.title)+'</span><span class="stars-value" style="color:var(--star-gold)">★ '+r.avg+' ('+r.count+')</span></div>').join('');
 }
 
 async function loadStarsLevel(){
@@ -4019,7 +4019,7 @@ async function loadCosmosStore(tab){
     const isInstalled=installedIds.includes(g.id);
     const icon=g.thumbnail_url?'<img class="store-icon" src="'+g.thumbnail_url+'">':'<div class="store-icon">🎮</div>';
     const goldTag=g.league==='gold'?'<span class="store-gold-tag">✨ '+g.gold_star_reward+'</span>':'';
-    return '<div class="store-row">'+icon+
+    return '<div class="store-row" data-gid="'+g.id+'">'+icon+
       '<div class="store-info"><div class="store-title">'+escHtml(g.title)+goldTag+'</div>'+
       '<div class="store-desc">'+escHtml(g.description||'')+'</div>'+
       '<div class="store-rating">'+ratingText+'<span class="online-badge" data-game="'+g.id+'" style="margin-left:8px"></span></div>'+
@@ -4100,7 +4100,7 @@ async function loadInstalledGames(){
     const rating=g.game_rating_stats?.[0];
     const ratingText=rating&&rating.rating_count>0?'★ '+rating.avg_stars:'';
     const icon=g.thumbnail_url?'<img class="tig-icon" src="'+g.thumbnail_url+'">':'<div class="tig-icon">🎮</div>';
-    return '<div class="tig-row" onclick="openInstalledGame(\''+g.id+'\')">'+icon+'<span class="tig-name">'+escHtml(g.title)+'</span><span class="online-badge" data-game="'+g.id+'"></span><span class="tig-rating">'+ratingText+'</span></div>';
+    return '<div class="tig-row" data-gid="'+g.id+'" onclick="openInstalledGame(\''+g.id+'\')">'+icon+'<span class="tig-name">'+escHtml(g.title)+'</span><span class="online-badge" data-game="'+g.id+'"></span><span class="tig-rating">'+ratingText+'</span></div>';
   }).join('');
   applyOnlineBadges();
 }
@@ -4155,7 +4155,10 @@ async function openInstalledGame(gameId,streamOpts){
     const{data:g,error}=await sb.from('games').select('id,title,code,league').eq('id',gameId).maybeSingle();
     if(error){showToast('❌ Ошибка загрузки: '+error.message);console.error(error);return;}
     if(!g){showToast('❌ Игра не найдена');return;}
-    if(g.code?.restrictRole && currentProfile?.role!==g.code.restrictRole){
+    /* у отеля доступ решает сервер: админы / бустеры / все, с таймером */
+    const acc=window.GACC?await GACC.check(g.id):null;
+    if(acc===false){showToast(GACC.why(g.id));GACC.decorate();return;}
+    if(acc===null && g.code?.restrictRole && currentProfile?.role!==g.code.restrictRole){
       showToast('🔒 Доступно только администраторам');
       return;
     }
@@ -5127,12 +5130,14 @@ async function loadPicker(){
   if(res.error||!res.data){box.innerHTML='<div class="tablet-installed-empty" style="cursor:pointer" onclick="STREAMS.reloadPicker()">⚠️ Не удалось загрузить игры — нажми, чтобы повторить</div>';return;}
   var role=(typeof currentProfile!=='undefined'&&currentProfile)?currentProfile.role:null;
   var uname=(typeof currentProfile!=='undefined'&&currentProfile)?currentProfile.username:null;
-  var rows=res.data.filter(function(g){return (!g.restrictRole||g.restrictRole===role)&&(!g.restrictUsername||g.restrictUsername===uname);});
+  try{if(window.GACC)await GACC.load();}catch(e){}
+  var rows=res.data.filter(function(g){var a=window.GACC?GACC.get(g.id):null;if(a)return a.ok;return (!g.restrictRole||g.restrictRole===role)&&(!g.restrictUsername||g.restrictUsername===uname);});
   if(!rows.length){box.innerHTML='<div class="tablet-installed-empty">Нет доступных игр</div>';return;}
   box.innerHTML='<div class="st-sub">ВЫБЕРИ ИГРУ ДЛЯ СТРИМА</div>'+rows.map(function(g){
     var icon=g.thumbnail_url?'<img class="tig-icon" src="'+esc(g.thumbnail_url)+'">':'<div class="tig-icon">🎮</div>';
-    return '<div class="tig-row" onclick="STREAMS.startGame(\''+esc(g.id)+'\')">'+icon+'<span class="tig-name">'+esc(g.title)+'</span><span class="st-badge go">▶ Стрим</span></div>';
+    return '<div class="tig-row" data-gid="'+esc(g.id)+'" onclick="STREAMS.startGame(\''+esc(g.id)+'\')">'+icon+'<span class="tig-name">'+esc(g.title)+'</span><span class="st-badge go">▶ Стрим</span></div>';
   }).join('');
+  try{if(window.GACC)GACC.decorate();}catch(e){}
 }
 function togglePicker(){
   var box=$('st-picker');if(!box)return;
@@ -16436,6 +16441,8 @@ window.freshProfileThrottled=function(){
 <link rel="stylesheet" href="media/performance.css?v=1">
 <script src="media/performance.js?v=1" defer></script>
 <script src="media/perfguard.js?v=2" defer></script>
+<link rel="stylesheet" href="media/hotel-release.css?v=1">
+<script src="media/hotel-release.js?v=1" defer></script>
 <script src="media/fpsboost-host.js?v=2" defer></script>
 <script src="media/snow.js?v=7" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
