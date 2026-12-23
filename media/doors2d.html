@@ -1403,7 +1403,7 @@ function newStay(){
 }
 let stay=newStay(),fall=null;
 // Досье. Тексты документов приходят только из редактора администрации.
-const caseNames={rush:'Шквал',ambush:'Маятник',shush:'Шушук',clock:'Часовщик',shadow:'Отражение',boss:'Морок',spider:'Тимоша',mimic:'Сундук-кусака',hide:'Сосед по шкафу',queen:'Королева пауков',dupe:'Ложная дверь',hunter:'Звонарь',eye:'Око'};
+const caseNames={rush:'Шквал',ambush:'Маятник',shush:'Шушук',clock:'Часовщик',shadow:'Отражение',boss:'Морок',spider:'Клуберт',mimic:'Сундук-кусака',hide:'Сосед по шкафу',queen:'Королева пауков',dupe:'Ложная дверь',hunter:'Звонарь',eye:'Око'};
 const caseIds=Object.keys(caseNames);
 const files={open:false,admin:false,progress:{},lore:{},page:'',part:0,saving:false,online:false,editing:false};
 const SAVE_ERR={forbidden:'Нет прав администратора.',invalid:'Текст не принят (до 1200 знаков на лист).',session:'Войдите на сайт заново.',net:'Нет связи с архивом. Повторите сохранение.',timeout:'Сервер не ответил вовремя.'};
@@ -6932,7 +6932,7 @@ function renderAdm(){const el=$('adm');if(!el)return;const tab=ADMS.tab,R=admCur
      +'<h5>ЗДОРОВЬЕ</h5><div class="arow">'+admB('m_heal','❤ Полное')+admB('m_dmg','− 25 ❤')+admB('m_die','💀 Смерть')+'</div>'
      +'<h5>РЮКЗАК</h5><div class="arow">'+admB('clear','🗑 Очистить всё')+'</div>';}
   else if(tab==='mon'){
-    h+='<h5>ПОЗВАТЬ</h5><div class="agrid">'+[['m_rush','💨 Шквал'],['m_ambush','🟢 Маятник'],['m_shush','👀 Шушук'],['m_clock','🕰 Часовщик'],['m_shadow','👤 Отражение'],['m_spider','🕷 Тимоша'],['m_jack','🚪 Занято'],['m_mimic','🧰 Кусака']].map(m=>admB(m[0],m[1])).join('')+'</div>'
+    h+='<h5>ПОЗВАТЬ</h5><div class="agrid">'+[['m_rush','💨 Шквал'],['m_ambush','🟢 Маятник'],['m_shush','👀 Шушук'],['m_clock','🕰 Часовщик'],['m_shadow','👤 Отражение'],['m_spider','🕷 Клуберт'],['m_jack','🚪 Занято'],['m_mimic','🧰 Кусака']].map(m=>admB(m[0],m[1])).join('')+'</div>'
      +'<div class="arow">'+admB('killmon','✖ Убрать монстров')+admB('m_dark','🌑 Погасить свет')+'</div>'
      +'<h5>ПОГОНЯ (МОРОК)</h5><div class="arow">'+admB('m_chase','🐙 К погоне')+admB('m_window','🪟 К окну')+admB('m_two','2-я погоня: '+(B&&B.two?'да':'нет'),B&&B.two)+admB('m_skip','⏹ Стоп')+'</div>'
      +(mode==='run'&&B?'<div class="ainfo">Коридор '+pad3(B.c)+' · погоня до '+pad3(B.c+B.k1)+' · окно '+pad3(B.post)+(B.two?' · вторая до '+pad3(B.end2):'')+' · сейчас: '+CH.st+'</div>':'');}
@@ -7033,7 +7033,7 @@ const DEATH={
   shadow:['Отражение догнало тебя','Твоя тень идёт по твоим следам. Не стой на месте — или спрячься, и она потеряет тебя.'],
   boss:['Морок настиг тебя','Он летит прямо на тебя, сквозь стены. Он медленнее тебя: не останавливайся и оторвёшься. На развилке присмотрись, прежде чем выбрать дорогу.'],
   hazard:['Погоня оказалась сильнее','Трещина на стене — оттуда ударит щупальце, тень на полу — сверху что-то упадёт.'],
-  spider:['Тимоша оказался последней каплей','Береги здоровье: бинты иногда лежат в ящиках.'],
+  spider:['Клуберт оказался последней каплей','Береги здоровье: бинты иногда лежат в ящиках.'],
   mimic:['Сундук-кусака','Иногда сундук кусается — но добычу он всё равно отдаёт.'],
   hide:['Сосед по шкафу','Не сиди в шкафу слишком долго, когда опасности нет.'],
   test:['Проверка','Это смерть из админ-панели.']};
@@ -7072,7 +7072,7 @@ function gameReset(){clearFall();delayed.clear();closeRest();stopScareVoice();cl
 
 /* ================= МОНСТРЫ ================= */
 /* Шквал (как Rush), Маятник (как Ambush), Шушук (как Screech), Часовщик и Отражение — свои,
-   Тимоша (паучок в ящике), «Занято» (кто-то уже в шкафу), Сундук-кусака, Сосед по шкафу */
+   Клуберт (паучок в ящике), «Занято» (кто-то уже в шкафу), Сундук-кусака, Сосед по шкафу */
 const MON={list:[],since:0,lastK:{},shT:10,hideT:0,hideW:false,flick:0,green:0,dim:0,seen:{},fx:[],anim:[],force:{}};
 const MSPAWN={
   rush:{w:10,min:6,cd:3},
@@ -7238,11 +7238,11 @@ function hideTick(dt){
   if(MON.hideT>15&&!MON.hideW){MON.hideW=true;SND.breath();toast('Кто-то тихо сопит рядом с тобой в темноте…',2600);}
   if(MON.hideT>21){const f=P.hidden;P.hidden=null;if(f.k==='bed'&&P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}else{P.x=f.x+f.w/2;P.y=f.y+f.h+16;}freeNear(P.x,P.y);P.face='down';
     MON.hideT=0;MON.hideW=false;jumpscare('hide');MON.anim.push({k:'kick',f,t:0,life:0.9});hurt(10,'hide',{sh:6});toast('Сосед по шкафу вытолкал тебя!',2200);}}
-/* ---------- Тимоша, «Занято», Сундук-кусака ---------- */
+/* ---------- Клуберт, «Занято», Сундук-кусака ---------- */
 function spiderTry(f){if(mode!=='run'||RUN.cur<4||f.spiderDone)return false;
   if(!MON.force.spider&&(monBusy()||Math.random()>0.035))return false;MON.force.spider=false;f.spiderDone=true;
   MON.anim.push({k:'spider',x:f.x+f.w/2,y:f.y+f.h-frontH(f)*0.6,t:0,life:1.1});jumpscare('spider');
-  hurt(8,'spider',{sh:5,slow:0.2});if(state==='play')toast('Тимоша! Маленький, но кусачий',2000);return true;}
+  hurt(8,'spider',{sh:5,slow:0.2});if(state==='play')toast('Клуберт! Маленький, но кусачий',2000);return true;}
 function jackTry(f){if(mode!=='run'||RUN.cur<6||f.jackDone)return false;
   if(!MON.force.jack&&(monBusy()||Math.random()>0.06))return false;MON.force.jack=false;f.jackDone=true;
   MON.anim.push({k:'jack',f,t:0,life:1.0});jumpscare('jack');shake=Math.max(shake,6);toast('ЗАНЯТО!',1600);return true;}
@@ -7908,7 +7908,7 @@ function tentacle(g,x0,y0,ang,L,w0,t,ph,o){o=o||{};if(L<2)return;const N=11,pts=
 
 /* ---------- Отражение: тёмная копия Извилины ---------- */
 
-/* ---------- Тимоша, «Занято», Сундук-кусака ---------- */
+/* ---------- Клуберт, «Занято», Сундук-кусака ---------- */
 
 
 
@@ -8674,7 +8674,7 @@ function drawMorokOld(g,x,y,t,o){o=o||{};const s=o.s==null?1:o.s,scr=o.scr||0,al
   if(mo>0.3){g.save();g.beginPath();g.ellipse(dir*1.5,10,9*mo+3,7*mo+1,0,0,7);g.clip();teethRow(g,dir*1.5-12,dir*1.5+12,10-7*mo-1,4+3*mo,8,false,'#e6dcf0');teethRow(g,dir*1.5-11,dir*1.5+11,10+7*mo+1,3+3*mo,7,true,'#d2c8de');
     g.globalCompositeOperation='lighter';glowAt(g,dir*1.5,11,8*mo,'190,50,255',0.5);g.restore();}
   g.restore();}
-/* «Занято», Тимоша, кусака — в мире коротко, главное — скример */
+/* «Занято», Клуберт, кусака — в мире коротко, главное — скример */
 function drawJack(g,a,t){const f=a.f,k=a.t/a.life,yb=f.y+f.h,H=T*1.6,cx=f.x+f.w/2,top=yb-H,po=Math.sin(Math.min(1,k*4)*Math.PI/2)*(k>0.7?1-(k-0.7)/0.3:1);
   g.save();g.fillStyle='rgba(0,0,0,0.95)';g.fillRect(cx-f.w*0.42*po,top+4,f.w*0.84*po,H-12);
   if(po>0.3){g.fillStyle='#b9b4a8';g.beginPath();g.ellipse(cx,top+H*0.42,9*po,12*po,0,0,7);g.fill();[-1,1].forEach(s=>{g.fillStyle='#000';g.beginPath();g.ellipse(cx+s*3.5,top+H*0.38,2.2,3,0,0,7);g.fill();});
@@ -11167,7 +11167,7 @@ drawCrawler=function(g,x,y,o,t,dk){const ph=o.v>3?(t*16+o.t*7):(o.t*2);g.save();
   spDraw(g,x,y,o.a,13*o.sz,ph,o.fade!=null?o.fade:1);};
 /* паучки на экране (рой после скримера и по краям рядом с Королевой) */
 qTinySpider=function(g,x,y,a,s,ph){spDraw(g,x,y,a,s*3.4,ph*0.6,1);};
-/* Тимоша выпрыгивает из ящика */
+/* Клуберт выпрыгивает из ящика */
 drawSpider=function(g,a,t){const k=a.t/a.life,jx=a.x+(P.x-a.x)*Math.min(1,k*3),jy=a.y-Math.sin(Math.min(1,k*3)*Math.PI)*30+(P.y-20-a.y)*Math.min(1,k*3),s=1.2+Math.min(1,k*3)*0.8;
   spDraw(g,jx,jy,Math.atan2(P.y-20-a.y,P.x-a.x),26*s,t*20,k>0.75?1-(k-0.75)*4:1);};
 
@@ -11323,7 +11323,7 @@ window.__D2D={get CODE(){return CODE;},submitCode,closeCode,blocked:(x,y,r)=>blo
 /* ================= админ-панель: монстры, погоня, новые комнаты ================= */
 const ADM_TYPES=[['suites','Анфилада'],['antelib','Преддверие 049'],['long','Длинный'],['snake','Змейка'],['wing','Крыло с номерами'],['staff','Служебный'],['biglib','Библиотека 050'],['shape_l','Г-зал'],['shape_t','Т-зал'],['shape_u','П-зал'],['shape_h','Н-зал'],['shape_e','Гребёнка'],['shape_x','Крест'],['ring','Кольцо'],['ballroom','Бальный'],['banquet','Банкет'],['greenhouse','Оранжерея'],['clockroom','Часовая'],['maze','Лабиринт'],['treasure','Сокровищница']];
 function monAdmHtml(b){const B=RUN.boss;
-  return '<h5>МОНСТРЫ</h5><div class="row">'+b('m_rush','💨 Шквал')+b('m_ambush','🟢 Маятник')+b('m_shush','👀 Шушук')+b('m_clock','🕰 Часовщик')+b('m_shadow','👤 Отражение')+b('m_spider','🕷 Тимоша')+b('m_jack','🚪 Занято')+b('m_mimic','🧰 Кусака')+b('m_queen','🕷 Королева')+b('m_dupe','🚪 Подменыш')+'</div>'
+  return '<h5>МОНСТРЫ</h5><div class="row">'+b('m_rush','💨 Шквал')+b('m_ambush','🟢 Маятник')+b('m_shush','👀 Шушук')+b('m_clock','🕰 Часовщик')+b('m_shadow','👤 Отражение')+b('m_spider','🕷 Клуберт')+b('m_jack','🚪 Занято')+b('m_mimic','🧰 Кусака')+b('m_queen','🕷 Королева')+b('m_dupe','🚪 Подменыш')+'</div>'
    +'<h5>МНОГО МОНСТРОВ СРАЗУ</h5><div class="row">'+b('mm_q3','🕷×3 Королевы')+b('mm_q6','🕷×6 Королев')+b('mm_all','👹 Все сразу')+b('mm_rand','🎲 ×6 случайных')+b('mm_rush3','💨×3 Шквала')+b('mm_clear','🧹 Убрать всех')+'</div>'
    +'<div class="row" style="margin-top:5px">'+b('god','❤ Бессмертие',ADM.god)+b('m_dmg','− 25 ❤')+b('m_heal','+ ❤')+b('m_die','💀 Смерть')+b('m_dark','🌑 Выключить свет')+'</div>'
    +'<h5>ПОГОНЯ (МОРОК)</h5><div class="row">'+b('m_chase','🐙 К погоне')+b('m_window','🪟 К окну')+b('m_two','2-я погоня: '+(B&&B.two?'да':'нет'),B&&B.two)+b('m_skip','⏹ Стоп погоня')+'</div>'
@@ -11344,7 +11344,7 @@ function monAdm(a){
   if(a==='mm_rush3'){if(!admNeedRun())return;admMany(['rush','rush','rush']);return;}
   if(a==='mm_clear'){MON.list.forEach(m=>{m.dead=true;});MON.list=[];QL.slice().forEach(q=>qGone(q));MON.flick=0;MON.green=0;MON.dim=0;toast('Все монстры убраны');return;}
   if(a==='m_dupe'){if(!admNeedRun())return;const R2=RUN.rooms[RUN.cur]||R;if(typeof dupeForce==='function'&&dupeForce(R2))toast('Одна из дверей в этой комнате — Подменыш. Смотри на номер!',2600);else toast('Тут некуда поставить фальшивую дверь');return;}
-  if(a==='m_spider'){MON.force.spider=true;toast('Тимоша спрячется в следующем ящике, который обыщешь');return;}
+  if(a==='m_spider'){MON.force.spider=true;toast('Клуберт спрячется в следующем ящике, который обыщешь');return;}
   if(a==='m_jack'){MON.force.jack=true;toast('Следующий шкаф будет «занят»');return;}
   if(a==='m_mimic'){let n=0;M.furn.forEach(f=>{if(f.k==='chest'&&!f.opened&&f.room===R){f.mimic=true;n++;}});toast(n?'Сундуков-кусак в комнате: '+n:'В этой комнате нет закрытых сундуков');return;}
   if(a==='m_heal'){HP.v=HP.max;updHP();return;}
@@ -13810,7 +13810,7 @@ const V3_EGGS=[
 {id:'m_dupe',ic:'',name:'Подменыш',hint:'Присмотрись к номерам на дверях — один иногда неправильный',desc:'Дверь с неправильным номером оказалась Подменышем',run:function*(){const n=MW.dupe&&MW.dupe.n;if(!n){yield 0.1;return;}mwOpen(n,0.2,5);const G=mwDG(n);V3.eyes={X:G.s*(MWX+0.05),z:dzc(n),t:0};MW.shk=0.25;mwSnd('roar');yield 1.6;V3.eyes=null;mwClose(n,1);MW.dupe=null;MENU.key=null;yield 0.4;}},
 {id:'m_rush',ic:'',name:'Шквал',hint:'Выключи свет и постучи в дальнюю дверь…',desc:'Шквал пронёсся по коридору',run:function*(){for(const s of MENU.sc)s.fk=1;mwSnd('spooky');yield 1.2;const m=mwActor('mon',{mk:'rush',X:0,z:12.6,Y:0.45,alpha:1,msz:70,noHit:1});mwSnd('roar');while(m.z>1.0){m.z-=0.32;m.X=Math.sin(m.z)*0.1;MW.shk=0.25;yield 0.016;}mwKill(m);MW.flash=0.8;for(const s of MENU.sc){s.fk=0;}yield 0.6;}},
 {id:'m_ambush',ic:'',name:'Маятник',hint:'Помигай одним бра — быстро, 4 раза',desc:'Маятник промчался туда и обратно',run:function*(){MW.tint=1;MW.tintC='60,255,120';const m=mwActor('mon',{mk:'ambush',X:0,z:12.6,Y:0.45,alpha:1,msz:70,noHit:1,glow:'rgba(80,255,140,0.35)'});mwSnd('spooky');for(let r=0;r<2;r++){while(m.z>1.4){m.z-=0.26;MW.shk=0.15;yield 0.016;}mwSnd('roar',0.6);while(m.z<12.6){m.z+=0.26;yield 0.016;}}mwKill(m);MW.tint=0;yield 0.3;}},
-{id:'m_queen',ic:'',name:'Королева',hint:'Потревожь Тимошу, пока он висит на паутине',desc:'За Тимошей спустилась Королева',run:function*(){const m=mwActor('mon',{mk:'spider',X:0,z:8,Y:2.6,alpha:0,msz:110,noHit:1,thread:1,tint:'hue-rotate(-20deg) saturate(1.8) brightness(0.9)',glow:'rgba(255,40,40,0.25)'});mwSnd('spooky');for(let i=0;i<60;i++){m.alpha=Math.min(1,m.alpha+0.04);m.Y-=0.025;yield 0.016;}MW.shk=0.3;mwSnd('roar');yield 1.6;for(let i=0;i<60;i++){m.Y+=0.04;yield 0.016;}mwKill(m);}},
+{id:'m_queen',ic:'',name:'Королева',hint:'Потревожь Клуберта, пока он висит на паутине',desc:'За Клубертом спустилась Королева',run:function*(){const m=mwActor('mon',{mk:'spider',X:0,z:8,Y:2.6,alpha:0,msz:110,noHit:1,thread:1,tint:'hue-rotate(-20deg) saturate(1.8) brightness(0.9)',glow:'rgba(255,40,40,0.25)'});mwSnd('spooky');for(let i=0;i<60;i++){m.alpha=Math.min(1,m.alpha+0.04);m.Y-=0.025;yield 0.016;}MW.shk=0.3;mwSnd('roar');yield 1.6;for(let i=0;i<60;i++){m.Y+=0.04;yield 0.016;}mwKill(m);}},
 {id:'m_shadow',ic:'',name:'Отражение',hint:'В темноте открой дверь 003… и прогони то, что выйдет',desc:'Отражение отступило перед распятием',run:function*(){yield 0.4;}},
 {id:'m_boss',ic:'',name:'Морок',hint:'Выключи свет и замри. Долго. Совсем не трогай экран',desc:'Морок подошёл вплотную — и исчез',run:function*(){const m=mwActor('mon',{mk:'boss',X:0,z:12.8,Y:0.5,alpha:0,msz:80,noHit:1,glow:'rgba(150,80,255,0.35)'});mwSnd('spooky');MW.tint=1;MW.tintC='120,60,255';for(let i=0;i<120;i++){m.alpha=Math.min(1,m.alpha+0.02);m.z-=0.09;MW.shk=0.05+i*0.002;yield 0.016;}mwSnd('roar');MW.shk=0.6;yield 0.5;MW.flash=1;mwKill(m);MW.tint=0;for(const s of MENU.sc)s.off=0;yield 0.8;}},
 /* --- предметы и случайности --- */
@@ -13930,7 +13930,7 @@ function v3KonamiTap(){if(V3.konamiT&&MW.t-V3.konamiT<4){V3.konamiTaps++;if(V3.k
 /* ---------- переделанные пасхалки: монстры вместо старых сценок, понятные подсказки ---------- */
 (function(){const S=(id,o)=>{const e=mwEgg(id);if(e)Object.assign(e,o);};
   S('bell10',{name:'Шушук',hint:'Шумно звони в звонок — 10 раз подряд',desc:'Шушук шикнул на весь коридор',run:v3Shush});
-  S('ceiling',{name:'Тимоша',hint:'Постучи по потолку пять раз',desc:'С потолка спустился паук Тимоша',run:v3Spider});
+  S('ceiling',{name:'Клуберт',hint:'Постучи по потолку пять раз',desc:'С потолка спустился паук Клуберт',run:v3Spider});
   S('idle60',{name:'Ты тут?',hint:'Не трогай меню минуту. Когда постучат в экран — ответь касанием',desc:'Извилина проверил, есть ли кто за стеклом',run:function*(){const a=mwActor('iz',{X:0.1,z:9,alpha:0});mwRun(fadeIn(a));yield mwGo(a,0,1.25,1.4);
     V3.knockHit=0;V3.knockWait=MW.t+7;for(let i=0;i<3;i++){mwSnd('knock',0.6);mwFx('ring',W/2+mrn(-20,20),H*0.45,1,{scr:1,front:1,s:30,l:0.5});MW.shk=0.08;yield 0.3;}mwSay(a,'Эй! Ты тут?',1.8);
     yield ()=>V3.knockHit||MW.t>V3.knockWait;if(V3.knockHit){mwHop(a,70);mwEmote(a,'!',1.2);mwSnd('boing');mwSay(a,'Ой! Ты тут!',1.6);hearts(a.X,0.1,a.z,5);mwFound('idle60');yield 1.6;}V3.knockWait=0;yield* walkAway(a,1.2);}});
@@ -15001,7 +15001,7 @@ function chainHit11(u,v,chains,furK,seed){CHR11.h=-9;CHR11.cov=0;CHR11.ci=-1;
   return CHR11.ci>=0;}
 
 /* ===================================================================
-   ТИМОША: морда птицееда вплотную. Россыпь чёрных глаз на макушке, огромные мохнатые хелицеры
+   КЛУБЕРТ: морда птицееда вплотную. Россыпь чёрных глаз на макушке, огромные мохнатые хелицеры
    с изогнутыми клыками, рыжие «колени», поднятые передние лапы тянутся к тебе
    =================================================================== */
 const SPE11=[[-0.1,-0.31,0.085,1],[0.1,-0.31,0.085,1],[-0.06,-0.18,0.036,2],[0.06,-0.18,0.036,2],[-0.17,-0.2,0.042,2],[0.17,-0.2,0.042,2],[-0.25,-0.42,0.058,3],[0.25,-0.42,0.058,3]];
@@ -15070,7 +15070,7 @@ JSF.spider=Object.assign(function(g,S,t,k,pass){const J=martGet('spJ11');if(!J){
   const br=1+0.025*Math.sin(t*9),lun=Math.min(1,k*4);g.save();g.scale(br*(1+lun*0.05),br*(1+lun*0.05));g.drawImage(J,-R,-R,R*2,R*2);
   if(pass!==0){spHair11(g,R);spFangs11(g,R,t,k);spEyes11(g,R,t,k);}g.restore();},{zmax:1.25});
 
-/* «Тимоша» остаётся новым; остальным возвращены самые первые образы (из исходной игры) */
+/* «Клуберт» остаётся новым; остальным возвращены самые первые образы (из исходной игры) */
 setTimeout(()=>{try{ART11.spider();}catch(e){console.error(e);}},2500);
 
 /* ---------- ПОГОНЯ 10: камера отъезжает, всё пульсирует в такт, полосы скорости, шкала «Морок близко»,
@@ -23791,7 +23791,7 @@ const HS={
   sdesk:['«Ресепшен слушает!» …Гудки.','Все ключи на месте. Кроме запасных.','Дзынь. Нет, я сегодня не работаю.'],
   gls:['Надел. Мир стал умнее. Снял. Обратно.','Десять одинаковых. «Они разные!»','Эти для чтения, эти для грусти, эти для селфи.'],
   tea:['Две банки. А я?','Одна уже открыта. Моя любимая, со звездой.','Две банки. На всякий случай.'],
-  timo:['Привет, Тимоша! Ты тоже тут живёшь?','Самый спокойный сосед.','Спи-спи, мой хороший. …Твой брат был очень большой.'],
+  timo:['Привет, Клуберт! Ты тоже тут живёшь?','Самый спокойный сосед.','Спи-спи, мой хороший. …Твой брат был очень большой.'],
   nest:['Моё гнездо! Листья меняю каждую осень.','Он спит в листьях. С подушкой из каталога IKEA.','Тёплое. Кто-то недавно вылез.'],
   nuts:['Один, два… сбился. Начну сначала. Завтра.','Гора. Настоящая гора. Есть снег?','Вот куда делись орехи из буфета.'],
   lamps:['Это не воровство. Это спасение ламп.','Двадцать три лампы. В коридоре не хватает двадцати трёх.','А я три месяца пишу в журнал «лампа перегорела».'],
@@ -23849,7 +23849,7 @@ Object.assign(CXF,{
   h_sdesk:{b:[4,4,T*1.05,3],s(g,f,w,dep,D){hTop(g,w,T*.54,D,'#7a4a34','#3a2016','#a8765a');for(let i=0;i<3;i++){g.strokeStyle='rgba(255,220,190,.35)';g.lineWidth=1;g.strokeRect(4+i*(w-6)/3,-T*.48,(w-6)/3-3,T*.4);}const y=-T*.54-D*.45;g.fillStyle='#120808';rrp(g,8,y-9,20,11,3);g.fill();g.fillStyle='#d8324e';rrp(g,9,y-8,18,9,3);g.fill();g.fillStyle='#120808';rrp(g,6,y-13,24,5,2.4);g.fill();g.fillStyle='#f2596f';rrp(g,7,y-12.4,22,3.6,1.8);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(18,y-3.4,3,0,7);g.fill();g.fillStyle='#f4ead6';g.save();g.translate(w*.6,y);g.rotate(-.08);g.fillRect(-14,-6,28,13);g.fillStyle='rgba(80,40,30,.6)';for(let k=0;k<4;k++)g.fillRect(-11,-3.6+k*2.6,18-k*3,.8);g.restore();g.fillStyle='#e2b85e';g.beginPath();g.arc(w-13,y,5,Math.PI,0);g.fill();g.fillRect(w-19,y,12,1.6);},a(g,f,t,x,yb){const r=(t%9)<1.4;if(r){const y=yb-T*.54-f.h*.25-14;g.strokeStyle='rgba(255,220,220,.8)';g.lineWidth=1.2;for(const s of[-1,1]){g.beginPath();g.arc(x+18+s*13,y,4+Math.sin(t*40)*1.4,s<0?2.2:-1,s<0?4.1:1);g.stroke();}}},act:hAct('Стол с телефоном','sdesk')},
   h_gls:{b:[4,4,T*1.35,3],s(g,f,w,dep,D){hTop(g,w,T*1.18,D,'#5a3034','#2c1418','#84494e');for(let r=0;r<5;r++){const y=-T*1.18+5+r*10.4;g.fillStyle='#1c0b0e';g.fillRect(3,y,w-6,8.6);for(let i=0;i<2;i++){const x=w*(.28+i*.44),y1=y+4.4;g.fillStyle='#0a0506';for(const s of[-4,4]){rrp(g,x+s-3.6,y1-2.6,7.2,5,1.8);g.fill();}g.strokeStyle='#d9a0a8';g.lineWidth=.7;for(const s of[-4,4]){rrp(g,x+s-3.6,y1-2.6,7.2,5,1.8);g.stroke();}g.fillStyle='rgba(255,255,255,.7)';g.fillRect(x-6,y1-1.6,2.2,.9);g.fillRect(x+2,y1-1.6,2.2,.9);}}},act:hAct('Витрина с очками','gls')},
   h_tea:{b:[16,16,T*1,4],s(g,f,w,dep,D){const cx=w/2,y=-T*.42-D*.5;g.fillStyle='#4a2c20';g.fillRect(cx-3,-T*.42,6,T*.42);g.fillRect(cx-11,-4,22,4);g.fillStyle='#160a0a';g.beginPath();g.ellipse(cx,y+3,w*.5+2,D*.5+6,0,0,7);g.fill();g.fillStyle='#fff3ee';g.beginPath();g.ellipse(cx,y,w*.5,D*.5+4,0,0,7);g.fill();g.fillStyle='#f0a4b2';for(let i=0;i<16;i++){const a=i*.3927;g.beginPath();g.arc(cx+Math.cos(a)*w*.47,y+Math.sin(a)*(D*.5+2),2.6,0,7);g.fill();}for(const s of[-1,1]){const x=cx+s*w*.26;g.fillStyle='#fff';g.beginPath();g.ellipse(x,y+3,7,3,0,0,7);g.fill();g.fillStyle=s<0?'#8a4be0':'#ff8aa0';rrp(g,x-4.6,y-6,9.2,8.6,3);g.fill();g.fillStyle='#8a4a1c';g.beginPath();g.ellipse(x,y-5.6,3.8,1.4,0,0,7);g.fill();g.strokeStyle=s<0?'#8a4be0':'#ff8aa0';g.lineWidth=1.5;g.beginPath();g.arc(x+s*5.4,y-2,2.3,0,7);g.stroke();}g.fillStyle='#f6d8a0';g.beginPath();g.ellipse(cx,y+6,8,3.4,0,0,7);g.fill();g.fillStyle='#d8324e';for(const q of[-4,0,4])hHeart(g,cx+q,y+4.6,2.3,'#d8324e');},a(g,f,t,x,yb){const cx=x+f.w/2,y=yb-T*.42-f.h*.28;for(const s of[-1,1])for(let i=0;i<2;i++){const u=(t*.45+i*.5+s*.2)%1;cxSoft(g,cx+s*f.w*.26+Math.sin(t*2+i+s)*2,y-9-u*20,4+u*6,.35*(1-u));}g.fillStyle='#fff';g.fillRect(cx-1.6,y-15,3.2,12);const fl=Math.sin(t*11)*.6;gl(g,cx,y-18,18,'255,190,120',.75);g.fillStyle='#ffe2a0';g.beginPath();g.ellipse(cx+fl*.4,y-18.4,1.5,3.6,0,0,7);g.fill();},em:1,lt:{r:120,a:.6,c:'255,190,150',gy:44,gr:20},act:hAct('Чай на двоих','tea')},
-  h_timo:{b:[4,8,T*1.2,3],s(g,f,w,dep,D){hTop(g,w,T*.5,D,'#8a5a44','#4a2c20','#b5806a');const y=-T*.5-D*.35;g.fillStyle='#160a0a';g.fillRect(5,y-24,w-10,25);g.fillStyle='#f2c88a';g.fillRect(6.4,y-22,w-12.8,22);g.fillStyle='#160a0a';g.beginPath();g.moveTo(1,y-22);g.lineTo(w/2,y-39);g.lineTo(w-1,y-22);g.fill();g.fillStyle='#d8324e';g.beginPath();g.moveTo(4,y-23);g.lineTo(w/2,y-37);g.lineTo(w-4,y-23);g.fill();g.fillStyle='#2a140c';g.beginPath();g.arc(w/2,y-8,7,Math.PI,0);g.fill();g.fillRect(w/2-7,y-8,14,8);g.fillStyle='#5a2c18';g.font='bold 5.6px Georgia,serif';g.textAlign='center';g.fillText('ТИМОША',w/2,y-17);},a(g,f,t,x,yb){const y=yb-T*.5-f.h*.2-7,pk=Math.max(0,Math.sin(t*.7))*5,cx=x+f.w/2+Math.sin(t*.7)*2;g.strokeStyle='#4a3a4e';g.lineWidth=1.2;for(let i=0;i<6;i++){const s=i<3?-1:1,k=i%3;g.beginPath();g.moveTo(cx,y+2-pk*.4);g.lineTo(cx+s*(5+k),y-2+k*2-pk*.4);g.lineTo(cx+s*(6+k*1.4),y+4-(i===3&&pk>2?6+Math.sin(t*14)*2:0));g.stroke();}g.fillStyle='#5a485e';g.beginPath();g.arc(cx,y+1-pk*.4,4.4,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(cx-1.6,y-pk*.4,1.5,0,7);g.arc(cx+1.6,y-pk*.4,1.5,0,7);g.fill();g.fillStyle='#120808';g.beginPath();g.arc(cx-1.3,y+.2-pk*.4,.75,0,7);g.arc(cx+1.9,y+.2-pk*.4,.75,0,7);g.fill();},act:hAct('Домик Тимоши','timo',f=>{for(let i=0;i<3;i++)cxHeart(f.x+f.w/2,f.y-26);})},
+  h_timo:{b:[4,8,T*1.2,3],s(g,f,w,dep,D){hTop(g,w,T*.5,D,'#8a5a44','#4a2c20','#b5806a');const y=-T*.5-D*.35;g.fillStyle='#160a0a';g.fillRect(5,y-24,w-10,25);g.fillStyle='#f2c88a';g.fillRect(6.4,y-22,w-12.8,22);g.fillStyle='#160a0a';g.beginPath();g.moveTo(1,y-22);g.lineTo(w/2,y-39);g.lineTo(w-1,y-22);g.fill();g.fillStyle='#d8324e';g.beginPath();g.moveTo(4,y-23);g.lineTo(w/2,y-37);g.lineTo(w-4,y-23);g.fill();g.fillStyle='#2a140c';g.beginPath();g.arc(w/2,y-8,7,Math.PI,0);g.fill();g.fillRect(w/2-7,y-8,14,8);g.fillStyle='#5a2c18';g.font='bold 5.6px Georgia,serif';g.textAlign='center';g.fillText('КЛУБЕРТ',w/2,y-17);},a(g,f,t,x,yb){const y=yb-T*.5-f.h*.2-7,pk=Math.max(0,Math.sin(t*.7))*5,cx=x+f.w/2+Math.sin(t*.7)*2;g.strokeStyle='#4a3a4e';g.lineWidth=1.2;for(let i=0;i<6;i++){const s=i<3?-1:1,k=i%3;g.beginPath();g.moveTo(cx,y+2-pk*.4);g.lineTo(cx+s*(5+k),y-2+k*2-pk*.4);g.lineTo(cx+s*(6+k*1.4),y+4-(i===3&&pk>2?6+Math.sin(t*14)*2:0));g.stroke();}g.fillStyle='#5a485e';g.beginPath();g.arc(cx,y+1-pk*.4,4.4,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(cx-1.6,y-pk*.4,1.5,0,7);g.arc(cx+1.6,y-pk*.4,1.5,0,7);g.fill();g.fillStyle='#120808';g.beginPath();g.arc(cx-1.3,y+.2-pk*.4,.75,0,7);g.arc(cx+1.9,y+.2-pk*.4,.75,0,7);g.fill();},act:hAct('Домик Клуберта','timo',f=>{for(let i=0;i<3;i++)cxHeart(f.x+f.w/2,f.y-26);})},
   /* ----- Извилина ----- */
   h_nest:{b:[12,12,T*1.55,4],s(g,f,w,dep,D){const cx=w/2;g.fillStyle='#120b05';g.beginPath();g.moveTo(-6,0);g.quadraticCurveTo(-4,-T*1.3,cx*.3,-T*1.5);g.lineTo(w-cx*.3,-T*1.46);g.quadraticCurveTo(w+6,-T*1.2,w+7,0);g.fill();const q=g.createLinearGradient(0,0,w,0);q.addColorStop(0,'#3f2a16');q.addColorStop(.35,'#7a5430');q.addColorStop(1,'#33210f');g.fillStyle=q;g.beginPath();g.moveTo(-4,-1);g.quadraticCurveTo(-2,-T*1.28,cx*.34,-T*1.46);g.lineTo(w-cx*.34,-T*1.42);g.quadraticCurveTo(w+4,-T*1.18,w+5,-1);g.fill();for(let i=0;i<12;i++){g.strokeStyle='rgba(20,10,4,.45)';g.lineWidth=1.2;const x=i/12*w;g.beginPath();g.moveTo(x,-T*1.3+rnd()*10);g.quadraticCurveTo(x+(rnd()-.5)*8,-T*.7,x+(rnd()-.5)*6,-2);g.stroke();}g.fillStyle='#0a0603';g.beginPath();g.ellipse(cx,-T*.62,w*.37,T*.44,0,0,7);g.fill();g.strokeStyle='#96703f';g.lineWidth=3;g.stroke();for(let i=0;i<34;i++){const a=rnd()*3.14,r=.5+rnd()*.46;g.save();g.translate(cx+Math.cos(a)*w*.34*r,-T*.5+Math.sin(a)*T*.3*r);g.rotate(rnd()*6.28);g.fillStyle=['#c98a2c','#a8541e','#d9b23a','#6f8a36'][i%4];g.beginPath();g.ellipse(0,0,6,2.8,0,0,7);g.fill();g.restore();}g.fillStyle='#e8f0ee';rrp(g,cx-13,-T*.56,26,11,5);g.fill();g.fillStyle='#2fa29d';g.fillRect(cx-9,-T*.56+4,18,1.3);},a(g,f,t,x,yb){for(const[a,b,s]of[[.1,1.44,1],[.9,1.4,-1]])for(let i=0;i<4;i++){g.save();g.translate(x+f.w*a+s*i*4,yb-T*b-i*3);g.rotate(s*(.5+i*.35)+Math.sin(t*1.2+i)*.08);g.fillStyle=i%2?'#5a9a4a':'#6fb356';g.beginPath();g.ellipse(8*s,0,9,4,0,0,7);g.fill();g.restore();}},act:hAct('Гнездо','nest',null,'bed')},
   h_nuts:{b:[10,10,T*1.05,3],s(g,f,w){for(let r=5;r>=0;r--)for(let i=0;i<7-r;i++){const x=w/2+(i-(6-r)/2)*(w/7.4)+(rnd()-.5)*3,y=-6-r*8.4+(rnd()-.5)*3;g.fillStyle='#1c0f05';g.beginPath();g.ellipse(x,y,6.6,7,0,0,7);g.fill();g.fillStyle=['#a86a34','#c0823f','#8f5528'][Math.floor(rnd()*3)];g.beginPath();g.ellipse(x,y+.6,5.6,5.8,0,0,7);g.fill();g.fillStyle='#5a3a1c';g.beginPath();g.ellipse(x,y-3.4,5.4,2.8,0,Math.PI,0);g.fill();g.fillRect(x-.7,y-8,1.4,3);g.fillStyle='rgba(255,235,200,.5)';g.beginPath();g.ellipse(x-2,y,1.2,2,0,0,7);g.fill();}},act:hAct('Гора орехов','nuts',f=>{noise(.06,.12,1400,0,2);for(let i=0;i<3;i++)fx.push({k:'chip',x:f.x+f.w/2+(Math.random()-.5)*20,y:f.y+f.h,vx:(Math.random()-.5)*4,vy:-1,t:0,life:600,r:0,vr:.3,c:'#a86a34'});})},
@@ -23900,7 +23900,7 @@ Object.assign(CXW,{
 });
 const HDI=[
  {t:'Дневник. НЕ ЧИТАТЬ',s:'обложка в звёздах, замочек сломан',p:['День сто какой-то. Отель опять переставил мою дверь. Поставил обратно силой мысли. И плечом.','Щупа принесла в зубах чью-то записку с кодом. Зубов у неё нет. Спрашивать боюсь.','Шини думает, что я прихожу за сырниками.','~Приписка мельче: «Не только»']},
- {t:'Книга учёта. Личное',s:'почерк ровный, поля в сердечках',p:['Гостей: 0. Печенья: было 40, стало 12. Подозреваемый: зелёный, пушистый.','Андра забыл у меня корону. Запасную. Четвёртую. Складываю в коробочку. Коробочка подписана «Важное».','Внизу раньше жили люди с турелями. Вежливые. Один просил не кормить маленьких пауков светом. Я и не кормила. Кормил кто-то другой.','~«Тимоша спрашивает про брата. Скажу, что тот уехал»']},
+ {t:'Книга учёта. Личное',s:'почерк ровный, поля в сердечках',p:['Гостей: 0. Печенья: было 40, стало 12. Подозреваемый: зелёный, пушистый.','Андра забыл у меня корону. Запасную. Четвёртую. Складываю в коробочку. Коробочка подписана «Важное».','Внизу раньше жили люди с турелями. Вежливые. Один просил не кормить маленьких пауков светом. Я и не кормила. Кормил кто-то другой.','~«Клуберт спрашивает про брата. Скажу, что тот уехал»']},
  {t:'МОИ МЫСЛИ',s:'листы склеены смолой',p:['Мысль 1. Орехи.','Мысль 2. Если лампа одна, ей одиноко. Поэтому я собираю их вместе.','Мысль 3. Андра и Шини ходят друг к другу по ночам и думают, что я сплю. Я не сплю. Я рад.','~Мысль 4 обведена рамкой: «Надо купить свои ложки»']}];
 
 /* ================= комнаты: расстановка ================= */
@@ -26042,35 +26042,32 @@ const cxHasNote=R=>R.wall.some(w=>w.k==='cxcork')||R.furn.some(f=>f.fold!=null);
   else{const x=f.x+f.w*(f.k==='reception'?.2:.5),y=yb-Hh-D*.5-1;g.globalCompositeOperation='lighter';glowAt(g,x,y,26,'255,205,110',gl);g.globalCompositeOperation='source-over';g.translate(x,y);g.rotate(-.06);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(-11,-5.6,24,14);g.fillStyle='#efe6cc';g.fillRect(-10.6,-6.8,22.6,12.4);g.fillStyle='#4a2c10';g.fillRect(-12.4,-6.6,24,13);g.fillStyle='#b98d52';g.fillRect(-11.8,-6,22.8,11.8);g.fillStyle='#6a241b';g.fillRect(-11.8,-6,2.2,11.8);g.fillStyle='#ece2c4';g.fillRect(-6,-3,12.6,5);g.fillStyle='rgba(40,40,70,.7)';g.fillRect(-4.4,-1.6,9,.8);g.fillRect(-4.4,.2,6,.7);g.fillStyle='#a5301f';g.fillRect(6,3.2,3.4,1.6);}g.restore();};}
 CX.act.push(()=>{if(!CX.on||CX.pocket||CX.sew)return null;const R=RUN.rooms[RUN.cur];if(!R||CX.alarmT>0&&0)return null;const L=[];for(const f of R.furn){if(f.fold==null)continue;const x=f.x+f.w*(f.k==='reception'?.22:.5),y=f.y+f.h;if(Math.abs(P.x-x)>f.w*.5+16||P.y<y-10||P.y>y+44)continue;const hid=f.fh&&!f.fop;L.push({ic:'note',lb:hid?'Выдвинуть ящик':f.fop?'Перечитать листы':'Открыть папку',x,y:y+8,fn:()=>{CX.notes=CX.notes||new Set();CX.notes.add(f.fold);cxpOpen(CXN33[f.fold],hid?'drawer':'folder',f);}});}return L;});
 
-/* ================= канализация: читаем на бегу ================= */
-/* фраза занимает несколько пролётов стены подряд: пробегаешь — и она складывается. То же самое на пару секунд остаётся перед глазами */
-const CXSW=[{n:3,b:['Туши|свет'],c:'a'},{n:6,b:['БЕГИ'],c:'r'},{n:13,b:['День 37.|Кончился чай.','Паникуем'],c:'a'},{n:20,b:['Сёма, доски|держат.','Два удара,|и я проснусь'],c:'p',w:'topol'},{n:27,b:['Он пожирает|всё','на своём|пути'],c:'r'},{n:34,b:['Каска теперь|твоя.','Мне она уже|больше не|пригодится'],c:'p',w:'sema'},{n:41,b:['Пауки не|умеют плавать.','Проверено'],c:'a'},{n:49,b:['Луна ушла к|нему поговорить.','Я боюсь что|она не|вернётся'],c:'p',w:'velt'},{n:63,b:['Рычаги у|бункера:','сперва тот,|где лампа','мигнёт раз,|потом два,','потом три'],c:'a'}];
+/* ================= канализация: надписи на стенах засохшей кровью ================= */
+/* фраза занимает несколько пролётов подряд и складывается на бегу. Внизу, где стены не видно, то же самое размазано по плитам */
+const CXSW=[[3,'Туши|свет'],[6,'БЕГИ'],[13,'День 37.','Кончился|чай.','Паникуем'],[20,'Сёма,','доски|держат.','Два удара,|и я проснусь'],[27,'Он|пожирает','всё на|своём','пути'],[34,'Каска|теперь твоя.','Мне она|уже больше','не|пригодится'],[41,'Пауки|не умеют','плавать.','Проверено'],[49,'Луна ушла|к нему','поговорить.','Я боюсь|что она','не|вернётся'],[63,'Рычаги|у бункера:','сперва тот,|где лампа','мигнёт|раз,','потом|два,','потом|три']].map(q=>({n:q[0],b:q.slice(1)}));
 window.CXBAY=new Set();CXSW.forEach(q=>q.b.forEach((_,i)=>CXBAY.add(q.n+i)));
-const swTxt=q=>q.b.join(' ').replace(/\|/g,' ');
-/* краска на стене; p — лист, прибитый гвоздём */
-function swBay(q,i){const k='_c'+i;if(q[k])return q[k];if(!window.hwOk)return null;const c=mkC(600,190),g=c.getContext('2d'),L=q.b[i].split('|');srand(q.n*13+i*7+3);g.scale(2,2);g.textAlign='center';g.textBaseline='middle';
-  if(q.c==='p'){const w=196,h=82;g.translate(150,47);g.rotate((rnd()-.5)*.08);g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=8;g.shadowOffsetY=3;g.fillStyle='#d9cba2';g.beginPath();for(let j=0;j<=20;j++)g.lineTo(-w/2+j*w/20,-h/2+(rnd()-.5)*2);for(let j=20;j>=0;j--)g.lineTo(-w/2+j*w/20,h/2+(rnd()-.5)*7);g.fill();g.shadowColor='transparent';for(let j=0;j<240;j++){g.fillStyle=j%2?'rgba(90,60,20,.14)':'rgba(255,250,220,.14)';g.fillRect(-w/2+rnd()*(w-6),-h/2+rnd()*h*.92,5,1);}g.fillStyle='#14182a';const H1=HW[q.w],z=(L.length>2?24:29)*H1.k;L.forEach((s,j)=>{let zz=z;for(;zz>10;zz-=1){g.font='bold '+zz+'px '+H1.f+',cursive';if(g.measureText(s).width<w-16)break;}const y=(j-(L.length-1)/2)*(L.length>2?23:32)+2;g.fillText(s,0,y);g.fillText(s,.5,y);});g.fillStyle='#2a2d2e';g.beginPath();g.arc(0,-h/2+5,3.4,0,7);g.fill();g.fillStyle='#aab';g.beginPath();g.arc(-1,-h/2+4,1.2,0,7);g.fill();}
-  else{const col=q.c==='r'?'255,74,46':'176,255,214',big=L.length===1&&L[0].length<6;g.translate(150,48);g.rotate((rnd()-.5)*.03);let z=big?74:L.length===1?46:38;for(;z>12;z-=1){g.font=z+'px hwN,cursive';if(Math.max(...L.map(s=>g.measureText(s).width))<276)break;}
-    L.forEach((s,j)=>{const y=(j-(L.length-1)/2)*Math.min(z*1.02,42);g.fillStyle='rgba('+col+',.95)';g.strokeStyle='rgba('+col+',.55)';g.lineWidth=1.6;g.shadowColor='rgba('+col+',.8)';g.shadowBlur=14;g.fillText(s,0,y);g.shadowBlur=0;g.strokeText(s,0,y);/* потёки */const w=g.measureText(s).width;for(let d=0;d<w/34;d++){const x=-w/2+rnd()*w,l=8+rnd()*18;g.strokeStyle='rgba('+col+',.6)';g.lineWidth=1.6;g.beginPath();g.moveTo(x,y+z*.22);g.lineTo(x,y+z*.22+l);g.stroke();}});g.globalCompositeOperation='destination-out';for(let d=0;d<360;d++){g.fillStyle='rgba(0,0,0,'+rnd()*.6+')';g.fillRect(-150+rnd()*300,-48+rnd()*96,2,1);}}
+/* буквы выведены пальцами: толстый мазок, тёмная запёкшаяся кромка, потёки, брызги, иногда отпечаток ладони */
+function swBay(q,i){const k='_c'+i;if(q[k])return q[k];if(!window.hwOk)return null;const c=mkC(660,230),g=c.getContext('2d'),L=q.b[i].split('|');srand(q.n*13+i*7+3);rnd();g.scale(2,2);g.textAlign='center';g.textBaseline='middle';g.lineJoin=g.lineCap='round';g.translate(165,50);g.rotate((rnd()-.5)*.05);
+  let z=L.length===1?(L[0].length<6?74:58):47;for(;z>12;z-=1){g.font=z+'px hwN,cursive';if(Math.max(...L.map(s=>g.measureText(s).width))<284)break;}
+  L.forEach((s,j)=>{const y=(j-(L.length-1)/2)*z*.86,w=g.measureText(s).width;let x=-w/2;const A=[...s].map(ch=>{const m=g.measureText(ch).width,o=[ch,x+m/2,y+(rnd()-.5)*z*.1,(rnd()-.5)*.1,.94+rnd()*.14];x+=m;return o;}),each=f=>A.forEach(o=>{g.save();g.translate(o[1],o[2]);g.rotate(o[3]);g.scale(o[4],o[4]);f(o[0]);g.restore();});
+    each(ch=>{g.strokeStyle='rgba(44,6,4,.92)';g.lineWidth=z*.15;g.strokeText(ch,0,0);});
+    /* потёки */for(let d=0;d<w/26;d++){const X=-w/2+4+rnd()*(w-8),l=z*(.2+rnd()*.55),t=1.4+rnd()*2.2,G=g.createLinearGradient(0,y,0,y+z*.2+l);G.addColorStop(0,'rgba(120,20,12,.95)');G.addColorStop(1,'rgba(74,10,6,.75)');g.strokeStyle=G;g.lineWidth=t;g.beginPath();g.moveTo(X,y+z*.1);g.lineTo(X+(rnd()-.5)*2,y+z*.2+l);g.stroke();g.fillStyle='rgba(84,12,8,.9)';g.beginPath();g.arc(X,y+z*.2+l,t*.8,0,7);g.fill();}
+    each(ch=>{g.strokeStyle='#8a1a10';g.lineWidth=z*.085;g.strokeText(ch,0,0);g.fillStyle='#a02416';g.fillText(ch,0,0);g.fillStyle='rgba(206,74,52,.3)';g.fillText(ch,-.7,-.9);});});
+  for(let d=0;d<26;d++){const r=.6+rnd()*rnd()*4;g.fillStyle='rgba(110,18,11,'+(.5+rnd()*.4)+')';g.beginPath();g.ellipse((rnd()-.5)*300,(rnd()-.5)*88,r*1.3,r,rnd()*3,0,7);g.fill();}
+  if(i===q.b.length-1){/* ладонь съехала вниз */const w=Math.max(...L.map(s=>g.measureText(s).width)),x=Math.min(128,w/2+26);g.fillStyle='rgba(128,24,14,.85)';g.save();g.translate(x,6);g.rotate(.2);g.beginPath();g.ellipse(0,8,10,11,0,0,7);g.fill();for(const[a,b,l,r]of[[-10,-3,13,-.42],[-4,-9,17,-.12],[3,-10,18,.08],[9,-6,15,.3],[13,8,10,1]]){g.save();g.translate(a,b);g.rotate(r);rrp(g,-2.7,-l,5.4,l+4,2.7);g.fill();g.restore();}g.fillStyle='rgba(110,18,10,.34)';for(let f=0;f<4;f++)g.fillRect(-9+f*5,14,3,20+rnd()*22);g.restore();}
+  /* кровь впиталась и облупилась */g.globalCompositeOperation='destination-out';for(let d=0;d<900;d++){g.fillStyle='rgba(0,0,0,'+(.15+rnd()*.6)+')';g.fillRect(-165+rnd()*330,-50+rnd()*115,.6+rnd()*2.4,.5+rnd()*1.2);}for(let d=0;d<7;d++){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(-150+rnd()*300,-40+rnd()*80,8+rnd()*18,3+rnd()*8,rnd()*3,0,7);g.fill();}
   return q[k]=c;}
-const swBX=(q,i)=>(q.n+i)*360+180;
-function swTxDraw(g,q,i,a,add){const c=swBay(q,i);if(!c)return;const x=swBX(q,i);g.save();g.translate(x,swT(x)-41);g.rotate(Math.atan((swT(x+130)-swT(x-130))/260));g.globalAlpha=a;if(add)g.globalCompositeOperation='lighter';g.drawImage(c,-150,-47.5,300,95);g.restore();}
-{const _d=sewDecB;sewDecB=function(g,d,t){if(d.k!=='swtx')return _d(g,d,t);if(!d.off)swTxDraw(g,d.q,d.i,1);};
- const _p=plGlow;plGlow=function(g,S,t){_p(g,S,t);if(ADM.bright)return;const V=W/2/ZOOM+220;for(const q of CXSW)for(let i=0;i<q.b.length;i++){const x=swBX(q,i);if(Math.abs(x-cam.x-46)>V)continue;const d=x-P.x;if(S.m&&S.ph==='run'&&x<S.m.x+560)continue;const near=Math.abs(d)<190?1-Math.abs(d)/190:0,a=(q.c==='p'?.34:.62)*(1-near*.75)*(q.c==='p'?1:.88+.12*Math.sin(t*2.3+x));swTxDraw(g,q,i,a,q.c!=='p');}};
- const _n=sewNew;sewNew=function(){const S=_n();hwLoad();for(const q of CXSW)q.b.forEach((_,i)=>S.dec.push({k:'swtx',x:swBX(q,i),y:0,q,i}));S.lamp=S.lamp.filter(l=>l.k!=='wall'||l.x>SEWL-1100||!CXBAY.has(Math.floor(l.x/360))||Math.abs(l.x%360-180)>146);S.rdn=new Set();return S;};
- const _h=sewHud;sewHud=function(g,S,t){_h(g,S,t);swScrap(g,S,t);};}
-/* полоса перед глазами: обрывок в руке или светящаяся строка; сама появляется и сама уходит */
-function swStrip(q){if(q._s)return q._s;if(!window.hwOk)return null;const s=swTxt(q),p=q.c==='p',H1=p?HW[q.w]:{f:'hwN',k:1.05},m=mkC(4,4).getContext('2d'),z=29*H1.k;m.font='bold '+z+'px '+H1.f;const wd=s.split(' '),L=[''];const fw=m.measureText(s).width,lim=fw>820?fw/1.8:fw+12;for(const w of wd){const a=(L[L.length-1]+' '+w).trim();if(m.measureText(a).width>lim&&L[L.length-1])L.push(w);else L[L.length-1]=a;}
-  const w=Math.max(...L.map(a=>m.measureText(a).width))+44,h=L.length*32+24,c=mkC(w*2,h*2),g=c.getContext('2d');g.scale(2,2);g.textAlign='center';g.textBaseline='middle';srand(q.n+5);
-  if(p){g.fillStyle='#dccfa6';g.beginPath();for(let i=0;i<=24;i++)g.lineTo(4+i*(w-8)/24,5+(rnd()-.5)*5);for(let i=24;i>=0;i--)g.lineTo(4+i*(w-8)/24,h-6+(rnd()-.5)*7);g.fill();g.save();g.clip();for(let i=0;i<500;i++){g.fillStyle=i%2?'rgba(90,60,20,.13)':'rgba(255,250,224,.16)';g.fillRect(rnd()*w,rnd()*h,6,1);}hwBlood(g,w-16,h-10,15);g.restore();}
-  else{const G=g.createLinearGradient(0,0,w,0);G.addColorStop(0,'rgba(2,6,5,0)');G.addColorStop(.14,'rgba(2,6,5,.72)');G.addColorStop(.86,'rgba(2,6,5,.72)');G.addColorStop(1,'rgba(2,6,5,0)');g.fillStyle=G;g.fillRect(0,3,w,h-6);}
-  L.forEach((a,i)=>{const y=h/2+(i-(L.length-1)/2)*32;g.font='bold '+z+'px '+H1.f+',cursive';g.fillStyle=p?'#14182a':q.c==='r'?'#ff6a4c':'#c4ffe0';if(!p){g.shadowColor=q.c==='r'?'rgba(255,60,30,.9)':'rgba(110,255,190,.8)';g.shadowBlur=10;}g.fillText(a,w/2+(rnd()-.5)*3,y);});
-  return q._s={c,w,h};}
-function swScrap(g,S,t){if(!S.rdn)return;const q=S.scr;if(!q)return;const s=swStrip(q.q);if(!s)return;const u=S.t-q.t0,D=q.d;if(u>D){S.scr=null;return;}const a=Math.min(1,u/.28),z=u>D-.4?(u-(D-.4))/.4:0,k=Math.min(1,(W*.76)/s.w,(H*.19)/s.h),e=1-Math.pow(1-a,3);g.save();g.globalAlpha=Math.min(1,a*1.4)*(1-z);g.translate(W/2-z*90,Math.max(70,H*.115+12)+s.h*k/2-(1-e)*50+Math.sin(t*9)*1.2*(P.moving?1:0));g.rotate(q.q.c==='p'?-.014+Math.sin(t*5)*.006-z*.3:0);g.scale(k*(.8+.2*e),k*(.8+.2*e));g.drawImage(s.c,-s.w/2,-s.h/2,s.w,s.h);g.restore();}
-function swShow(S,q){S.rdn.add(q.n);S.scr={q,t0:S.t,d:2.8+swTxt(q).length*.045};if(q.c==='p')cxpRus(1.2);else tone(520,410,.16,'sine',.03);}
-CX.ticks.push(()=>{const S=CX.sew;if(!S||!S.rdn||mode!=='run'||state!=='play'||CX.script)return;for(const q of CXSW)if(!S.rdn.has(q.n)&&P.x>swBX(q,0)-130&&P.x<swBX(q,q.b.length-1)+260){swShow(S,q);if(q.c==='p')for(const d of S.dec)if(d.q===q&&d.i===0)d.sn=1;break;}
-  /* листок на ящике подхватываем сами, без остановки */for(const q of S.loot)if(q.id==='note'&&!q.got&&!q.b.dead&&!S.scr&&Math.hypot(P.x-q.x,(P.y-q.y)*.9)<60){q.got=1;const L=CXSW.filter(a=>a.c==='p');S.nt=((S.nt==null?-1:S.nt)+1)%L.length;swShow(S,L.slice().sort((a,b)=>S.rdn.has(a.n)-S.rdn.has(b.n))[0]);break;}});
-{const _s=sewTake;sewTake=function(S,q){if(q.id==='note'){q.got=1;const L=CXSW.filter(a=>a.c==='p');swShow(S,L.slice().sort((a,b)=>S.rdn.has(a.n)-S.rdn.has(b.n))[0]);return;}return _s(S,q);};}
+const swBX=(q,i)=>(q.n+i)*360+180,swFY=x=>Math.min(Math.max(swW(x)+58,swC(x)+92)+58,swB(x)-52);
+function swTxDraw(g,q,i,a){const c=swBay(q,i);if(!c)return;const x=swBX(q,i);g.save();g.globalAlpha=a;g.translate(x,swT(x)-44);g.rotate(Math.atan((swT(x+130)-swT(x-130))/260));g.drawImage(c,-165,-50,330,115);g.restore();
+  const y=swFY(x);g.save();g.globalAlpha=a*.92;g.translate(x,y+4);g.rotate(swA(x));g.transform(1,0,-.12,.94,0,0);g.drawImage(c,-165,-50,330,115);g.restore();}
+{const _d=sewDecB;sewDecB=function(g,d,t){if(d.k!=='swtx')return _d(g,d,t);swTxDraw(g,d.q,d.i,1);};
+ /* издалека кровь едва видна сквозь темноту, рядом её освещает свет героя */
+ const _p=plGlow;plGlow=function(g,S,t){_p(g,S,t);if(ADM.bright||S.ph==='cut')return;const V=W/2/ZOOM+220;for(const q of CXSW)for(let i=0;i<q.b.length;i++){const x=swBX(q,i),d=x-P.x;if(Math.abs(x-cam.x-46)>V||d<90||S.m&&S.ph==='run'&&x<S.m.x+560)continue;const c=swBay(q,i);if(!c)continue;const a=.72*Math.min(1,(d-90)/170);g.save();g.globalAlpha=a;g.translate(x,swT(x)-44);g.rotate(Math.atan((swT(x+130)-swT(x-130))/260));g.drawImage(c,-165,-50,330,115);g.restore();if(P.y>swC(P.x)-110){g.save();g.globalAlpha=a*.45;g.translate(x,swFY(x)+4);g.rotate(swA(x));g.transform(1,0,-.12,.94,0,0);g.drawImage(c,-165,-50,330,115);g.restore();}}};
+ const _n=sewNew;sewNew=function(){const S=_n();hwLoad();for(const q of CXSW)q.b.forEach((_,i)=>S.dec.push({k:'swtx',x:swBX(q,i),y:0,q,i}));S.lamp=S.lamp.filter(l=>l.k!=='wall'||l.x>SEWL-1100||!CXBAY.has(Math.floor(l.x/360))||Math.abs(l.x%360-180)>146);
+  /* бумажек на ящиках больше нет */for(const q of S.loot)if(q.id==='note')q.b.it='';S.loot=S.loot.filter(q=>q.id!=='note');return S;};
+ /* рядом с надписью камера чуть приподнимается, чтобы стена попала в кадр */
+ const _w=sewDraw;sewDraw=function(t){const S=CX.sew;if(!S)return _w(t);let on=0;if((S.ph==='run'||S.ph==='walk')&&!CX.script&&!S.grab&&!S.drop&&P.y<swC(P.x)-(S.txk>.3?80:110))for(const q of CXSW)if(P.x>swBX(q,0)-620&&P.x<swBX(q,q.b.length-1)+60){on=1;break;}
+  const dt=Math.min(.1,Math.max(0,S.t-(S.txt||S.t)));S.txt=S.t;S.txk=(S.txk||0)+(on-(S.txk||0))*Math.min(1,dt*2.4);if(S.txk<.004)return _w(t);const y0=cam.y,hh=H/2/ZOOM,top=Math.max(swC(cam.x)-440+hh,P.y-hh*.42);cam.y=y0+(Math.min(y0,top)-y0)*S.txk;try{_w(t);}finally{cam.y=y0;}if(S.hud!=null)S.hud=Math.min(S.hud,1-.7*S.txk);};}
 
 })();
 </script>
