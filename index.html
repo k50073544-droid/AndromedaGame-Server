@@ -4526,9 +4526,24 @@ const onMsg=async(e)=>{
     };
     window.addEventListener('message',onRec);
     window.addEventListener('message',onMsg);
-    let closing=false;
-    overlay.querySelector('#pg-close-btn').onclick=()=>{
+    let closing=false,exitAsk=0;
+    /* отель посреди забега сначала сам спрашивает «Точно выйти?»; если игра не отвечает, закрываем как обычно */
+    const onExitAsk=e=>{
+      if(e.source!==iframe.contentWindow&&e.source!==frameWin)return;
+      const t=e.data?.type;
+      if(t==='andra-exit-hold')clearTimeout(exitAsk);
+      else if(t==='andra-exit-ok'){clearTimeout(exitAsk);closeGame();}
+    };
+    if(g.code?.type==='doors2d')window.addEventListener('message',onExitAsk);
+    overlay.querySelector('#pg-close-btn').onclick=ev=>{
+      if(closing)return;
+      if(g.code?.type!=='doors2d'||!ev.isTrusted){closeGame();return;}
+      clearTimeout(exitAsk);exitAsk=setTimeout(closeGame,1500);
+      toGame({type:'andra-exit-ask'});
+    };
+    const closeGame=()=>{
       if(closing)return;closing=true;
+      window.removeEventListener('message',onExitAsk);
       try{if(window.RIFT&&RIFT.gq)RIFT.gq.close(gameId);}catch(_){}
       /* игра получает «выход» и успевает отдать несохранённые звёзды и рекорд; сайт слушает её ещё немного после закрытия */
       toGame({type:'andra-exit'});
