@@ -4379,6 +4379,38 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       }
     };
     if(g.code?.type==='doors2d')window.addEventListener('message',onHotelArchive);
+    // Вкладка «Прогресс»: отметки о больших целях лежат на устройстве, а у вошедших игроков ещё и в базе.
+    const deedStore='hotel.deeds.v1.'+owner;
+    const readDeeds=()=>{
+      try{
+        const d=JSON.parse(localStorage.getItem(deedStore)||'{}');
+        return {marks:d.marks&&typeof d.marks==='object'?d.marks:{},best:Math.max(0,Number(d.best)||0)};
+      }catch(_){return {marks:{},best:0};}
+    };
+    const mergeDeeds=(marks,best)=>{
+      const d=readDeeds();
+      for(const [id,at] of Object.entries(marks||{})){
+        if(!/^[a-z][a-z0-9_]{0,23}$/.test(id)||id==='best')continue;
+        const when=Number(at)||Date.now();
+        d.marks[id]=d.marks[id]?Math.min(d.marks[id],when):when;
+      }
+      if(Number.isSafeInteger(best)&&best>d.best&&best<=1e6)d.best=best;
+      try{localStorage.setItem(deedStore,JSON.stringify(d));}catch(_){}
+      return d;
+    };
+    const onHotelDeeds=async e=>{
+      if((e.source!==iframe.contentWindow&&e.source!==frameWin)||e.data?.type!=='andra-deeds'||!archiveActive())return;
+      let d=mergeDeeds(e.data.marks,e.data.best);
+      toGame({type:'andra-deeds-result',...d,ready:!playerId});
+      if(!playerId)return;
+      try{
+        const {data:r}=await sb.rpc('hotel_deeds',{p_player:playerId,p_marks:Object.keys(d.marks).slice(0,64),p_best:d.best});
+        if(!archiveActive())return;
+        if(r?.success)d=mergeDeeds(r.marks,r.best);
+      }catch(_){}
+      toGame({type:'andra-deeds-result',...d,ready:true});
+    };
+    if(g.code?.type==='doors2d')window.addEventListener('message',onHotelDeeds);
     iframe.srcdoc=html;
     try{if(window.RIFT&&RIFT.gq)RIFT.gq.open(g,iframe);}catch(_){}
     if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStart(gameId,g.title,iframe,overlay);
@@ -4553,7 +4585,7 @@ const onMsg=async(e)=>{
         if(iframe.pausedRadio===bgMusicAudio&&bgMusicAudio?.paused)bgMusicAudio.play().catch(()=>{});
         if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStop();
         trackGameOnline(null);
-        clearTimeout(archiveRetry);clearTimeout(leafRetry);window.removeEventListener('message',onHotelArchive);
+        clearTimeout(archiveRetry);clearTimeout(leafRetry);window.removeEventListener('message',onHotelArchive);window.removeEventListener('message',onHotelDeeds);
         setTimeout(()=>{window.removeEventListener('message',onHotelEgg);window.removeEventListener('message',onMsg);window.removeEventListener('message',onRec);},8000);
       },400);
     };
