@@ -21424,7 +21424,7 @@ function izLive29(g,x,y,face,walk,t,moving,dk){
   if(HP.v<30&&!moving)A.lid=0.28;
   if(S.idle>0&&A.face==='front')idle29(A);
   if(A.rn>0.5&&A.face==='side')A.gy=-3.1-1.7*Math.cos(S.ph)*Math.cos(S.ph);
-  if(S.gal)T35.u=-1;else trip35(A,dt,moving,face);iz36(A,dt);
+  iz36(A,dt);
   if(S.gal)gal37(A);
   /* прыжок поднимает всего героя вместе с лапами, а не вытягивает их */
   const up34=A.hop||0;A.hop=0;
@@ -22199,10 +22199,10 @@ function iz36(A,dt){const G=G36,k=sm01((G.L-.1)/.35);if(k<=.01||A.trip)return;co
 
 /* ================= 37. БЕГ ИЗВИЛИНЫ БЕЛОЧКОЙ, ХИТБОКС ПОВЫШЕ =================
    IZ_RUN выбирает, как Извилина бегает в погоне и под витаминами:
-     'белочка' — галоп на четырёх лапах (izGal37), сейчас включён;
-     'ноги'    — прошлый бег на двух ногах (ветка «бег» внутри iz29), оставлен про запас.
+     'белочка' — галоп на четырёх лапах (izGal37), выключен;
+     'ноги'    — бег на двух ногах (ветка «бег» внутри iz29), сейчас включён.
    Чтобы вернуть прошлый бег, достаточно поменять одно слово ниже. */
-const IZ_RUN='белочка',HB37=9;
+const IZ_RUN='ноги',HB37=9;
 /* зацепился краешком за угол — мягко соскальзывает, а не упирается */
 function slip37(ax,n,st){for(let o=2;o<=10;o+=2)for(const d of [1,-1]){const x=ax?n:P.x+d*o,y=ax?P.y+d*o:n;if(blocked(x,y,P.r))continue;
     const q=d*Math.min(o,st*0.8),X=ax?P.x:P.x+q,Y=ax?P.y+q:P.y;if(!blocked(X,Y,P.r)){P.x=X;P.y=Y;}return;}}
