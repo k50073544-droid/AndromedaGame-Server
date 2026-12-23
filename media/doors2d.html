@@ -7074,6 +7074,7 @@ function gameReset(){clearFall();delayed.clear();closeRest();stopScareVoice();cl
 /* Шквал (как Rush), Маятник (как Ambush), Шушук (как Screech), Часовщик и Отражение — свои,
    Клуберт (паучок в ящике), «Занято» (кто-то уже в шкафу), Сундук-кусака, Сосед по шкафу */
 const MON={list:[],since:0,lastK:{},shT:10,hideT:0,hideW:false,flick:0,green:0,dim:0,seen:{},fx:[],anim:[],force:{}};
+const MFREQ={a:.4,b:.0035,max:.7,clock:.85};
 const MSPAWN={
   rush:{w:10,min:6,cd:3},
   ambush:{w:4,min:16,cd:8},
@@ -7098,10 +7099,10 @@ function monEnter(R){
   if(mode!=='run'||!R||R.n<5||R.final||R.type==='biglib'||R.type==='lobby'||chaseZone(R.n))return;
   MON.since++;if(monBusy())return;
   if(MON.force.next){const k=MON.force.next;MON.force.next=null;monSpawn(k,R,{force:true});return;}
-  if(R.type==='clockroom'&&R.n>=8&&roomHasWardrobe(R)&&Math.random()<0.75){monSpawn('clock',R);return;}
+  if(R.type==='clockroom'&&R.n>=8&&roomHasWardrobe(R)&&Math.random()<MFREQ.clock){monSpawn('clock',R);return;}
   silTry(R);
   if(!roomHasWardrobe(R))return;
-  const p=Math.min(0.5,0.2+R.n*0.004);
+  const p=Math.min(MFREQ.max,MFREQ.a+R.n*MFREQ.b);
   if(MON.since<2||Math.random()>p)return;
   const W={};for(const k in MSPAWN){const s=MSPAWN[k];if(R.n<s.min)continue;if(MON.lastK[k]!=null&&R.n-MON.lastK[k]<s.cd)continue;if(s.need&&!s.need(R))continue;W[k]=s.w;}
   if(!Object.keys(W).length)return;
@@ -7235,12 +7236,12 @@ function upShadow(m,dt){m.t+=dt;
 function hideTick(dt){
   if(!P.hidden||monBusy()||RUN.cur<6){MON.hideT=0;MON.hideW=false;return;}
   MON.hideT+=dt;
-  if(MON.hideT>15&&!MON.hideW){MON.hideW=true;SND.breath();toast('Кто-то тихо сопит рядом с тобой в темноте…',2600);}
-  if(MON.hideT>21){const f=P.hidden;P.hidden=null;if(f.k==='bed'&&P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}else{P.x=f.x+f.w/2;P.y=f.y+f.h+16;}freeNear(P.x,P.y);P.face='down';
+  if(MON.hideT>11.5&&!MON.hideW){MON.hideW=true;SND.breath();toast('Кто-то тихо сопит рядом с тобой в темноте…',2600);}
+  if(MON.hideT>16.5){const f=P.hidden;P.hidden=null;if(f.k==='bed'&&P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}else{P.x=f.x+f.w/2;P.y=f.y+f.h+16;}freeNear(P.x,P.y);P.face='down';
     MON.hideT=0;MON.hideW=false;jumpscare('hide');MON.anim.push({k:'kick',f,t:0,life:0.9});hurt(10,'hide',{sh:6});toast('Сосед по шкафу вытолкал тебя!',2200);}}
 /* ---------- Клуберт, «Занято», Сундук-кусака ---------- */
 function spiderTry(f){if(mode!=='run'||RUN.cur<4||f.spiderDone)return false;
-  if(!MON.force.spider&&(monBusy()||Math.random()>0.035))return false;MON.force.spider=false;f.spiderDone=true;
+  if(!MON.force.spider&&(monBusy()||Math.random()>0.028))return false;MON.force.spider=false;f.spiderDone=true;
   MON.anim.push({k:'spider',x:f.x+f.w/2,y:f.y+f.h-frontH(f)*0.6,t:0,life:1.1});jumpscare('spider');
   hurt(8,'spider',{sh:5,slow:0.2});if(state==='play')toast('Клуберт! Маленький, но кусачий',2000);return true;}
 function jackTry(f){if(mode!=='run'||RUN.cur<6||f.jackDone)return false;
@@ -7453,7 +7454,7 @@ BP.chase_post=function(C){
 };
 /* опасности в комнате погони (готовятся при генерации, срабатывают, когда Извилина подбегает) */
 function chaseHaz(C){const R=C.R;R.haz=[];const tmp=[],fallen=[];
-  const far=x=>!R.haz.some(h=>Math.abs(h.lx-x)<T*2.3);
+  const far=x=>!R.haz.some(h=>Math.abs(h.lx-x)<T*1.75);
   /* препятствия копятся: каждое новое проверяем вместе со всеми прошлыми — проход должен остаться */
   const test=f=>{R.furn.push(f);if(roomOK(R)){tmp.push(f);return true;}R.furn.pop();return false;};
   /* 1) шкафы, которые падают поперёк прохода */
@@ -7466,7 +7467,7 @@ function chaseHaz(C){const R=C.R;R.haz=[];const tmp=[],fallen=[];
   let fs=faceList(C).filter(p=>p[0]>=4&&p[0]<=R.iw-3&&laneFree(p[0],p[1]));
   const isWin=p=>wins.some(w=>Math.floor(w.lx/T)===p[0]&&Math.round(w.y/T)===p[1]);
   fs.sort((a,b)=>(isWin(a)?0:1)-(isWin(b)?0:1)||rnd()-0.5);
-  let nT=rr2(1,3);
+  let nT=rr2(2,4);
   for(const p of fs){if(nT<=0)break;const cx=(p[0]+0.5)*T;if(!far(cx))continue;
     let d=0;while(C.floor.has(p[0]+','+(p[1]+1+d)))d++;
     if(d<3)continue;
@@ -7480,11 +7481,11 @@ function chaseHaz(C){const R=C.R;R.haz=[];const tmp=[],fallen=[];
 
   /* 3) обвал потолка */
   const tiles=[...C.floor].filter(k=>!C.res.has(k)).map(k=>k.split(',').map(Number)).filter(p=>p[0]>=4&&p[0]<=R.iw-2);
-  for(let i=0,n=rr2(1,2);i<n;i++)for(let t=0;t<12&&tiles.length;t++){const p=pick(tiles),cx=(p[0]+0.5)*T,cy=(p[1]+0.5)*T;if(!far(cx))continue;
+  for(let i=0,n=rr2(2,3);i<n;i++)for(let t=0;t<16&&tiles.length;t++){const p=pick(tiles),cx=(p[0]+0.5)*T,cy=(p[1]+0.5)*T;if(!far(cx))continue;
     const rb={x:p[0]+0.05,y:p[1]+0.2,w:0.9,h:0.6};if(!test(F('rubble',rb.x,rb.y,rb.w,rb.h,{room:R})))continue;
     R.haz.push({k:'ceil',lx:cx,y:cy,rb,r:T*0.9,trig:T*3.0*CHK,warn:1.0,st:0,t:0});break;}
   /* 4) кусок стены рушится внутрь */
-  if(rnd()<0.5){const faces=faceList(C);for(let t=0;t<10&&faces.length;t++){const p=pick(faces),x0=p[0],fy=p[1];
+  if(rnd()<0.7){const faces=faceList(C);for(let t=0;t<14&&faces.length;t++){const p=pick(faces),x0=p[0],fy=p[1];
     if(x0<4||x0+2>R.iw-1)continue;if(![0,1,2].every(i=>faces.some(q=>q[0]===x0+i&&q[1]===fy)&&laneFree(x0+i,fy)))continue;if(!far((x0+1.5)*T))continue;
     const rb={x:x0+0.05,y:fy+1+0.04,w:2.9,h:0.55};if(!test(F('rubble',rb.x,rb.y,rb.w,rb.h,{room:R})))continue;
     R.haz.push({k:'wall',lx:(x0+1.5)*T,x0:x0*T,w:3*T,fy,rb,trig:T*2.7*CHK,warn:0.85,st:0,t:0});break;}}
@@ -10963,7 +10964,7 @@ function dupeAdd(R,x,fy,num){for(let i=R.wall.length-1;i>=0;i--){const v=R.wall[
 /* при генерации: в каждой ~8-й комнате после 12-й */
 const finishRoomD=finishRoom;
 finishRoom=function(C){const ok=finishRoomD(C);if(!ok)return ok;const R=C.R;
-  if(R.n>=12&&!R._beC&&!R.final&&!R.dark&&!CHASE_T[R.type]&&!chaseZone(R.n)&&!['biglib','antelib','lobby','treasure'].includes(R.type)&&R.n!==RUN.last-1&&rnd()<0.13){
+  if(R.n>=12&&!R._beC&&!R.final&&!R.dark&&!CHASE_T[R.type]&&!chaseZone(R.n)&&!['biglib','antelib','lobby','treasure'].includes(R.type)&&R.n!==RUN.last-1&&rnd()<0.185){
     const S=dupeSpots(R);if(S.length){const k0=S.filter(q=>!q[2].length).length,p=S[Math.floor(rnd()*(k0||S.length))];const keep=R.furn.slice();dupeClear(R,p[2]);const w=dupeAdd(R,p[0],p[1],dupeNum(R.n,rnd()));if(!roomOK(R)){R.wall.splice(R.wall.indexOf(w),1);R.furn.length=0;keep.forEach(f=>R.furn.push(f));}}}
   return ok;};
 /* админка: прямо в этой комнате */
@@ -21036,7 +21037,7 @@ const chaseHaz28=chaseHaz;chaseHaz=function(C){const R=C.R,F=R.fork28;R._chk28=1
     const inBad=p=>F&&F.dead&&p[0]>F.hw&&p[0]<=F.xe&&F.dead.some(i=>p[1]>=F.br[i][0]&&p[1]<=F.br[i][1])||F&&F.bad>=0&&p[0]>F.hw&&p[0]<=F.xe&&p[1]>=F.br[F.bad][0]&&p[1]<=F.br[F.bad][1];
     const inGood=p=>F&&F.kind==='pick'&&p[0]>F.hw&&p[0]<=F.xe&&p[1]>=F.br[F.good][0]&&p[1]<=F.br[F.good][1];
     /* провалы в полу */
-    R.pits28=[];const prs=[];let nP=R.final28?rr2(4,5):F?rr2(1,2):idx>=2||two?rr2(1,2):0;
+    R.pits28=[];const prs=[];let nP=R.final28?rr2(5,6):F?rr2(2,3):idx>=2||two?rr2(2,3):1;
     const tryPit=(x,y,w,h)=>{const q={lx:x*T+5,y:y*T+4,w:w*T-10,h:h*T-10,st:0,t:0,warn:0.95,trig:T*(4.4+rnd()*0.8)*CHK,sd:rnd()*99};
       if(R.furn.some(f=>f.x<q.lx+q.w+8&&f.x+f.w>q.lx-8&&f.y<q.y+q.h+8&&f.y+f.h>q.y-8))return false;
       if(R.pits28.some(z=>Math.abs(z.lx+z.w/2-q.lx-q.w/2)<T*2.6))return false;
@@ -22034,18 +22035,18 @@ function clear34(R,rad){const F=R.fork28;if(!F)return way34(R,rad);
 const chaseHaz34=chaseHaz;chaseHaz=function(C){chaseHaz34(C);const R=C.R;try{
   const F=R.fork28,fin=!!R.final28,idx=R.chI||1,late=R.fire&&!fin;
   /* ловушек много, но они не стоят друг на друге */
-  let max=fin?4:F?3:idx<=2?3:late||R.chase===2?5:4,fire=fin?0:late?2:0;const gap=fin?T*2.6:T*2.2,keep=[],pits=[],all=[];
+  let max=fin?5:F?5:idx<=2?4:late||R.chase===2?7:6,fire=fin?0:late?3:0;const gap=fin?T*2.3:T*1.7,keep=[],pits=[],all=[];
   const cx=h=>h.k==='fire'?h.lx+h.w/2:h.lx;
   for(const q of R.pits28||[])all.push({x:q.lx+q.w/2,q});for(const h of R.haz||[])all.push({x:cx(h),h});
   for(let i=all.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
   if(fin)all.sort((a,b)=>(a.q?0:1)-(b.q?0:1));
-  const xs=[];for(const o of all){const fr=o.h&&o.h.k==='fire';if(fr?fire<=0:max<=0)continue;if(xs.some(x=>Math.abs(x-o.x)<(F?T*2:gap)))continue;if(!F&&o.x<T*3)continue;
+  const xs=[];for(const o of all){const fr=o.h&&o.h.k==='fire';if(fr?fire<=0:max<=0)continue;if(xs.some(x=>Math.abs(x-o.x)<(F?T*1.55:gap)))continue;if(!F&&o.x<T*3)continue;
     xs.push(o.x);fr?fire--:max--;o.q?pits.push(o.q):keep.push(o.h);}
   R.haz=keep;R.pits28=pits;
   /* слизь и руки держат за ноги, поэтому рядом с ловушкой их не бывает */
-  let n=fin?0:F?3:2;R.slw28=(R.slw28||[]).filter(s=>n>0&&!xs.some(x=>Math.abs(x-s.lx)<T*1.2)&&(n--,1));
+  let n=fin?0:F?4:3;R.slw28=(R.slw28||[]).filter(s=>n>0&&!xs.some(x=>Math.abs(x-s.lx)<T*.75)&&(n--,1));
   /* ширина прохода: сколько позволяет сама мебель, столько и должно остаться со всеми ловушками */
-  const H=R.haz,Q=R.pits28;R.haz=[];R.pits28=[];let rad=P.r+1;for(const r of [P.r+11,P.r+8,P.r+5])if(clear34(R,r)){rad=r;break;}
+  const H=R.haz,Q=R.pits28;R.haz=[];R.pits28=[];let rad=P.r+1;for(const r of [P.r+8,P.r+5])if(clear34(R,r)){rad=r;break;}
   for(const h of H){R.haz.push(h);if(!clear34(R,rad))R.haz.pop();}for(const q of Q){R.pits28.push(q);if(!clear34(R,rad))R.pits28.pop();}
   R.way34=rad;
 }catch(e){console.error(e);}};
@@ -26068,6 +26069,35 @@ function swTxDraw(g,q,i,a){const c=swBay(q,i);if(!c)return;const x=swBX(q,i);g.s
  /* рядом с надписью камера чуть приподнимается, чтобы стена попала в кадр */
  const _w=sewDraw;sewDraw=function(t){const S=CX.sew;if(!S)return _w(t);let on=0;if((S.ph==='run'||S.ph==='walk')&&!CX.script&&!S.grab&&!S.drop&&P.y<swC(P.x)-(S.txk>.3?80:110))for(const q of CXSW)if(P.x>swBX(q,0)-620&&P.x<swBX(q,q.b.length-1)+60){on=1;break;}
   const dt=Math.min(.1,Math.max(0,S.t-(S.txt||S.t)));S.txt=S.t;S.txk=(S.txk||0)+(on-(S.txk||0))*Math.min(1,dt*2.4);if(S.txk<.004)return _w(t);const y0=cam.y,hh=H/2/ZOOM,top=Math.max(swC(cam.x)-440+hh,P.y-hh*.42);cam.y=y0+(Math.min(y0,top)-y0)*S.txk;try{_w(t);}finally{cam.y=y0;}if(S.hud!=null)S.hud=Math.min(S.hud,1-.7*S.txk);};}
+
+/* ================= 66: правки Андры — тихий покой, язык кусаки, частота гостей, завалы в погоне ================= */
+/* Андра в покое не мычит: жуёт с тихим хрустом, без голоса */
+const mute66=k=>k[0]==='n'||k==='burpA';
+{const _s=sndFood;sndFood=function(k,v,r){if(mute66(k)&&skinNow23()==='andra'){if(k==='burpA')nz18(.3,.035,'bandpass',900,.8,0,{att:.06,f1:420});else for(let i=0;i<3;i++)nz18(.045,.05*(v||.6),'bandpass',1700+Math.random()*900,1.6,i*.085+Math.random()*.02,{dec:2});return;}return _s(k,v,r);};
+ const _f=fatSnd31;fatSnd31=function(k,i){if(k==='hm'||k==='grunt')return;return _f(k,i);};}
+/* гости отеля */
+Object.assign(MSPAWN.rush,{w:11.5,cd:2});Object.assign(MSPAWN.ambush,{w:7,min:12,cd:5});Object.assign(MSPAWN.clock,{w:11,cd:4});Object.assign(MSPAWN.shadow,{w:4,cd:7});
+/* сундук-кусака ждёт: время от времени из-под крышки высовывается язык, облизывается и прячется */
+const TNG={per:6.5,len:2.3};
+function tongue66(f,t){if(f.tg==null)f.tg=(Math.abs(Math.sin((f._seed||1)*12.9+f.w))*TNG.per);const u=(t+f.tg)%TNG.per;if(u>TNG.len)return null;const k=u/TNG.len,s=(a,b)=>{const q=Math.max(0,Math.min(1,(k-a)/(b-a)));return q*q*(3-2*q);};return{o:s(0,.16)*(1-s(.82,1)),l:s(.06,.3)*(1-s(.72,.94)),sw:Math.sin(k*Math.PI*4.2)*s(.2,.35)*(1-s(.68,.8)),n:Math.floor((t+f.tg)/TNG.per)};}
+function tongueDraw66(g,f,t,dk){const q=tongue66(f,t);if(!q||q.o<.02)return;const x=f.x,w=f.w,yb=f.y+f.h,H=T*.42,y=yb-H,cx=x+w/2,o=q.o,gap=4.4*o;g.save();g.globalAlpha*=1-Math.min(.9,dk||0);
+  /* крышка приоткрылась: тёмная щель, пара глаз и зубчики */g.fillStyle='#0a0203';g.fillRect(x+.8,y-gap,w-1.6,gap+.6);g.fillStyle='rgba(110,24,28,.9)';g.fillRect(x+2,y-gap*.42,w-4,gap*.42);
+  g.fillStyle='#55291a';g.fillRect(x-.3,y-gap-6.2,w+.6,6.2);g.fillStyle='rgba(255,225,180,.35)';g.fillRect(x-.3,y-gap-6.2,w+.6,.8);g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x-.3,y-gap-.9,w+.6,.9);for(const a of[.14,.86]){const X=x+w*a-(a>.5?3:0),b=g.createLinearGradient(X,0,X+3,0);b.addColorStop(0,'#f0d08a');b.addColorStop(.5,'#a8782c');b.addColorStop(1,'#4a300a');g.fillStyle=b;g.fillRect(X,y-gap-6.2,3,6.2);}
+  if(gap>2){g.fillStyle='#efe4c4';for(let i=0;i<7;i++){const X=x+4+i*(w-8)/6;if(Math.abs(X-cx)<6)continue;g.beginPath();g.moveTo(X-1.5,y-gap+.2);g.lineTo(X+1.5,y-gap+.2);g.lineTo(X,y-gap+2.5);g.fill();}g.globalCompositeOperation='lighter';for(const s of[-1,1])glowAt(g,cx+s*w*.3,y-gap*.45,4.2,'255,190,60',.75*o);g.globalCompositeOperation='source-over';g.fillStyle='#ffd36a';for(const s of[-1,1]){g.beginPath();g.ellipse(cx+s*w*.3,y-gap*.45,1.5,gap*.24,0,0,7);g.fill();}}
+  /* сам язык: свисает по передней стенке и водит кончиком */if(q.l>.03){const L=15*q.l,sw=q.sw*7.5,P0=[[cx,y-gap*.35],[cx+sw*.12,y+L*.34],[cx+sw*.5,y+L*.7],[cx+sw,y+L]],pt=u=>{const v=1-u,a=v*v*v,b=3*v*v*u,c=3*v*u*u,d=u*u*u;return[a*P0[0][0]+b*P0[1][0]+c*P0[2][0]+d*P0[3][0],a*P0[0][1]+b*P0[1][1]+c*P0[2][1]+d*P0[3][1]];},A=[],B=[];
+    for(let i=0;i<=12;i++){const u=i/12,p=pt(u),p2=pt(Math.min(1,u+.02)),p1=pt(Math.max(0,u-.02)),dx=p2[0]-p1[0],dy=p2[1]-p1[1],d=Math.hypot(dx,dy)||1,r=(4.6-.9*u)*(u>.82?Math.sqrt(Math.max(0,1-Math.pow((u-.82)/.18,2))):1);A.push([p[0]-dy/d*r,p[1]+dx/d*r]);B.unshift([p[0]+dy/d*r,p[1]-dx/d*r]);}
+    const path=()=>{g.beginPath();A.concat(B).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();};g.fillStyle='rgba(0,0,0,.35)';g.save();g.translate(1.2,1.4);path();g.fill();g.restore();path();g.lineJoin='round';g.strokeStyle='#1c0508';g.lineWidth=1.7;g.stroke();const G=g.createLinearGradient(0,y-2,0,y+L);G.addColorStop(0,'#6d1723');G.addColorStop(.35,'#c04252');G.addColorStop(1,'#e2727c');g.fillStyle=G;g.fill();
+    g.strokeStyle='rgba(90,10,22,.75)';g.lineWidth=.8;g.beginPath();for(let i=1;i<10;i++){const p=pt(i/12);i>1?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);}g.stroke();g.fillStyle='rgba(255,225,222,.65)';for(let i=0;i<4;i++){const p=pt(.3+i*.17);g.beginPath();g.arc(p[0]-1.9+(i%2)*.5,p[1],.55,0,7);g.fill();}
+    /* капля слюны */const e=(t*.8+f.tg)%1,p=pt(1);if(q.l>.9){g.fillStyle='rgba(226,236,214,'+.7*(1-e)+')';g.beginPath();g.ellipse(p[0],p[1]+1+e*7,.8,1.2,0,0,7);g.fill();}}
+  g.restore();
+  if(f.tgn!==q.n&&q.l>.5){f.tgn=q.n;if(state==='play'&&Math.hypot(P.x-cx,P.y-yb)<T*3.4)nz18(.16,.028,'bandpass',760,3,0,{f1:1500,att:.04});}}
+{const _d=drawFurnLit;drawFurnLit=function(g,f,t,dk){_d(g,f,t,dk);if(f.k==='chest'&&f.mimic&&!f.opened&&!mim26(f))tongueDraw66(g,f,t,dk);};}
+/* погоня Морока: на пути лежат вещи, которые он расшвырял, — огибать приходится чаще */
+{const _h=chaseHaz;chaseHaz=function(C){const R=C.R;try{const F=R.fork28;R._chk28=1;const hz=R.haz,pt=R.pits28;R.haz=[];R.pits28=[];
+    const A=[...C.floor].filter(k=>!C.res.has(k)).map(k=>k.split(',').map(Number)).filter(p=>p[0]>=3&&p[0]<=R.iw-2&&!(F&&p[0]>=F.hw&&p[0]<=F.hw+1)&&!(F&&F.dead&&p[0]>F.hw&&F.dead.some(i=>p[1]>=F.br[i][0]&&p[1]<=F.br[i][1])));
+    let n=R.final28?2:F?2:Math.max(2,Math.round(R.iw/6)),X=[];const K=[['rubble',.95,.62],['bench',1.6,.5],['crate',.8,.7],['barrel',.65,.55],['rubble',1.3,.6]];
+    for(let t=0;t<46&&n>0&&A.length;t++){const p=pick(A),q=pick(K);if(X.some(x=>Math.abs(x-p[0])<2.4))continue;const f=cPut(C,q[0],p[0]+rnd()*.3,p[1]+.15+rnd()*.2,q[1],q[2],q[0]==='bench'?{col:R.uph}:{});if(!f)continue;let ok=false;try{ok=clear34(R,P.r+9);}catch(e){}if(!ok){R.furn.splice(R.furn.indexOf(f),1);continue;}f.lx=f.x;f.ly=f.y;f.lit66=1;X.push(p[0]);n--;}
+    R.haz=hz;R.pits28=pt;}catch(e){console.error('завалы',e);}return _h(C);};}
 
 })();
 </script>
