@@ -598,8 +598,8 @@ body.reading #cv,body.reading #vig{visibility:hidden}
 #restKey svg{width:22px;flex:none;fill:currentColor}
 
 #restKey.settings .bars,#restKey:not(.settings) .sliders,#restKey[hidden],#rest[hidden]{display:none}
-#rest{position:absolute;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse,#0c07065e,#050304dc);touch-action:none}
-#restCard{border-radius:17px;width:min(410px,94%);padding:22px 29px;text-align:center;font:600 16px Georgia,serif;text-shadow:0 2px 3px #000}
+#rest{position:absolute;inset:0;z-index:9999;overflow:hidden;background:radial-gradient(ellipse,#0c07065e,#050304dc);touch-action:none}
+#restCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;border-radius:17px;width:min(410px,94%);padding:22px 29px;text-align:center;font:600 16px Georgia,serif;text-shadow:0 2px 3px #000}
 #restCard header{display:flex;align-items:center;gap:11px;color:#dcaf65;font:700 11px Georgia;letter-spacing:5px}
 #restCard header:before,#restCard header:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#c59752)}
 #restCard header:after{transform:rotate(180deg)}
@@ -792,9 +792,10 @@ function editPref(e){
 }
 rest.addEventListener('input',editPref);
 function layoutRest(){
-  $('restCard').classList.toggle('small',H<390);
-  const card=$('restCard');
-  card.style.transform='scale('+Math.min(1,(H-10)/card.offsetHeight)+')';
+  const card=$('restCard'),room=H-16;card.classList.remove('small','tight');
+  if(card.offsetHeight>room&&W>=460)card.classList.add('small');
+  if(card.offsetHeight>room)card.classList.add('tight');
+  card.style.transform='translate(-50%,-50%) scale('+Math.min(1,room/card.offsetHeight)+')';
 }
 function syncRestKey(){
   const menu=state==='menu';
@@ -22551,8 +22552,8 @@ let corSc=null;function corSouthC(R){const FC=TILE.walls2[R.style.wall]||TILE.wa
 CX.ents.push(L=>{if(mode!=='run'||CX.on||CX.pocket||CX.sew||!M||!M.rooms)return;const R=RUN.rooms[2];if(!R||R.type!=='cxcor'||!M.rooms.includes(R))return;L.push({y:-1e9,f:()=>{const S=corSouthC(R),X=(R.off+1)*T,Y=(R.oy+R.y1+1)*T,a=1-fogAt(X+T*4,Y-T);if(a<.02)return;const g=g0,x0=Math.max(X,cam.x-W/2/ZOOM-T),x1=Math.min(X+S.w,cam.x+W/2/ZOOM+T);if(x1<=x0)return;g.globalAlpha=a;g.drawImage(S.c,(x0-X)*2,0,(x1-x0)*2,S.h*2,x0,Y,x1-x0,S.h);
   const q=g.createLinearGradient(x0,0,x1,0),n=22;for(let i=0;i<=n;i++)q.addColorStop(i/n,'rgba(3,2,4,'+Math.min(.95,darkAt(x0+(x1-x0)*i/n,Y-T*.35)).toFixed(3)+')');g.fillStyle=q;g.fillRect(x0,Y,x1-x0,S.h+1);g.globalAlpha=1;}});});
 /* в этом коридоре камера чуть отъезжает и держится середины: видно обе стены с номерами */
-CX.corZ=1;CX.ticks.push(dt=>{const R=cxCor(),on=R&&!CX.fp?1:0,bk=!on&&bkB()?1:0,z=on?(CX.tent?1.3:.81):bk?.8:1;if(!on&&!bk&&CX.corZ===1)return;CX.corZ+=(z-CX.corZ)*Math.min(1,dt*2.6);if(!on&&!bk&&(CX.corZ>.996||CX.on||CX.pocket||CX.sew))CX.corZ=1;if(!CX.sew)ZOOM=roomZoom*CX.corZ;});
-{const _c=clampCam;clampCam=function(){_c();const R=mode==='run'&&!CX.script&&!CX.sew&&cxCor();if(R){const y=(R.oy+R.y0+1.78)*T,d=cam.y-y,m=T*.16;if(Math.abs(d)>m){const k=1-CX.corZ;cam.y-=(d-Math.sign(d)*m)*Math.min(1,k*7.2);}}};}
+CX.corZ=1;CX.ticks.push(dt=>{const R=cxCor(),on=R&&!CX.fp?1:0,bk=!on&&bkB()?1:0,z=on?(CX.tent?1.3:1):bk?.8:1;if(!bk&&!CX.tent&&CX.corZ===1)return;CX.corZ+=(z-CX.corZ)*Math.min(1,dt*2.6);if(!bk&&!CX.tent&&(Math.abs(CX.corZ-1)<.004||CX.on||CX.pocket||CX.sew))CX.corZ=1;if(!CX.sew)ZOOM=roomZoom*CX.corZ;});
+{const _c=clampCam;clampCam=function(){_c();const R=mode==='run'&&!CX.script&&!CX.sew&&cxCor();if(R){const y=(R.oy+R.y0+1.78)*T,d=cam.y-y,m=T*.16;if(Math.abs(d)>m){const k=Math.max(0,1-CX.corZ);cam.y-=(d-Math.sign(d)*m)*Math.min(1,k*7.2);}}};}
 /* лампы и вывески трогать не нужно: до них не обязательно доходить */
 {const _k=roomOK;roomOK=function(R){const dn=R.type==='cxcor'?R.wall.filter(w=>w.dyn&&CXW[w.k]&&!CXW[w.k].act):[];dn.forEach(w=>{w.dyn=false;});try{return _k(R);}finally{dn.forEach(w=>{w.dyn=true;});}};}
 {const _p=pickType;pickType=function(n,side){if(n===2&&!CX.on&&(side==='W'||!side))return'cxcor';return _p(n,side);};}
@@ -26397,7 +26398,7 @@ const OUT={site:parent!==window,can:false,on:false,auto:TOUCH};
  '#mnOut{left:9px}#mnFull{left:61px}#mnFull.solo{left:9px}#mnOut svg,#mnFull svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mnOut:hover,#mnFull:hover{filter:brightness(1.13)}#mnOut:active,#mnFull:active{transform:translateY(1px)}'+
  '#mnOut[hidden],#mnFull[hidden],#restOut[hidden],#fullRow[hidden]{display:none!important}body.reading #mnOut,body.reading #mnFull,body.fallen #mnOut,body.fallen #mnFull{visibility:hidden!important;pointer-events:none!important}'+
  '#restOut{display:block;width:100%;height:40px;margin-top:11px;border-radius:10px;border:1px solid #a5623f;background:linear-gradient(#5a2a1d,#331510);color:#ffd9b8;box-shadow:0 3px #160805;font:bold 16px Georgia;cursor:pointer}#restOut:hover{filter:brightness(1.18)}#restCard.confirm #restOut{display:none}'+
- '#restCard.small{width:min(560px,94%)}#restCard.small #restOptions{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}#restCard.small #restOptions[hidden]{display:none}#restCard.small #restOptions label{text-align:left}#restCard.small #restOptions .vol,#restCard.small #restOptions hr{grid-column:1/-1}#restCard.small #restOptions hr{width:100%}#restCard.small #restOut{height:35px;margin-top:8px;font-size:15px}';
+ '#restCard.small{width:min(620px,94%)}#restCard.small #skinRow{grid-column:1/-1}#restCard.small #skinRow select{max-width:none;min-width:210px}#restCard.tight{padding:6px 20px}#restCard.tight header{display:none}#restCard.tight label{min-height:31px}#restCard.tight #restTitle{font-size:20px;margin:0}#restCard.tight #restActions{margin-top:3px}#restCard.tight #restActions button{height:34px}#restCard.tight #restOut{height:32px;margin-top:6px}#restCard.small #restOptions{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}#restCard.small #restOptions[hidden]{display:none}#restCard.small #restOptions label{text-align:left}#restCard.small #restOptions .vol,#restCard.small #restOptions hr{grid-column:1/-1}#restCard.small #restOptions hr{width:100%}#restCard.small #restOut{height:35px;margin-top:8px;font-size:15px}';
  document.head.appendChild(st);
  const mk=(id,title,svg)=>{const b=document.createElement('button');b.id=id;b.type='button';b.hidden=true;b.title=title;b.setAttribute('aria-label',title);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>';stage.appendChild(b);return b;};
  mk('mnOut','Выйти из отеля','<path d="M13.5 4H5.5v16h8M10 12h10.5M16.6 8l4 4-4 4"/>');mk('mnFull','На весь экран','<path class="a" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>');
@@ -26531,6 +26532,8 @@ function qSave(){try{lsSet('d2d_dpr',JSON.stringify([Math.round(W*H/2e4),+dprCap
 setTimeout(()=>{try{const q=JSON.parse(lsGet('d2d_dpr')||'null');if(q&&q[0]===Math.round(W*H/2e4)&&q[1]>=.8&&q[1]<2){dprCap=q[1];fitCanvas();}}catch(e){}},1200);
 /* частые экраны (120, 144, 165 Гц): если не успеваем, берём ровную долю, а не рваный ритм */
 function hzLock(fps){if(HZ.hz<105)return;const n=HZ.lock||1,cur=HZ.hz/n;HZ.miss=fps<cur*.86?(HZ.miss||0)+1:0;if(HZ.miss>=2&&HZ.hz/(n+1)>=47){HZ.lock=n+1;HZ.miss=0;}}
+/* строки меню паузы могут появиться позже — пересчитываем, чтобы кнопки не ушли за край */
+try{new ResizeObserver(()=>{if(!rest.hidden)layoutRest();}).observe($('restOptions'));}catch(e){}
 
 })();
 </script>
