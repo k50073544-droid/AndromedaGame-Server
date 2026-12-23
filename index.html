@@ -4182,6 +4182,38 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       iframe.dataset.hotel='';
       pauseHotelRadio(bgMusicAudio);
     }
+    /* отель без синей полосы: выйти и развернуть на весь экран можно из его меню и настроек. Маленький крестик виден, только пока игра грузится или если она зависла */
+    const hotelFull=g.code?.type==='doors2d'&&!(streamOpts&&streamOpts.stream)?(()=>{
+      const root=document.documentElement,x=overlay.querySelector('#pg-close-btn'),bar=x.parentNode;
+      const enter=root.requestFullscreen||root.webkitRequestFullscreen,leave=document.exitFullscreen||document.webkitExitFullscreen;
+      const now=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+      const can=!!enter&&!!leave&&(document.fullscreenEnabled??document.webkitFullscreenEnabled)!==false;
+      const pref=v=>{try{if(v!==undefined)localStorage.setItem('hotel.full.v1',v);return localStorage.getItem('hotel.full.v1');}catch(_){return null;}};
+      const tell=()=>toGame({type:'andra-full-state',on:now(),can,auto:pref()!=='0'});
+      let own=false,ready=false,miss=0;
+      bar.style.display='none';overlay.appendChild(x);
+      overlay.style.padding='env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+      x.style.cssText='position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 9px);width:40px;height:40px;border-radius:12px;border:1px solid rgba(244,221,169,.45);background:rgba(20,13,9,.8);color:#f4dda9;font-size:16px;cursor:pointer';
+      const go=async on=>{
+        try{
+          if(on&&!now()){await enter.call(root,{navigationUI:'hide'});own=true;try{await screen.orientation.lock('landscape');}catch(_){}}
+          else if(!on&&now()){try{screen.orientation.unlock();}catch(_){}await leave.call(document);}
+        }catch(_){}
+        tell();
+      };
+      const onFull=e=>{
+        if(e.source!==iframe.contentWindow&&e.source!==frameWin)return;
+        const t=e.data?.type;
+        if(t==='andra-hotel-ready')tell();
+        else if(t==='andra-hotel-menu'){ready=true;miss=0;x.style.display='none';}
+        else if(t==='andra-hotel-pong'){miss=0;if(ready)x.style.display='none';}
+        else if(t==='andra-full'&&can){if(!e.data.auto)pref(e.data.on?'1':'0');go(!!e.data.on);}
+      };
+      const beat=setInterval(()=>{if(!ready||document.hidden)return;if(++miss>3)x.style.display='';toGame({type:'andra-hotel-ping'});},3000);
+      window.addEventListener('message',onFull);
+      for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,tell);
+      return{stop(){clearInterval(beat);window.removeEventListener('message',onFull);for(const n of['fullscreenchange','webkitfullscreenchange'])document.removeEventListener(n,tell);if(own&&now()){try{screen.orientation.unlock();}catch(_){}try{Promise.resolve(leave.call(document)).catch(()=>{});}catch(_){}}}};
+    })():null;
     // В sandbox игры localStorage недоступен. Храним только ожидающие подтверждения ключи.
     const eggOwner=()=>currentUser?.id?'u.'+currentUser.id:currentGuestData?.id?'g.'+currentGuestData.id:null;
     const owner=eggOwner();
@@ -4576,6 +4608,7 @@ const onMsg=async(e)=>{
     const closeGame=()=>{
       if(closing)return;closing=true;
       window.removeEventListener('message',onExitAsk);
+      if(hotelFull)hotelFull.stop();
       try{if(window.RIFT&&RIFT.gq)RIFT.gq.close(gameId);}catch(_){}
       /* игра получает «выход» и успевает отдать несохранённые звёзды и рекорд; сайт слушает её ещё немного после закрытия */
       toGame({type:'andra-exit'});
@@ -12518,7 +12551,7 @@ function musicOn(){try{if(typeof MKM!=='undefined'&&MKM.a)return true;}catch(e){
   try{return !!(bgMusicAudio&&bgMusicActive);}catch(e){return false;}}
 function scary(){if(document.querySelector('.god-scare,.god-haunt'))return true;
   const w=document.getElementById('god-white');return !!(w&&getComputedStyle(w).display!=='none'&&+getComputedStyle(w).opacity>0);}
-function inGame(){if(document.getElementById('pg-frame'))return true;
+function inGame(){const pf=document.getElementById('pg-frame');if(pf)return pf.dataset.hotel===undefined;
   try{return !!(window.STREAMS&&STREAMS._S&&STREAMS._S.role==='host');}catch(e){return false;}}
 function place(){let p=null;try{p=JSON.parse(localStorage.getItem('mvolPos')||'null');}catch(e){}
   const x=p?p.x*innerWidth:10,y=p?p.y*innerHeight:innerHeight*0.45;
