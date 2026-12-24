@@ -2372,10 +2372,12 @@ html.god-theme .ed-save{background:rgba(0,0,0,.96)}
 <button class="admin-tab" onclick="switchAdminTab('clean')"><i>🧹</i><span>Очистка</span></button>
 <button class="admin-tab" onclick="switchAdminTab('settings')"><i>🔧</i><span>Настройки</span></button>
 <button class="admin-tab" onclick="switchAdminTab('gold')"><i>🗓️</i><span>Золото</span></button>
+<button class="admin-tab" id="admin-tab-btn-promo" style="display:none" onclick="switchAdminTab('promo')"><i>🎟️</i><span>Промокоды</span></button>
 <button class="admin-tab" id="admin-tab-btn-rift" style="display:none" onclick="switchAdminTab('rift')"><i>👁️</i><span>Бог</span></button>
 </div>
 <div class="admin-content">
 <div id="admin-tab-rift" style="display:none"></div>
+<div id="admin-tab-promo" style="display:none"></div>
 <div id="admin-tab-tickets"><div id="adm-mail">Загрузка...</div></div>
 <div id="admin-tab-gold" style="display:none"><div class="admin-section-title">🗓️ Расписание игр с золотым билетом</div><div id="gs-adm">Загрузка...</div></div>
 <div id="admin-tab-users" style="display:none">
@@ -4832,9 +4834,9 @@ updateDeco=async function(){
 })();
   </script>
 <script>
-function toggleAdminPanel(){adminPanelOpen=!adminPanelOpen;const panel=document.getElementById('admin-panel');document.body.classList.toggle('adm-open',adminPanelOpen);if(adminPanelOpen){panel.classList.add('open');if(window.RIFT)RIFT.adminBtn();let t='tickets';try{t=localStorage.getItem('adm_tab')||'tickets';}catch(e){}const rb=document.getElementById('admin-tab-btn-rift');if(t==='rift'&&!(rb&&rb.style.display!=='none'))t='tickets';switchAdminTab(t);}else{panel.classList.remove('open');updateTicketBadge();}}
-function switchAdminTab(tab){const tabs=['tickets','users','online','content','params','custom','clean','settings','gold','rift'];document.querySelectorAll('.admin-tab').forEach((t,i)=>{t.classList.toggle('active',tabs[i]===tab);});tabs.forEach(t=>{const el=document.getElementById('admin-tab-'+t);if(el)el.style.display=t===tab?'':'none';});try{localStorage.setItem('adm_tab',tab);}catch(e){}const sc=document.querySelector('#admin-panel .admin-content');if(sc)sc.scrollTop=0;loadAdminTab(tab);}
-async function loadAdminTab(tab){if(currentProfile?.role!=='admin')return;if(tab==='tickets'){if(window.MAIL)await MAIL.aOpen();}else if(tab==='gold'){if(window.GOLDS)await GOLDS.adm();}else if(tab==='users')await loadAdminUsers();else if(tab==='online'){await loadOnlineUsers();loadVisitStats();}else if(tab==='content'){await loadAdminPlanets();await loadAdminDecos();await loadAdminChat();}else if(tab==='params'){await loadSiteParams();await loadUserLimitsSelect();await loadUserLimitsList();}else if(tab==='custom'){await loadBackground();await loadBgMusic();await loadFaviconInfo();mediaFill();}else if(tab==='clean')await loadServerStats();else if(tab==='settings')await loadMapLimits();else if(tab==='rift'){if(window.RIFT)await RIFT.adminOpen();}}
+function toggleAdminPanel(){adminPanelOpen=!adminPanelOpen;const panel=document.getElementById('admin-panel');document.body.classList.toggle('adm-open',adminPanelOpen);if(adminPanelOpen){panel.classList.add('open');if(window.RIFT)RIFT.adminBtn();if(window.PROMO)PROMO.btn();let t='tickets';try{t=localStorage.getItem('adm_tab')||'tickets';}catch(e){}const rb=document.getElementById('admin-tab-btn-rift');if(t==='rift'&&!(rb&&rb.style.display!=='none')||t==='promo'&&!(window.PROMO&&PROMO.can()))t='tickets';switchAdminTab(t);}else{panel.classList.remove('open');updateTicketBadge();}}
+function switchAdminTab(tab){const tabs=['tickets','users','online','content','params','custom','clean','settings','gold','promo','rift'];document.querySelectorAll('.admin-tab').forEach((t,i)=>{t.classList.toggle('active',tabs[i]===tab);});tabs.forEach(t=>{const el=document.getElementById('admin-tab-'+t);if(el)el.style.display=t===tab?'':'none';});try{localStorage.setItem('adm_tab',tab);}catch(e){}const sc=document.querySelector('#admin-panel .admin-content');if(sc)sc.scrollTop=0;loadAdminTab(tab);}
+async function loadAdminTab(tab){if(currentProfile?.role!=='admin')return;if(tab==='tickets'){if(window.MAIL)await MAIL.aOpen();}else if(tab==='gold'){if(window.GOLDS)await GOLDS.adm();}else if(tab==='users')await loadAdminUsers();else if(tab==='online'){await loadOnlineUsers();loadVisitStats();}else if(tab==='content'){await loadAdminPlanets();await loadAdminDecos();await loadAdminChat();}else if(tab==='params'){await loadSiteParams();await loadUserLimitsSelect();await loadUserLimitsList();}else if(tab==='custom'){await loadBackground();await loadBgMusic();await loadFaviconInfo();mediaFill();}else if(tab==='clean')await loadServerStats();else if(tab==='settings')await loadMapLimits();else if(tab==='rift'){if(window.RIFT)await RIFT.adminOpen();}else if(tab==='promo'){if(window.PROMO)await PROMO.open();}}
 async function loadAdminTickets(){if(!document.getElementById('admin-tickets'))return;const{data}=await sb.from('support_tickets').select('*').eq('status','open').order('created_at',{ascending:false}).limit(30);const el=document.getElementById('admin-tickets');if(!data?.length){el.innerHTML='<div style="color:var(--text-dim);font-size:11px">Нет тикетов 🎉</div>';return;}el.innerHTML=data.map(t=>'<div class="ticket-item"><div class="t-user">@'+escHtml(t.username)+'</div><div class="t-msg">'+escHtml(t.message)+'</div>'+(t.reply?'<div class="t-reply-sent">✅ '+escHtml(t.reply)+'</div>':'')+'<textarea class="ticket-reply-input" id="reply-'+t.id+'" placeholder="Ответить..." rows="2"></textarea><div class="t-actions"><button class="btn small primary" onclick="replyTicket(\''+t.id+'\')">💬 Ответ</button><button class="btn small" onclick="closeTicket(\''+t.id+'\')">✅ Закрыть</button><button class="btn small danger" onclick="deleteTicket(\''+t.id+'\')">🗑️</button></div></div>').join('');}
 async function replyTicket(id){const reply=document.getElementById('reply-'+id)?.value.trim();if(!reply){showToast('Напиши ответ');return;}await sb.from('support_tickets').update({reply,replied_at:new Date().toISOString()}).eq('id',id);showToast('💬 Ответ отправлен');await loadAdminTickets();}
 async function closeTicket(id){await sb.from('support_tickets').update({status:'closed'}).eq('id',id);showToast('Тикет закрыт');await loadAdminTickets();}
@@ -16529,6 +16531,7 @@ window.freshProfileThrottled=function(){
 <script src="media/hotel-release.js?v=2" defer></script>
 <link rel="stylesheet" href="media/hotel-launch.css?v=1">
 <script src="media/hotel-launch.js?v=1" defer></script>
+<script src="media/promo-admin.js?v=1" defer></script>
 <script src="media/fpsboost-host.js?v=2" defer></script>
 <script src="media/snow.js?v=7" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
