@@ -26926,7 +26926,7 @@ popDone16=function(n,bulbs){if(!n)return;lampsGone();const q=LP77.q;LP77.q=[];le
 
 /* ---------- попрыгун: коренастый прыгающий паук. Пепельно-лиловый мех, алые песочные часы на брюшке, изумрудные челюсти, два больших глаза ---------- */
 /* какая модель у прыгуна: false — прежняя, true — новая (мохнатая). Круг-паутина общий для обеих */
-const HOP_NEW=false;
+const HOP_NEW=true;
 const HP77={S:176,U:118,fr:new Map(),abd:null,ceph:null,abdD:null,cephD:null};
 const h77=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 function fur77(w,h,rx,ry,sc,kind,dead){const c=mkC(Math.ceil(w*sc),Math.ceil(h*sc)),g=c.getContext('2d');g.scale(sc,sc);g.translate(w/2,h/2);const ab=kind==='abd';
