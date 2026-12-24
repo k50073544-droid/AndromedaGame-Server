@@ -10975,7 +10975,7 @@ function dupeAdd(R,x,fy,num){for(let i=R.wall.length-1;i>=0;i--){const v=R.wall[
 /* при генерации: в каждой ~8-й комнате после 12-й */
 const finishRoomD=finishRoom;
 finishRoom=function(C){const ok=finishRoomD(C);if(!ok)return ok;const R=C.R;
-  if(R.n>=12&&!R._beC&&!R.final&&!R.dark&&!CHASE_T[R.type]&&!chaseZone(R.n)&&!['biglib','antelib','lobby','treasure'].includes(R.type)&&R.n!==RUN.last-1&&rnd()<0.185){
+  if(R.n>=12&&!R._beC&&!R.final&&!R.dark&&!CHASE_T[R.type]&&!chaseZone(R.n)&&!['biglib','antelib','lobby','treasure'].includes(R.type)&&R.n!==RUN.last-1&&rnd()<(((RUN.rooms[R.n-1]||{}).wall||[]).some(w=>w.k==='fakedoor')?.12:.37)){
     const S=dupeSpots(R);if(S.length){const k0=S.filter(q=>!q[2].length).length,p=S[Math.floor(rnd()*(k0||S.length))];const keep=R.furn.slice();dupeClear(R,p[2]);const w=dupeAdd(R,p[0],p[1],dupeNum(R.n,rnd()));if(!roomOK(R)){R.wall.splice(R.wall.indexOf(w),1);R.furn.length=0;keep.forEach(f=>R.furn.push(f));}}}
   return ok;};
 /* админка: прямо в этой комнате */
@@ -27025,7 +27025,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'24.12 21:30'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'24.12 21:43'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -27296,6 +27296,20 @@ function dmSign(g,st,t){g.scale(1.12,1.12);iShadow(g,30,6,.6);
 /* ---------- гости заходят в комнаты чаще ---------- */
 Object.assign(MFREQ,{a:.72,b:.002,max:.9,clock:.92});
 Object.assign(MSPAWN.ambush,{w:8,cd:4});Object.assign(MSPAWN.clock,{w:14,cd:3});Object.assign(MSPAWN.shadow,{w:5.5,cd:6});BE_P[0]=.17;BE_P[1]=.78;
+
+/* ---------- лапки на стене в коридоре номеров: подойдёшь близко — контур загорается голубым ---------- */
+/* те же царапины, что и у самого знака: срисовываем его линии, а светим отдельной картинкой */
+let PWG=null;
+function pawGlow(w){const id=w.sd+'|'+cxTallY(w);if(PWG&&PWG.id===id)return PWG;const L=[],m=[1,0,0,1,0,0];let M1=m.slice(),st=[];
+  /* «холст», который только запоминает линии */const G={save(){st.push(M1.slice());},restore(){M1=st.pop()||m.slice();},translate(x,y){M1[4]+=M1[0]*x+M1[2]*y;M1[5]+=M1[1]*x+M1[3]*y;},rotate(a){const c=Math.cos(a),s=Math.sin(a),[A,B,C,D,E,F]=M1;M1=[A*c+C*s,B*c+D*s,C*c-A*s,D*c-B*s,E,F];},scale(x,y){M1[0]*=x;M1[1]*=x;M1[2]*=y;M1[3]*=y;},beginPath(){this.p=[];},moveTo(x,y){this.p.push([M1[0]*x+M1[2]*y+M1[4],M1[1]*x+M1[3]*y+M1[5]]);},lineTo(x,y){this.moveTo(x,y);},stroke(){if(/222,190,140/.test(this.strokeStyle)&&this.p.length>2)L.push(this.p);}};
+  srand((w.sd||1)*17+3);CXW.cxsym.s(G,w);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of L)for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
+  const pd=15,k=5,c=mkC(Math.ceil((x1-x0+pd*2)*k),Math.ceil((y1-y0+pd*2)*k)),g=c.getContext('2d');g.scale(k,k);g.translate(pd-x0,pd-y0);g.lineCap=g.lineJoin='round';
+  const line=(lw,col,bl,sh)=>{g.shadowColor=sh||'transparent';g.shadowBlur=bl*k;g.strokeStyle=col;g.lineWidth=lw;for(const p of L){g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();}};
+  line(1.5,'rgba(56,170,255,.5)',7,'rgba(40,150,255,.9)');line(.95,'rgba(74,192,255,.8)',2.4,'rgba(60,180,255,1)');line(.42,'#b4ebff',0);
+  return PWG={id,c,x:x0-pd,y:y0-pd,w:c.width/k,h:c.height/k,cx:(x0+x1)/2,cy:(y0+y1)/2};}
+CXW.cxsymg={d(g,w,t){const d=Math.hypot(P.x-w.x,(P.y-(w.y+T*1.35))*.9)/T,u=Math.max(0,Math.min(1,(2.05-d)/1.15)),to=u*u*(3-2*u),dt=Math.min(.05,Math.max(0,t-(w.lt||t)));w.lt=t;w.gl=(w.gl||0)+(to-(w.gl||0))*Math.min(1,dt*5);if(w.gl<.01)return;
+  const q=pawGlow(w),a=w.gl*(.86+.14*Math.sin(t*2.6));g.save();g.globalAlpha*=a;g.drawImage(q.c,q.x,q.y,q.w,q.h);g.globalCompositeOperation='lighter';glowAt(g,q.cx,q.cy,30,'70,180,255',.34);g.restore();}};
+{const _b=BP.cxcor;BP.cxcor=function(C){const r=_b.apply(this,arguments);if(!C.fail){const s=C.R.wall.find(w=>w.k==='cxsym');if(s)C.R.wall.push(Object.assign({},s,{k:'cxsymg',dyn:true}));}return r;};}
 
 })();
 </script>
