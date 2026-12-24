@@ -9456,12 +9456,15 @@ function qStep(Q,dt,evs){
   Q.t+=dt;Q.cd=Math.max(0,Q.cd-dt);Q.scream=Math.max(0,Q.scream-dt*0.8);Q.lunge=Math.max(0,Q.lunge-dt*3);
   const here=qHere(Q);
   /* слух: приманка (брошенная вещь, ваза, часы) главнее шагов — пока она бежит к ней и ищет там, шаги не слышит */
-  if(Q.st!=='cut'&&Q.st!=='hang'&&Q.st!=='leave'&&Q.st!=='retreat'&&Q.st!=='attack'&&Q.cd<=0&&here){const HR=Q.lib?T*60:T*9;
+  if(Q.st!=='cut'&&Q.st!=='hang'&&Q.st!=='leave'&&Q.st!=='attack'&&Q.cd<=0&&here){const srch=Q.st==='qxs',ret=Q.st==='retreat';Q.hs=srch?Math.max(0,(Q.hs||0)-dt*.5):0;const HR=Q.lib?T*60:T*9;
     for(const e of evs){if(!e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
-      if(d<((Q.lib||(Q.R&&Q.R.type==='biglib'))?T*80:T*14)){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.lureT=1;Q.pt=0;Q.acc=0;if(Q.st==='search'){Q.st='hunt';Q.t=0;}else if(Q.st==='hunt')Q.t=0;}}
+      if(d<((Q.lib||(Q.R&&Q.R.type==='biglib'))?T*80:T*14)){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.lureT=1;Q.pt=0;Q.acc=0;if(Q.st==='search'||ret){Q.st='hunt';Q.t=0;}else if(Q.st==='hunt')Q.t=0;}}
     const busy=Q.lureT&&(Q.st==='hunt'||Q.st==='alert'||Q.st==='search'||Q.st==='listen');
     for(const e of evs){if(e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
       if(busy||d>=HR)continue;const h=e.amt*(Q.lib?0.45+0.55*(1-d/HR):Math.pow(1-d/HR,1.3))*1.6;Q.sus+=h;if((e.step?e.r>=0.05:h>=0.1)&&(Q.st==='roam'||Q.st==='listen'||Q.st==='search')){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.fast=1;}
+      /* ищет: треть секунды бега — и бросается уже к новому месту, а не к старому; стук слышит сразу */
+      if(srch&&(e.step?e.r>=0.05:h>=0.1)){if(e.step){if(!(Q.hs>0)){try{qSnd.clicks(.6);}catch(_){}}Q.hs=(Q.hs||0)+dt*1.5;}Q.sus=!e.step||Q.hs>=.52?1.2:Math.min(Q.sus,.7);Q.hx=e.x;Q.hy=e.y;Q.lastH=h;}
+      if(ret&&(e.step?e.r>=0.05:h>=0.1)){Q.sus=1.2;Q.hx=e.x;Q.hy=e.y;Q.fast=1;Q.path=null;Q.st='listen';Q.t=0;}
       if(Q.st==='hunt'){Q.acc=(Q.acc||0)+h;if(Q.acc>=0.05){Q.acc=0;Q.hx=e.x;Q.hy=e.y;}}else if(h>=(Q.lastH||0)*0.6||Q.st==='roam'||Q.st==='listen'){Q.hx=e.x;Q.hy=e.y;Q.lastH=h;}}}
   Q.lastH=Math.max(0,(Q.lastH||0)-dt);
   Q.sus=Math.max(0,Math.min(1.4,Q.sus-dt*(Q.st==='hunt'?0.12:0.22)));
@@ -9502,7 +9505,7 @@ function qStep(Q,dt,evs){
       if(arrived||Q.t>7){Q.st='search';Q.t=0;Q.path=null;}break;}
     case'search':Q.spd=0;Q.ang+=dt*1.6;if(!Q.lureT&&Q.sus>=0.75){Q.st='hunt';Q.t=0;Q.pt=0;qSnd.clicks(1);}else if(Q.t>(Q.lureT?3:2.4)){Q.st='roam';Q.t=0;Q.sus=Math.min(Q.sus,0.3);Q.eye=0.6;Q.back=1;Q.path=null;Q.lureT=0;}
       if(dp<30&&!P.hidden&&P.moving&&!sneakOn()&&state==='play'){Q.st='attack';Q.t=0;Q.lunge=1;}break;
-    case'attack':face(P.x,P.y,12);if(Q.t>0.22&&!Q.hit){Q.hit=1;qBite(Q);}if(Q.t>0.6){Q.hit=0;Q.st='retreat';Q.t=0;Q.sus=0;Q.cd=5;Q.lureT=0;let p=null;if(Q.route){Q.ri=qRouteFar(Q,[P.x,P.y]);p=Q.route[Q.ri];}else p=qRandTile(Q.R,T*7)||qRandTile(Q.R,T*3);Q.path=p?qPath(Q,p[0],p[1]):null;}break;
+    case'attack':face(P.x,P.y,12);if(Q.t>0.22&&!Q.hit){Q.hit=1;qBite(Q);}if(Q.t>0.6){Q.hit=0;Q.st='retreat';Q.t=0;Q.sus=0;Q.cd=1.2;Q.lureT=0;let p=null;if(Q.route){Q.ri=qRouteFar(Q,[P.x,P.y]);p=Q.route[Q.ri];}else p=qRandTile(Q.R,T*7)||qRandTile(Q.R,T*3);Q.path=p?qPath(Q,p[0],p[1]):null;}break;
     case'retreat':if(go(QSPD.back)||Q.t>5){Q.st='roam';Q.t=0;Q.eye=0.6;Q.path=null;Q.idle=1.6;}break;}
   Q.rear=Q.st==='alert'?Math.min(1,(Q.rear||0)+dt*6):Math.max(0,(Q.rear||0)-dt*2.5);
   if(Q.st==='hunt'||Q.st==='attack'||Q.st==='alert')Q.eye=1;}
