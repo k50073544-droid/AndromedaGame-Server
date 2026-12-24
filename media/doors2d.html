@@ -22525,10 +22525,10 @@ const COR_W=21,COR_K=COR_W/(MZE-MZ0),corZX=z=>1+(z-MZ0)*COR_K,COR_X=MN_DZ.map(z=
 BP.cxcor=function(C){const R=C.R;C.mir=false;const iw=COR_W,ih=3,y0=cBody2(C,iw,ih,{top:4,eRow:1});if(C.fail)return;
   cEntry(C);cExit(C,y0+1);const Yn=(y0-1)*T,Ys=(y0+ih-1.6)*T;
   COR_X.forEach((x,i)=>{for(const s of[0,1]){const n=2*i+1+s;R.wall.push({k:'cxdoor',lx:x*T,x:0,y:s?Ys:Yn,S:s,dyn:true,num:n,op:0,to:0,jolt:0,lit:n===5?1:n===2?.6:0,lc:n===2?'150,130,255':'255,196,120',sd:n});}});
-  /* бра только на верхней стене; внизу светят торшеры, они стоят в самом коридоре */COR_L.forEach(x=>R.wall.push({k:'mnlamp',lx:x*T,x:0,y:Yn,S:0,dyn:true,off:0,sd:Math.round(x*7)}));
+  /* бра только на верхней стене; внизу светят торшеры, они стоят в самом коридоре */COR_L.forEach((v,i)=>(i===1?[v-.84,v+.84]:[v]).forEach(x=>R.wall.push({k:'mnlamp',lx:x*T,x:0,y:Yn,S:0,dyn:true,off:0,sd:Math.round(x*7)})));
   const W1=(k,x,o)=>R.wall.push(Object.assign({k,lx:x*T,x:0,y:Yn,sd:Math.round(x*7),dyn:!!(CXW[k]&&CXW[k].d)},o||{})),put=(k,x,y,w,h,o)=>cPut(C,k,x,y,w,h,Object.assign({nochk:true,mg:0},o||{})),nW=(k,x,w,h,o)=>put(k,x-w/2,y0+.02,w,h,o),sW=(k,x,w,h,o)=>put(k,x-w/2,y0+ih-h-.05,w,h,o);
   /* кресло стоит у стены вместе со всей мебелью, за спинкой ровно столько места, чтобы протиснуться */
-  const ch=put('armchair',COR_CH-.475,y0+.56,.95,.42,{col:0});if(!ch){C.fail=true;return;}ch.cxh=1;W1('cxsym',COR_CH+.86);
+  const ch=put('armchair',COR_CH-.475,y0+.56,.95,.42,{col:0});if(!ch){C.fail=true;return;}ch.cxh=1;W1('cxsym',COR_CH);
   W1('mnfuse',COR_X[1]-.78);
   nW('mnumb',COR_L[0]-.35,.5,.42);nW('clock',COR_L[2]-.95,.6,.45);nW('dresser',COR_L[2]+.3,1.5,.55,{search:true,lamp:true});nW('shelf',COR_L[3],1.7,.5);nW('piano',COR_L[4],1.7,.62);nW('plant',1.5,.7,.5);nW('plant',iw+.55,.7,.5);
   {const a=COR_X.map(x=>x-.5),b=COR_X.map(x=>x+.5),LW=.5;/* торшеры парами по бокам от дверей 004 и 010 и один посередине */sW('bench',b[0]+.65,1.1,.5,{col:1});sW('flamp',a[1]-.32,LW,.4,{fixed:1});sW('flamp',b[1]+.46,LW,.4,{fixed:1});sW('sofab',b[1]+1.74,1.95,.66,{col:1});sW('mncart',b[2]+.6,1,.5);sW('flamp',COR_L[2]+.02,LW,.4,{fixed:1});sW('plant',a[3]-.6,.7,.5);sW('sofab',b[3]+.86,1.55,.66,{col:1});sW('flamp',a[4]-.3,LW,.4,{fixed:1});sW('flamp',b[4]+.48,LW,.4,{fixed:1});sW('bench',b[4]+1.38,1.2,.5,{col:1});}sW('plant',1.5,.7,.5);sW('plant',iw+.55,.7,.5);
@@ -22567,7 +22567,7 @@ CXW.cxdoor={d(g,w,t,dk){const R2=RUN.rooms[2],tx=w.x/T-.5,ty=w.S&&R2?R2.oy+R2.y0
   act(w){const q=CX.q;if(CX.script)return null;return{ic:'hand',lb:'Постучать',fn:()=>corKnock(w)};}};
 /* знак: две лапки с кнопки «Тихо», маленькие и выцарапанные гвоздём по обоям */
 function pawPath(g,x,y,a,s){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.beginPath();g.ellipse(0,6,11,9,0,0,7);g.fill();for(const e of[[-11,-6,4.4,5.4,-.35],[-4,-11.5,4.6,5.8,-.12],[4,-11.5,4.6,5.8,.12],[11,-6,4.4,5.4,.35]]){g.beginPath();g.ellipse(e[0],e[1],e[2],e[3],e[4],0,7);g.fill();}g.restore();}
-CXW.cxsym={s(g,w){const y=T*.5+cxTallY(w);g.lineCap='round';const paw=(X,Y,a,k)=>{g.save();g.translate(X,Y);g.rotate(a);g.scale(k,k);const L=[];const scr=(cx,cy,rx,ry,n)=>{for(let q=0;q<n;q++){const p=[];const o=rnd()*.5;for(let i=0;i<=9;i++){const t=o+i/9*6.5;p.push([cx+Math.cos(t)*rx*(.86+rnd()*.26),cy+Math.sin(t)*ry*(.86+rnd()*.26)]);}L.push(p);}};scr(0,6,10,8,2);for(const e of[[-11,-6,3.8,5],[-4,-12,4,5.4],[4,-12,4,5.4],[11,-6,3.8,5]])scr(e[0],e[1],e[2],e[3],1);for(let i=0;i<4;i++)L.push([[-7+i*4+rnd()*2,1+rnd()*3],[-4+i*4+rnd()*2,10+rnd()*3]]);for(const[c,d,l]of[['rgba(14,4,2,.85)',1.7,3.4],['rgba(222,190,140,.82)',0,1.9]]){g.strokeStyle=c;g.lineWidth=l;for(const p of L){g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0]+d,q[1]+d):g.moveTo(q[0]+d,q[1]+d));g.stroke();}}g.restore();};paw(-3.4,4.6,-.42,.25);paw(3.6,-3,-.42,.23);}};
+CXW.cxsym={s(g,w){const y=T*.79+cxTallY(w);g.lineCap='round';const paw=(X,Y,a,k)=>{g.save();g.translate(X,Y);g.rotate(a);g.scale(k,k);const L=[];const scr=(cx,cy,rx,ry,n)=>{for(let q=0;q<n;q++){const p=[];const o=rnd()*.5;for(let i=0;i<=9;i++){const t=o+i/9*6.5;p.push([cx+Math.cos(t)*rx*(.86+rnd()*.26),cy+Math.sin(t)*ry*(.86+rnd()*.26)]);}L.push(p);}};scr(0,6,10,8,2);for(const e of[[-11,-6,3.8,5],[-4,-12,4,5.4],[4,-12,4,5.4],[11,-6,3.8,5]])scr(e[0],e[1],e[2],e[3],1);for(let i=0;i<4;i++)L.push([[-7+i*4+rnd()*2,1+rnd()*3],[-4+i*4+rnd()*2,10+rnd()*3]]);for(const[c,d,l]of[['rgba(14,4,2,.85)',1.7,3.4],['rgba(222,190,140,.82)',0,1.9]]){g.strokeStyle=c;g.lineWidth=l;for(const p of L){g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0]+d,q[1]+d):g.moveTo(q[0]+d,q[1]+d));g.stroke();}}g.restore();};paw(-3.4,4.6,-.42,.25);paw(3.6,-3,-.42,.23);}};
 /* бра из меню: белый плафон-конус на латунной ножке, свет вниз по обоям */
 CXW.mnlamp={d(g,w,t){if(w.S){corFlip(g);g.beginPath();g.rect(-70,-T,140,2*T);g.clip();}const y=T*.36+cxTallY(w),f=.9+.06*Math.sin(t*6+w.sd)+.04*Math.sin(t*17+w.sd*2);g.save();g.globalCompositeOperation='lighter';const q=g.createLinearGradient(0,y,0,y+T*1.5);q.addColorStop(0,'rgba(255,178,96,'+.34*f+')');q.addColorStop(1,'rgba(255,160,80,0)');g.fillStyle=q;g.beginPath();g.moveTo(-9,y);g.lineTo(9,y);g.lineTo(38,y+T*1.5);g.lineTo(-38,y+T*1.5);g.fill();const u=g.createLinearGradient(0,y-10,0,y-36);u.addColorStop(0,'rgba(255,190,110,'+.3*f+')');u.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=u;g.beginPath();g.moveTo(-6,y-10);g.lineTo(6,y-10);g.lineTo(17,y-34);g.lineTo(-17,y-34);g.fill();g.restore();
   g.fillStyle='#0c0603';g.beginPath();g.ellipse(0,y+8,4.4,6.4,0,0,7);g.fill();g.fillStyle=brassGrad(g,0,y+8,5);g.beginPath();g.ellipse(0,y+8,3.4,5.4,0,0,7);g.fill();g.strokeStyle='#0c0603';g.lineWidth=3.6;g.beginPath();g.moveTo(0,y+9);g.quadraticCurveTo(7,y+13,6,y+4);g.quadraticCurveTo(5,y+1,0,y+1);g.stroke();g.strokeStyle='#c9993f';g.lineWidth=2;g.stroke();
@@ -23944,7 +23944,7 @@ function bunkUp(w){const B=CX.pocket.o.bunk,rest=1;if(!bunkReady()){SND.deny();t
   CX.bkJ=false;try{musStop(.7);}catch(e){}cxMasterSync();cxPlay(function*(){noise(.2,.14,600,0,1);yield()=>(w.op=Math.min(1,w.op+.03))>=1;for(let i=0;i<26;i++){P.x+=(w.x-P.x)*.14;P.y+=(w.y+T*1.28-P.y)*.14;P.face='up';P.moving=true;P.walk+=.2;yield .001;}P.moving=false;P.face='down';yield()=>(w.op=Math.max(0,w.op-.03))<=0;os18('sine',60,120,2.4,.12,0,{att:.4});yield cxFadeTo(1,1);yield .8;tone(880,880,.3,'sine',.08);CX.actors=[];CX.bub=[];cxLeave();toast('Ты снова в отеле. Комната 151',2800);},{});}
 
 /* ================= мастер-ключ: только на стойке в главном меню, в забеге его нет ================= */
-function menuKeySync(){const i=MW_ITEMS.findIndex(q=>q.id==='master');if(cxMaster()&&i<0){MW_ITEMS.push({id:'master',u:.135,d:.8,w:40,h:22,name:'Мастер-ключ'});MW.cl=null;}else if(!cxMaster()&&i>=0){MW_ITEMS.splice(i,1);MW.cl=null;}}
+function menuKeySync(){const i=MW_ITEMS.findIndex(q=>q.id==='master');if(cxMaster()&&i<0){MW_ITEMS.push({id:'master',u:.385,d:.66,w:30,h:52,name:'Мастер-ключ'});MW.cl=null;}else if(!cxMaster()&&i>=0){MW_ITEMS.splice(i,1);MW.cl=null;}}
 {const _d=mwItemDraw;mwItemDraw=function(g,it,L,t){if(it.id!=='master')return _d(g,it,L,t);if(MKEY.on||MKEY.fly){/* ключ в руке: на стойке остался только крючок */g.save();g.translate(it.cx,it.by-4*it.s);g.scale(it.s,it.s);g.strokeStyle='rgba(255,220,150,.35)';g.lineWidth=1.2;g.setLineDash([3,3]);g.beginPath();g.ellipse(0,0,17,6,0,0,7);g.stroke();g.restore();return;}const u=it.s,h=it.st.hov;g.save();g.translate(it.cx,it.by-h*4*u);g.scale(u,u);g.save();g.scale(1,.4);const q=g.createRadialGradient(0,0,2,0,0,24);q.addColorStop(0,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.beginPath();g.arc(0,0,24,0,7);g.fill();g.restore();gl(g,0,-6,30,'255,214,130',.22+.1*Math.sin(t*2)+.3*h);ITEM_DRAW.master(g,-4,1,.42+Math.sin(t*1.3)*.02,1.55);g.restore();if(h>.3||it.st.a>0){g.save();g.font='700 '+Math.max(10,11*u)+'px Georgia,serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.7)';g.fillText('Мастер-ключ',it.cx+1,it.by-29*u+1);g.fillStyle='#ffe2a0';g.fillText('Мастер-ключ',it.cx,it.by-29*u);g.restore();}};
  const _o=mwOnMenu;mwOnMenu=function(){menuKeySync();MKEY.on=0;MKEY.fly=null;MKEY.no=0;MW.go=0;for(const n of[1,2,3]){const D=MW.doors[n];if(D&&D.mk){D.mk=0;D.th=D.tg=0;}}return _o.apply(this,arguments);};}
 /* ключ берём со стойки в руку и касаемся одной из трёх дверей коридора */
@@ -23953,7 +23953,7 @@ const mkPoly=(n,p)=>{const G=mwDG(n);return[mnW(G.s,-.52-p,G.z0-.05-p),mnW(G.s,M
 const mkMid=n=>{const L=mkPoly(n,0);return[(L[0][0]+L[2][0])/2,(L[0][1]+L[1][1]+L[2][1]+L[3][1])/4];};
 {const _h=mwHitTest;mwHitTest=function(x,y){if(MKEY.on&&!MW.journal){const X=x-(MENU.sx||0),Y=y-(MENU.sy||0);for(const n of[1,2,3,4,5,6,7,8,9,10,11,12])if(mwPip(X,Y,mkPoly(n,n<4?.12:0)))return{type:'door',n};}return _h(x,y);};
  const _t=mwTap;mwTap=function(h,x,y){if(MW.go||!h)return _t(h,x,y);
-  if(h.type==='item'&&h.id==='master'){MKEY.on=MKEY.on?0:1;MKEY.t=0;const it=mwCL().items.find(i=>i.id==='master');if(MKEY.on&&it){MKEY.x=it.cx;MKEY.y=it.by;mwSnd('chime');}else mwSnd('click');return;}
+  if(h.type==='item'&&h.id==='master'){MKEY.on=MKEY.on?0:1;MKEY.t=0;const it=mwCL().items.find(i=>i.id==='master');if(MKEY.on&&it){MKEY.x=it.cx;MKEY.y=it.by-28*it.s;mwSnd('chime');}else mwSnd('click');return;}
   if(!MKEY.on)return _t(h,x,y);
   if(h.type==='door'||h.type==='plate'){if(h.n<4){mkUse(h.n);return;}MKEY.no=1;MKEY.nt='К '+String(h.n).padStart(3,'0')+' ключ не подходит';mwSnd('lock');return;}
   if(h.type==='item'||h.type==='counter'){MKEY.on=0;mwSnd('click');if(h.type==='item')return _t(h,x,y);return;}
@@ -23965,7 +23965,7 @@ function mkDraw(g,t){const M0=MKEY,dt=Math.min(.05,Math.max(0,t-(M0.lt||t)));M0.
   /* три двери подсвечены, пока ключ в руке */
   if(M0.k>.02){g.save();g.translate(MENU.sx||0,MENU.sy||0);for(const n of[3,2,1]){const L=mkPoly(n,0),c=['','190,130,255','255,140,200','110,230,200'][n],p=.62+.38*Math.sin(t*4+n);g.save();g.globalAlpha=M0.k;g.beginPath();L.forEach(q=>g.lineTo(q[0],q[1]));g.closePath();g.fillStyle='rgba('+c+','+.1*p+')';g.fill();g.lineJoin='round';for(const[w,a]of[[7,.18],[3.4,.4],[1.4,.95]]){g.strokeStyle='rgba('+c+','+a*p+')';g.lineWidth=w;g.stroke();}g.restore();}g.restore();
     for(const n of[3,2,1]){const c=mkMid(n);lab(c[0]+(MENU.sx||0),Math.max(14,c[1]-H*.03+(MENU.sy||0)),names[n],M0.k);}}
-  const key=(x,y,a,s)=>{g.save();g.translate(x,y);g.rotate(a);gl(g,4,0,34*s,'255,214,130',.4);ITEM_DRAW.master(g,-4*s,1,0,1.9*s);g.restore();};
+  const key=(x,y,a,s)=>{g.save();g.translate(x,y);g.rotate(a);gl(g,4,0,34*s,'255,214,130',.4);g.scale(1.9*s,1.9*s);put76(g,mkKeyPic(1.9*s),0,0,1);g.restore();};
   if(M0.on){const tx=W*.5+Math.sin(t*1.7)*5,ty=H*.6+Math.sin(t*2.3)*4;M0.x+=(tx-M0.x)*Math.min(1,dt*7);M0.y+=(ty-M0.y)*Math.min(1,dt*7);key(M0.x,M0.y,-.5+Math.sin(t*1.9)*.12,u);if(M0.no>.02)lab(W/2,H*.6+34*u,M0.nt,1,'#ffb090');else lab(W/2,H*.6+34*u,'К кому зайдём? Коснись двери',M0.k*Math.min(1,M0.t*3));}
   const F=M0.fly;if(F){F.t+=dt;const k=Math.min(1,F.t/.42),e=k*k*(3-2*k);if(F.t<.95){const tw=Math.max(0,(F.t-.46)/.34),turn=tw>0?Math.min(1,tw)*1.57:0;key(F.x+(F.X-F.x)*e,F.y+(F.Y-F.y)*e-Math.sin(k*Math.PI)*H*.08,-.5+e*.5+turn,u*(1-.45*e));}
     if(F.st===0&&F.t>.46){F.st=1;mwSnd('lock');}if(F.st===1&&F.t>.82){F.st=2;const D=mwDoor(F.n);D.mk=1;mwOpen(F.n,1.15,6);mwSnd('magic');}
@@ -25105,7 +25105,7 @@ function duoJar(g,k){mwPropDraw(g,{prop:'cxjar',propX:0,face:'x',hop:12},k);}
 /* поле позы плавно едет к цели */
 const duoTo=(q,to,d)=>{const z={};let u=0,p=MW.t;for(const k in to)z[k]=q[k]||0;return()=>{u=Math.min(1,u+Math.max(.004,MW.t-p)/d);p=MW.t;const e=u*u*(3-2*u);for(const k in to)q[k]=z[k]+(to[k]-z[k])*e;return u>=1;};};
 const duoDust=(X,z,n)=>{for(let i=0;i<n;i++)mwFx('smoke',X+mrn(-.1,.1),MFY-.03,z+mrn(-.08,.08),{vx:mrn(-.4,.4),vy:mrn(-.16,-.02),l:mrn(.5,.9),s:mrn(.03,.06)});};
-const duoBump=v=>{MW.shk=Math.max(MW.shk,.12*v);noise(.2,.4*v,190,0,.8);os18('sine',120,46,.26,.26*v,0,{att:.003});mwSnd('heart');};
+const duoBump=v=>{MW.shk=Math.max(MW.shk,.12*v);noise(.2,.4*v,190,0,.8);os18('sine',120,46,.26,.26*v,0,{att:.003});};
 /* прыжок: присел, взлетел, пролетел дугой */
 function* duoLeap(a,X,z,up,sec,door){a.face='side';a.lockFace=1;a.lockDir=1;a.squash=-.2;yield .26;a.squash=.12;a.tx=null;a.path=null;a.fly=1;const x0=a.X,z0=a.z;let u=0,p=MW.t;mwSnd('whoosh');yield()=>{u=Math.min(1,u+Math.max(.004,MW.t-p)/sec);p=MW.t;a.X=x0+(X-x0)*u;a.z=z0+(z-z0)*u;a.Y=Math.sin(u*Math.PI)*up;a.rot=(a.dir<0?-1:1)*(-.25+.5*u);if(door!=null&&u>.45)a.door=door;return u>=1;};a.Y=0;a.rot=0;}
 const duoChair=v=>mwRun((function*(){yield()=>{const F=CX.fp;if(!F)return true;F.ch+=(v-F.ch)*.06;return Math.abs(F.ch-v)<.01;};})());
@@ -25119,20 +25119,20 @@ function* fpCookie(){const Z={ph:0,sm:.6};fpCam(.36,.6,1.2);const a=yield* fpCro
   fpCam(.72,.58,1.26);duoChair(.5);fpPeek(Z);yield .75;Z.ph=1;fpSh(Z,'О, приве…');yield .42;mwSay(a,'ШИ-И-НИ-И!!!',1.2);
   /* прыгнул. Банка улетела вверх */EG.thOv=1.3;EG.thSp=16;a.dir=1;yield .12;Z.m='';a.prop=null;const J=mwActor('duo',{X:a.X+.1,z:a.z-.05,keep:1,fn:q=>{q.vy=(q.vy==null?-2.9:q.vy)+.085;q.Y=Math.max(0,(q.Y||.3)-q.vy*.016);q.rot=(q.rot||0)+.16;}});J.jarOnly=1;yield* duoLeap(a,MWX+.02,dzc(2)+.12,.26,.34,2);Z.m='';mwKill(a);Z.ph=4;shEnd();EG.st=0;EG.scrF=null;EG.msg='';EG.ma=0;duoBump(1.5);duoDust(MWX-.1,dzc(2),9);mwSayAt(mnP(MWX-.12,.1,dzc(2))[0],mnP(MWX-.12,.1,dzc(2))[1],'Уф!',.8);
   const q={st:1,sq:1,gl:0,wide:0},D=mwActor('duo',{who:'shini',q,X:MWX+.2,z:dzc(2)+.14,door:2,keep:1,lockDir:1});yield .3;
-  /* их выносит в коридор, кружатся */let w=0,p=MW.t;mwRun((function*(){yield()=>{w=Math.min(1,w+Math.max(.004,MW.t-p)/1.25);p=MW.t;D.spin=(1-Math.pow(1-w,2))*Math.PI*4;return w>=1;};D.spin=0;})());yield mwGo(D,MWX-.36,dzc(2)+.02,1.3);D.door=0;duoHearts(D,8);fpCam(.68,.6,1.24);yield mwGo(D,.36,dzc(2)+.22,.75);yield()=>w>=1;D.tilt=-.1;yield .16;D.tilt=0;mwKill(J);duoHearts(D,9);mwSnd('giggle');
-  yield .5;yield duoTo(q,{gl:1},.16);mwSnd('click');mwSay(D,'…Я не успела отреагировать',2);yield 1.5;q.sq=1.5;duoHearts(D,6);yield .7;mwSayAt(D.sx-26*D.k,D.hy+6*D.k,'Соскучи-и-ился!',1.7);yield 1.5;
-  /* сдалась */q.emo='happy';yield duoTo(q,{st:0,pat:1,gl:0,sq:1},.45);mwSay(D,'Мы же вчера виделись, дурень',2);duoHearts(D,6);yield 2.1;
-  /* банка возвращается с потолка прямо в руку */mwSnd('whoosh');q.jar=74;yield duoTo(q,{up:1,look:.4},.18);let v=0,p2=MW.t;yield()=>{const d=Math.min(.05,Math.max(.004,MW.t-p2));p2=MW.t;v+=250*d;q.jar-=v*d;return q.jar<=2;};q.jar=null;q.hold=1;q.up=0;q.look=0;q.hit=1;mwHop(D,14);noise(.05,.3,1300,0,2.2);yield duoTo(q,{hit:0},.2);mwSay(D,'О. И печенье целое. Пошли',1.9);duoHearts(D,5);yield 1.7;yield* duoIn(D);yield* fpHeartsDoor(1.6);}
+  /* их выносит в коридор, кружатся */let w=0,p=MW.t;mwRun((function*(){yield()=>{w=Math.min(1,w+Math.max(.004,MW.t-p)/1.25);p=MW.t;D.spin=(1-Math.pow(1-w,2))*Math.PI*4;return w>=1;};D.spin=0;})());yield mwGo(D,MWX-.36,dzc(2)+.02,1.3);D.door=0;fpCam(.68,.6,1.24);yield mwGo(D,.36,dzc(2)+.22,.75);yield()=>w>=1;D.tilt=-.1;yield .16;D.tilt=0;mwKill(J);mwSnd('giggle');
+  yield .5;yield duoTo(q,{gl:1},.16);mwSnd('click');mwSay(D,'…Я не успела отреагировать',2);yield 1.5;q.sq=1.5;yield .7;mwSayAt(D.sx-26*D.k,D.hy+6*D.k,'Соскучи-и-ился!',1.7);yield 1.5;
+  /* сдалась */q.emo='happy';yield duoTo(q,{st:0,pat:1,gl:0,sq:1},.45);mwSay(D,'Мы же вчера виделись, дурень',2);yield 2.1;
+  /* банка возвращается с потолка прямо в руку */mwSnd('whoosh');q.jar=74;yield duoTo(q,{up:1,look:.4},.18);let v=0,p2=MW.t;yield()=>{const d=Math.min(.05,Math.max(.004,MW.t-p2));p2=MW.t;v+=250*d;q.jar-=v*d;return q.jar<=2;};q.jar=null;q.hold=1;q.up=0;q.look=0;q.hit=1;mwHop(D,14);noise(.05,.3,1300,0,2.2);yield duoTo(q,{hit:0},.2);mwSay(D,'О. И печенье целое. Пошли',1.9);yield 1.7;yield* duoIn(D);yield .8;}
 
 /* ---------- Извилина открывает Андре ---------- */
 function* fpTea(){fpCam(.36,.58,1.2);const a=yield* fpCross('andra');mwSay(a,'Так. Тихо. Просто чай',1.6);yield 1.6;mwClose(1);a.lockDir=0;fpCam(.62,.6,1.2);yield mwGo(a,.3,2.35,1.5,1);yield mwGo(a,MWX-.24,dzc(2)-.02,1.2,1);a.lockDir=1;a.dir=.9;a.face='front';yield .3;
   /* стукнул один раз — и всё */a.arm=[16.5,2];mwSnd('knock');EG.th+=.04;EG.shake=.08;yield .2;a.arm=null;yield mwGo(a,.52,dzc(2)+.04,1);a.dir=.8;a.face='front';fpCam(.7,.58,1.24);duoChair(.5);yield .35;
   /* топот за дверью нарастает */for(let i=0;i<7;i++){os18('sine',92,48,.09,.1+.035*i,0,{att:.003});MW.shk=Math.max(MW.shk,.012*(i+1));EG.shake=Math.max(EG.shake,.02*i);yield .13-.011*i;}mwSay(a,'…ой',.7);yield .3;
   EG.thOv=1.35;EG.thSp=22;MW.shk=.2;mwSnd('slam');const b=mwActor('iz',{X:MWX+.16,z:dzc(2)+.12,door:2,face:'side',dir:-1,lockDir:1,lockFace:1,keep:1});mwSay(b,'АНДРА ПРИШЁ-Ё-ЁЛ!',1.3);yield .1;b.door=2;yield* duoLeap(b,a.X+.1,a.z-.03,.3,.36,0);const X=a.X,z=a.z;mwKill(b);mwKill(a);duoBump(1.7);
-  const q={st:1,sq:1.3},D=mwActor('duo',{who:'andra',q,X,z,keep:1,lockDir:1,tilt:.22});duoHearts(D,10);duoDust(X,z,7);
-  /* отлетает на пару шагов, машет руками, чтобы не упасть */mwRun((function*(){for(const v of[.16,-.14,.1,-.06,0]){D.tilt=v;yield .15;}})());fpCam(.6,.6,1.2);yield mwGo(D,.06,dzc(2)+.3,1.2);duoDust(D.X,D.z,5);yield .25;mwSay(D,'ТССС! Весь этаж разбудишь!',1.7);yield 1.5;q.sq=1.6;duoHearts(D,6);mwSayAt(D.sx-26*D.k,D.hy+8*D.k,'Ты опоздал на две минуты!',1.8);yield 1.8;
-  /* пробует отклеить: тянется, но прилипает обратно */for(let i=0;i<2;i++){q.wide=1;os18('sine',260,430,.34,.07,0,{att:.05});yield duoTo(q,{pull:1,st:.55},.42);yield .12;q.wide=0;yield duoTo(q,{pull:0,st:.8},.09);noise(.05,.3,700,0,2);os18('sine',520,180,.1,.12,0,{});q.hit=1;MW.shk=Math.max(MW.shk,.05);mwRun((function*(){yield duoTo(q,{hit:0},.22);})());duoHearts(D,3);yield .22;}
-  q.ht=.12;mwSay(D,'…Он не отклеивается',1.7);yield 1.7;yield duoTo(q,{st:0,pat:1,sq:1,ht:-.04},.5);mwSay(D,'Ладно. Я тоже рад. Неси к чайнику',2);mwSnd('giggle');duoHearts(D,8);yield 2;yield* duoIn(D);yield* fpHeartsDoor(1.2);}
+  const q={st:1,sq:1.3},D=mwActor('duo',{who:'andra',q,X,z,keep:1,lockDir:1,tilt:.22});duoDust(X,z,7);
+  /* отлетает на пару шагов, машет руками, чтобы не упасть */mwRun((function*(){for(const v of[.16,-.14,.1,-.06,0]){D.tilt=v;yield .15;}})());fpCam(.6,.6,1.2);yield mwGo(D,.06,dzc(2)+.3,1.2);duoDust(D.X,D.z,5);yield .25;mwSay(D,'ТССС! Весь этаж разбудишь!',1.7);yield 1.5;q.sq=1.6;mwSayAt(D.sx-26*D.k,D.hy+8*D.k,'Ты опоздал на две минуты!',1.8);yield 1.8;
+  /* пробует отклеить: тянется, но прилипает обратно */for(let i=0;i<2;i++){q.wide=1;os18('sine',260,430,.34,.07,0,{att:.05});yield duoTo(q,{pull:1,st:.55},.42);yield .12;q.wide=0;yield duoTo(q,{pull:0,st:.8},.09);noise(.05,.3,700,0,2);os18('sine',520,180,.1,.12,0,{});q.hit=1;MW.shk=Math.max(MW.shk,.05);mwRun((function*(){yield duoTo(q,{hit:0},.22);})());yield .22;}
+  q.ht=.12;mwSay(D,'…Он не отклеивается',1.7);yield 1.7;yield duoTo(q,{st:0,pat:1,sq:1,ht:-.04},.5);mwSay(D,'Ладно. Я тоже рад. Неси к чайнику',2);mwSnd('giggle');yield 2;yield* duoIn(D);yield .8;}
 
 /* ================= 58. КРАСНЫЕ МАЯКИ И ЛОГОВО В 149 ================= */
 /* мягкое пятно света: круглый спрайт, растянутый как надо */
@@ -27025,7 +27025,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'24.12 22:21'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'24.12 22:47'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -27374,6 +27374,50 @@ weatherTick=function(dt){WX.t+=dt;let f=0;if(WX.ev.length)WX.ev=WX.ev.filter(e=>
  const _w=CXW.hwin.d;CXW.hwin.d=function(g,w,t,dk){if(g!==CTX76)return _w(g,w,t,dk);const y=T*.1+cxTallY(w)*1.3,H0=(w.v||0)===2?34:46;/* вид за стеклом обновляем двадцать раз в секунду */live76(g,box76(w,'вид'),-32,y-9,32,y+H0+9,c=>{srand((w.sd||1)*17+3);_w(c,w,t,dk);},'к'+Math.floor(t*20)%4096);};}
 /* закрытая дверь номера стоит на месте: берём снимок */
 {const _d=CXW.hdoor.d;CXW.hdoor.d=function(g,w,t,dk){if(g!==CTX76||(w.op||0)>.01)return _d(g,w,t,dk);const tx=Math.floor(w.x/T),ty=Math.round(w.y/T),r=dnRect({x:tx,y:ty,o:'n',st:'free',sw:0,tall:wallTall(M,tx,ty)});live76(g,box76(w,'дверь'),r.ox-w.x-18,r.oy-w.y-20,r.ox-w.x+r.ow+18,r.oy-w.y+r.oh+8,c=>{srand((w.sd||1)*17+3);_d(c,w,0,0);},'д'+(w.num||''));};}
+
+
+/* ================= 82. ЛАПКИ НАД КРЕСЛОМ, МАСТЕР-КЛЮЧ ПОД СТЕКЛОМ ================= */
+/* загораются, только когда протиснулся к самому креслу: с ковра не видно */
+CXW.cxsymg.d=function(g,w,t){const d=Math.hypot(P.x-w.x,P.y-(w.y+T*1.45))/T,u=Math.max(0,Math.min(1,(1.05-d)/.5)),to=u*u*(3-2*u),dt=Math.min(.05,Math.max(0,t-(w.lt||t)));w.lt=t;w.gl=(w.gl||0)+(to-(w.gl||0))*Math.min(1,dt*5);if(w.gl<.01)return;
+  const q=pawGlow(w),a=w.gl*(.86+.14*Math.sin(t*2.6));g.save();g.globalAlpha*=a;g.drawImage(q.c,q.x,q.y,q.w,q.h);g.globalCompositeOperation='lighter';glowAt(g,q.cx,q.cy,30,'70,180,255',.34);g.restore();};
+
+/* ---------- мастер-ключ в меню: стоит под стеклянным колпаком на подставке, как реликвия отеля ---------- */
+/* сам ключ — та же форма, что в игре, но латунь и эмаль без толстой обводки, как у остальных вещей на стойке. Лежит вдоль оси x: головка слева, бородка справа; up — насколько он повёрнут, чтобы значки на эмали стояли прямо */
+function mkShape(g,up){const Q=(a,b)=>iLG(g,0,a,0,b,['#fff6cf','#f3cb66','#c08428','#6b410f']),ln='rgba(66,34,6,.9)';g.lineJoin=g.lineCap='round';g.strokeStyle=ln;g.lineWidth=.55;
+  iRR(g,.6,-1.8,18.6,3.6,1.3);g.fillStyle=Q(-1.8,1.8);g.fill();g.stroke();g.fillStyle='rgba(255,255,240,.7)';g.fillRect(3,-1.1,14.4,.5);
+  g.beginPath();g.moveTo(9.3,1.6);for(const p of[[16.9,1.6],[16.9,8.9],[15.3,8.9],[15.3,6.7],[12.9,6.7],[12.9,7.9],[11.5,7.9],[11.5,5.7],[9.3,5.7]])g.lineTo(p[0],p[1]);g.closePath();g.fillStyle=Q(1,9);g.fill();g.stroke();g.fillStyle='rgba(60,30,6,.85)';g.fillRect(12.2,3,1,1.9);g.fillRect(14.6,3,1,1.9);g.fillStyle='rgba(255,250,220,.5)';g.fillRect(9.8,2.2,.5,3);
+  for(const[X,h]of[[2.4,3.7],[5.2,2.8],[17.5,2.9]]){iRR(g,X,-h,1.9,h*2,.8);g.fillStyle=Q(-h,h);g.fill();g.stroke();}
+  const L=[[-10.4,0],[-4.6,-5.6],[-4.6,5.6]],C=[['#efd6ff','#9a4cf0','#3c0f78'],['#ffdbe8','#ff5a92','#8a0f3c'],['#d3fff3','#2fc2ac','#0a5648']];
+  for(const[X,Y]of L){g.beginPath();g.arc(X,Y,4.9,0,7);g.fillStyle=iRG(g,X-1.6,Y-2,.4,X,Y,5.4,['#fff8d6','#eebf58','#a46a1c','#5f390c']);g.fill();g.stroke();}
+  g.beginPath();g.arc(-5.8,0,3.9,0,7);g.fillStyle=iRG(g,-6.8,-1.4,.3,-5.8,0,4.2,['#fff8d6','#eebf58','#a46a1c']);g.fill();g.stroke();
+  L.forEach(([X,Y],i)=>{g.beginPath();g.arc(X,Y,3.1,0,7);g.fillStyle=iRG(g,X-1,Y-1.2,.2,X,Y,3.3,C[i]);g.fill();g.strokeStyle='rgba(50,22,4,.9)';g.lineWidth=.5;g.stroke();g.save();g.translate(X,Y);g.rotate(-(up||0));g.fillStyle='rgba(255,255,255,.93)';g.beginPath();
+    if(i===0){g.moveTo(-1.6,1.2);for(const p of[[-1.8,-1],[-.75,0],[0,-1.5],[.75,0],[1.8,-1],[1.6,1.2]])g.lineTo(p[0],p[1]);}else if(i===1){g.moveTo(0,1.6);g.bezierCurveTo(-2.9,-.4,-1.5,-2.2,0,-.8);g.bezierCurveTo(1.5,-2.2,2.9,-.4,0,1.6);}else{g.moveTo(-1.3,1.4);g.quadraticCurveTo(-1.8,-1.4,1.5,-1.6);g.quadraticCurveTo(1.7,1.2,-1.3,1.4);}g.fill();
+    g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(-1,-1.7,1.1,.55,-.5,0,7);g.fill();g.restore();});
+  g.beginPath();g.arc(-5.8,0,1.2,0,7);g.fillStyle='#fffbe2';g.fill();g.beginPath();g.arc(-5.8,0,.55,0,7);g.fillStyle='#b97a24';g.fill();}
+/* подставка: тёмный орех, латунный обод, три эмалевых глазка — чьи двери открывает ключ */
+function mkBase(g){iShadow(g,23,5.4,.62);const disk=(y,rx,ry,h,c)=>{g.beginPath();g.moveTo(-rx,y);g.lineTo(-rx,y-h);g.ellipse(0,y-h,rx,ry,0,Math.PI,0);g.lineTo(rx,y);g.ellipse(0,y,rx,ry,0,0,Math.PI);g.closePath();g.fillStyle=iLG(g,-rx,0,rx,0,c);g.fill();};
+  const W0=['#2c1407','#7d4722','#a9682f','#6a3816','#1e0c04'];disk(-1.6,17,4.4,2.2,W0);g.fillStyle='rgba(255,214,160,.22)';g.beginPath();g.ellipse(0,-3.8,17,4.4,0,0,7);g.fill();disk(-3.4,15,3.8,3.2,W0);
+  g.beginPath();g.ellipse(0,-6.6,15,3.8,0,0,7);g.fillStyle=iLG(g,-15,0,15,0,['#5e3114','#8f5628','#6e3d1a','#3a1c0a']);g.fill();
+  disk(-6.6,13.8,3.4,1.3,['#7a5420','#fbe4a0','#d9a548','#f6d88a','#6a4416']);g.beginPath();g.ellipse(0,-7.9,13.8,3.4,0,0,7);g.fillStyle=iLG(g,-14,0,14,0,['#a87428','#fff0ba','#c99038','#7a5018']);g.fill();
+  g.beginPath();g.ellipse(0,-8,12.1,2.8,0,0,7);g.fillStyle=iRG(g,-3,-9,1,0,-8,12.4,['#d2455c','#8a1628','#43050f']);g.fill();
+  /* глазки на передней кромке */[['#c79bff','#7a34d6'],['#ffb0c8','#e23a74'],['#a4f2e0','#1f9d8a']].forEach((c,i)=>{const x=(i-1)*6.4,y=-5+3.8*Math.sqrt(1-Math.pow(x/15,2));g.beginPath();g.arc(x,y,1.75,0,7);g.fillStyle=iLG(g,0,y-1.7,0,y+1.7,['#fff0ba','#a8742a']);g.fill();g.beginPath();g.arc(x,y,1.2,0,7);g.fillStyle=iRG(g,x-.4,y-.5,.1,x,y,1.3,['#ffffff',c[0],c[1]]);g.fill();});}
+const mkDome=g=>{g.beginPath();g.moveTo(-12.4,-8.4);g.lineTo(-12.4,-35);g.bezierCurveTo(-12.4,-46.4,-7,-50.6,0,-50.6);g.bezierCurveTo(7,-50.6,12.4,-46.4,12.4,-35);g.lineTo(12.4,-8.4);g.ellipse(0,-8.4,12.4,2.9,0,0,Math.PI);g.closePath();};
+/* стекло: края плотнее, слева длинный блик от лампы, сверху латунная шишечка */
+function mkGlass(g){mkDome(g);g.fillStyle=iLG(g,-12.4,0,12.4,0,['rgba(226,244,255,.3)','rgba(226,244,255,.07)','rgba(226,244,255,.02)','rgba(226,244,255,.05)','rgba(226,244,255,.24)']);g.fill();g.lineWidth=.7;g.strokeStyle='rgba(226,242,255,.55)';g.stroke();
+  g.save();mkDome(g);g.clip();g.lineCap='round';g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.7;g.beginPath();g.moveTo(-9.3,-14);g.lineTo(-9.3,-34);g.quadraticCurveTo(-9,-42,-4.6,-46);g.stroke();g.strokeStyle='rgba(255,236,200,.28)';g.lineWidth=.8;g.beginPath();g.moveTo(-6.6,-18);g.lineTo(-6.6,-33);g.stroke();g.strokeStyle='rgba(200,226,255,.34)';g.lineWidth=1;g.beginPath();g.moveTo(10,-12);g.lineTo(10,-30);g.stroke();g.restore();
+  g.beginPath();g.ellipse(0,-8.4,12.4,2.9,0,0,Math.PI);g.strokeStyle='rgba(240,250,255,.6)';g.lineWidth=.6;g.stroke();
+  g.fillStyle=iLG(g,-2.4,0,2.4,0,['#7a5420','#ffeeb4','#a8742a']);iRR(g,-2.3,-52,4.6,1.7,.7);g.fill();g.beginPath();g.arc(0,-53.6,2.1,0,7);g.fillStyle=iRG(g,-.8,-54.4,.2,0,-53.6,2.3,['#fffbe0','#eebf58','#7a4c12']);g.fill();}
+/* готовые картинки под размер экрана */
+const mkPic=(n,x0,y0,x1,y1,u,f)=>step76('мк-'+n+'|'+(u*DPR).toFixed(2),x0,y0,x1,y1,Math.max(1,u*DPR),f);
+const mkKeyPic=u=>mkPic('ключ',-17,-12.5,21,12.5,u,g=>mkShape(g,0)),mkKeyUp=u=>mkPic('ключ стоя',-17,-12.5,21,12.5,u,g=>mkShape(g,Math.PI/2));
+{const _d=mwItemDraw;mwItemDraw=function(g,it,L,t){if(it.id!=='master')return _d(g,it,L,t);const u=it.s,st=it.st,h=st.hov,away=MKEY.on||MKEY.fly?1:0,dt=Math.min(.05,Math.max(0,t-(st.lt||t)));st.lt=t;st.up=(st.up||0)+(away-(st.up||0))*Math.min(1,dt*8);const up=st.up;
+  g.save();g.translate(it.cx,it.by);g.scale(u,u);put76(g,mkPic('подставка',-24,-13,24,7,u,mkBase),0,0,1);
+  /* тёплый свет под колпаком */const p=.5+.5*Math.sin(t*1.7);gl(g,0,-25,24,'255,206,120',(.2+.1*p+.3*h)*(1-up*.6));g.save();g.translate(0,-9);g.scale(1,.26);gl(g,0,0,13,'255,196,120',.4*(1-up*.5));g.restore();
+  if(!away){/* ключ парит над бархатом и чуть покачивается */const by=-29.6-h*1.6+Math.sin(t*1.3)*.55;g.save();g.translate(0,by);g.rotate(Math.PI/2+Math.sin(t*.9)*.045);g.scale(.9,.9);put76(g,mkKeyUp(u*.9),0,0,1);g.restore();[['190,130,255',0,-39],['255,120,170',5,-33.8],['90,230,205',-5,-33.8]].forEach((c,i)=>gl(g,c[1],c[2]-h*1.6,6.5,c[0],.2+.16*Math.sin(t*2.1+i*2.1)+.25*h));}
+  /* взяли ключ — колпак приподнят и ждёт */g.save();g.translate(up*2,-up*(12+Math.sin(t*1.6)*.7));g.rotate(up*.11);g.globalAlpha*=1-up*.25;put76(g,mkPic('колпак',-14,-57,14,-4,u,mkGlass),0,0,1);g.restore();
+  const s=(t*.21)%1;if(!away&&s<.09){const k=Math.sin(s/.09*Math.PI);g.save();g.globalCompositeOperation='lighter';glowAt(g,-8.6,-40,5*k,'255,255,255',.8*k);g.strokeStyle='rgba(255,255,255,'+.8*k+')';g.lineWidth=.5;g.beginPath();g.moveTo(-8.6-5*k,-40);g.lineTo(-8.6+5*k,-40);g.moveTo(-8.6,-40-6*k);g.lineTo(-8.6,-40+6*k);g.stroke();g.restore();}
+  g.restore();
+  if((h>.3||st.a>0)&&!away){g.save();const fs=Math.max(10,11*u);g.font='700 '+fs+'px Georgia,serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.75)';g.fillText('Мастер-ключ',it.cx+1,it.by-61*u+1);g.fillStyle='#ffe2a0';g.fillText('Мастер-ключ',it.cx,it.by-61*u);g.restore();}};}
 
 })();
 </script>
