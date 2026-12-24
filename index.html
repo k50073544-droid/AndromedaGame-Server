@@ -4152,7 +4152,12 @@ function applyOnlineBadges(){
   });
 }
   
+/* пока одна игра открывается или уже открыта, вторую не запускаем: иначе нижняя остаётся в своём меню, играет музыку и рисует кадры */
+let gameOpening=0;
 async function openInstalledGame(gameId,streamOpts){
+  if(document.getElementById('pg-frame'))return;
+  if(gameOpening){if(Date.now()-gameOpening>1200)showToast('⏳ Игра уже открывается…');return;}
+  const opening=gameOpening=Date.now(),opened=()=>{if(gameOpening===opening)gameOpening=0;};
   try{
     const{data:g,error}=await sb.from('games').select('id,title,code,league').eq('id',gameId).maybeSingle();
     if(error){showToast('❌ Ошибка загрузки: '+error.message);console.error(error);return;}
@@ -4176,7 +4181,7 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     const overlay=document.createElement('div');
     overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
     overlay.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0a0f1e"><span style="color:#fff;font-size:13px;font-weight:700">'+escHtml(g.title)+'</span><span id="pg-stream-hud" style="flex:1;display:flex;justify-content:center;align-items:center;gap:8px;min-width:0"></span><button id="pg-close-btn" style="background:none;border:1px solid var(--glass-border);color:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer">✕</button></div><iframe id="pg-frame" sandbox="allow-scripts" style="flex:1;border:none;width:100%;background:#111"></iframe>';
-    document.body.appendChild(overlay);
+    document.body.appendChild(overlay);opened();
     trackGameOnline(gameId);
     const iframe=overlay.querySelector('#pg-frame');const frameWin=iframe.contentWindow;const toGame=m=>{try{const w=iframe.contentWindow;if(w)w.postMessage(m,'*');}catch(_){}};
     if(g.code?.type==='doors2d'){
@@ -4627,7 +4632,7 @@ const onMsg=async(e)=>{
   }catch(err){
     console.error('openInstalledGame crash:',err);
     showToast('❌ Ошибка запуска: '+err.message);
-  }
+  }finally{opened();}
 }
   async function checkGamesBadge(){
   try{
