@@ -26925,6 +26925,8 @@ popDone16=function(n,bulbs){if(!n)return;lampsGone();const q=LP77.q;LP77.q=[];le
     else if(now-POP16.snd>55){POP16.snd=now;SND.blow();}}catch(e){console.error(e);}shake=Math.max(shake,3*v);};
 
 /* ---------- попрыгун: коренастый прыгающий паук. Пепельно-лиловый мех, алые песочные часы на брюшке, изумрудные челюсти, два больших глаза ---------- */
+/* какая модель у прыгуна: false — прежняя, true — новая (мохнатая). Круг-паутина общий для обеих */
+const HOP_NEW=false;
 const HP77={S:176,U:118,fr:new Map(),abd:null,ceph:null,abdD:null,cephD:null};
 const h77=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 function fur77(w,h,rx,ry,sc,kind,dead){const c=mkC(Math.ceil(w*sc),Math.ceil(h*sc)),g=c.getContext('2d');g.scale(sc,sc);g.translate(w/2,h/2);const ab=kind==='abd';
@@ -26980,9 +26982,10 @@ const POSE77={walk:8,idle:6,rear:5,jump:1,grab:4,rest:2,dead:1};
 function hopFr77(k,i){const n=POSE77[k];i=((i|0)%n+n)%n;const key=k+i;let c=HP77.fr.get(key);if(c)return c;if(!HP77.abd){HP77.abd=fur77(44,36,15,12.4,4,'abd');HP77.ceph=fur77(34,32,12,10.8,4,'ceph');}if(k==='dead'&&!HP77.abdD){HP77.abdD=fur77(44,36,14,11.6,4,'abd',1);HP77.cephD=fur77(34,32,11.6,10.4,4,'ceph',1);}
   const b=mkC(HP77.S,HP77.S),q=b.getContext('2d'),s=HP77.S/HP77.U;q.translate(HP77.S*.5,HP77.S*.5);q.scale(s,s);body77(q,{k,ph:k==='rear'?0:i/n*Math.PI*2,u:k==='rear'?(i+1)/n:1});c=mkC(HP77.S,HP77.S);const g=c.getContext('2d');g.shadowColor='rgba(4,2,6,.95)';g.shadowBlur=3.2;g.drawImage(b,0,0);g.shadowBlur=1.4;g.drawImage(b,0,0);HP77.fr.set(key,c);return c;}
 /* готовим кадры заранее, по одному, когда игрок рядом с этими местами */
-function* warmHop77(){for(const k in POSE77)for(let i=0;i<POSE77[k];i++){poke(hopFr77(k,i));yield;}for(const h of[0,1,2]){poke(web77(h).c);yield;}}
+function* warmHop77(){if(HOP_NEW)for(const k in POSE77)for(let i=0;i<POSE77[k];i++){poke(hopFr77(k,i));yield;}for(const h of[0,1,2]){poke(web77(h).c);yield;}}
 {const _p=warmPlan;warmPlan=function(){const r=_p.apply(this,arguments);if(CX.on||CX.sew||CX.pocket||mode==='run'&&RUN.cur%100>=97)warmAdd('попрыгун',warmHop77);return r;};}
-hopDraw=function(g,s,t,k){if(s.st==='on'&&!CX.leech)return;const S=k||1,z=s.z||0,on=s.st==='on',dead=s.st==='dead',R=s.st==='rear'?Math.min(1,s.t/.24):0;let n='idle',i=t*1.6+(s.ph||0),sx=1,sy=1,dx=0,dy=0;
+if(!HOP_NEW){const _h=hopDraw;hopDraw=function(g,s,t,k){if(!gpu76(g)||s.st==='on'&&!CX.leech)return _h(g,s,t,k);const S=k||1,z=s.z||0;lay76(g,box76(s,'пиявка'),s.x-40*S,s.y-z-20-46*S,s.x+40*S,s.y+18*S,q=>_h(q,s,t,k),[s.x,s.y]);};}
+else hopDraw=function(g,s,t,k){if(s.st==='on'&&!CX.leech)return;const S=k||1,z=s.z||0,on=s.st==='on',dead=s.st==='dead',R=s.st==='rear'?Math.min(1,s.t/.24):0;let n='idle',i=t*1.6+(s.ph||0),sx=1,sy=1,dx=0,dy=0;
   if(dead){n='dead';i=0;}else if(on){n='grab';i=t*13;}else if(s.st==='jump'||s.st==='fly'){n='jump';i=0;const u=Math.min(1,s.t/.42);sx=1+.1*Math.sin(u*Math.PI);sy=1-.05*Math.sin(u*Math.PI);}
   else if(R>0){n='rear';i=Math.min(4,Math.floor(R*5));dx=Math.sin(t*71)*.5*R;dy=Math.sin(t*83+1)*.5*R;const c=Math.max(0,(s.t-.45)/.17);/* присел перед прыжком */sx=1-.12*Math.min(1,c);sy=1+.05*Math.min(1,c);}
   else if(s.st==='rest'){n='rest';i=t*2;}else if(s.mv){n='walk';i=(s.ph||0)/(Math.PI*2)*8;}
@@ -27015,7 +27018,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
   if(j<.98){g.globalAlpha=k0*a*(1-j);const w=web77(sw?2:0);spr76(g,w.c,w.x0*q,w.y0*q,w.w*q,w.h*q);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=k0*a*(1-j)*(sw?.8:.5);for(const o of[0,Math.PI]){g.save();g.rotate(t*.55+(s.ph||0)+o);put76(g,arc77(),0,0,q);g.restore();}g.restore();}
   if(j>.02){g.globalAlpha=k0*s.wa*j;const w=web77(1);spr76(g,w.c,w.x0*q,w.y0*q,w.w*q,w.h*q);
     if(hot){g.save();g.globalCompositeOperation='lighter';/* волны сходятся к пауку: столько осталось до прыжка */for(const o of[0,.31]){const u=(s.t-o)/.62;if(u>0&&u<1){g.globalAlpha=k0*(1-u)*.8;put76(g,ring77(),0,0,q*(1-u*.9));}}
-      /* в темноте самого паука не видно, но глаза горят */g.globalAlpha=k0*Math.min(1,s.t*5);{const c0=Math.cos(s.a),s0=Math.sin(s.a),S=CX.sew?1.15:1;for(const v of[-1,1])for(const[d,o,z,al]of[[9.6,2,4.6,.75],[9.9,2,1.7,1],[8.2,4.3,1.3,.8]])glowAt(g,(c0*d-s0*o*v)*S,(s0*d+c0*o*v)*S,z*S,z<2?'255,170,110':'255,56,30',al);}
+      /* в темноте самого паука не видно, но глаза горят */g.globalAlpha=k0*Math.min(1,s.t*5);{const c0=Math.cos(s.a),s0=Math.sin(s.a),S=CX.sew?1.15:1;if(!HOP_NEW){const up=Math.min(1,s.t/.2);if(s0>-.75)for(const o of[-.7,-.25,.25,.7])glowAt(g,Math.cos(s.a+o)*7.4*S,(Math.sin(s.a+o)*5-4.8-up*3)*S,3.6*S,'255,60,34',.7);}else for(const v of[-1,1])for(const[d,o,z,al]of[[9.6,2,4.6,.75],[9.9,2,1.7,1],[8.2,4.3,1.3,.8]])glowAt(g,(c0*d-s0*o*v)*S,(s0*d+c0*o*v)*S,z*S,z<2?'255,170,110':'255,56,30',al);}
       /* натянутая нить к герою */const L=Math.min(d,r),c=Math.atan2(P.y-s.y,P.x-s.x);g.globalAlpha=k0*Math.min(1,s.t*4);g.rotate(c);g.fillStyle='rgba(255,60,34,.35)';g.fillRect(12,-1.6+Math.sin(t*90)*.6,Math.max(0,L-20),3.2);g.fillStyle='rgba(255,214,190,.9)';g.fillRect(12,-.45+Math.sin(t*90)*.6,Math.max(0,L-20),.9);g.restore();}}
   g.restore();};
 
