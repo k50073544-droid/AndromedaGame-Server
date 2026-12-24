@@ -5,7 +5,7 @@ window.GACC = (function () {
   const HOTEL = '8fc237f9-fa6e-4760-ac61-d14192f708ef', ICON = 'media/hotel-icon.webp?v=1';
   const MODES = {
     admin: { i: '👑', t: 'Только администрация', d: 'видят все, зайти могут только админы', s: 'администрации' },
-    booster: { i: '⭐', t: 'Бустеры', d: 'только игроки с аккаунтом', s: 'бустеров' },
+    booster: { i: '⭐', t: 'Бустеры', d: 'забеги — игрокам с аккаунтом, гостям — меню и обучение', s: 'бустеров' },
     all: { i: '🌍', t: 'Все', d: 'даже гости без аккаунта', s: 'всех' }
   };
   const S = { at: 0, who: null, games: {}, can: false, off: 0, p: null };
@@ -33,6 +33,8 @@ window.GACC = (function () {
   const get = id => S.who === uid() ? S.games[id] || null : null;
   /* true / false — решил сервер; null — ответа нет, тогда сайт проверяет по-старому */
   async function check(id) { const ok = await load(3000); const g = ok && get(id); return g ? !!g.ok : null; }
+  /* гостю в режиме бустеров открыты меню и обучение, а сам забег нет */
+  const demo = id => { const g = get(id); return !!g && !g.ok && g.mode === 'booster'; };
   const why = id => { const g = get(id), q = steps(g).find(x => x.at > now() && x.mode === 'all'), w = q ? ' Для всех откроется ' + when(q.at) : ''; return g && g.mode === 'booster' ? '⭐ Сейчас отель открыт только для бустеров с аккаунтом.' + w : '🔒 Отель ещё закрыт.' + (w || ' Скоро открытие!'); };
 
   /* ---------- карточка ---------- */
@@ -52,7 +54,8 @@ window.GACC = (function () {
       const act = row.querySelector('.store-actions');
       if (act) {
         const go = act.querySelector('.store-act-btn'), lock = !!g && !g.ok;
-        if (go) { go.classList.toggle('hx-go', !lock); go.classList.toggle('hx-lock', lock); go.textContent = lock ? '🔒 Закрыто' : '▶ Играть'; }
+        const dm = lock && g.mode === 'booster';
+        if (go) { go.classList.toggle('hx-go', !lock); go.classList.toggle('hx-lock', lock && !dm); go.textContent = dm ? '🛎 Заглянуть' : lock ? '🔒 Закрыто' : '▶ Играть'; }
         act.querySelectorAll('.store-act-btn').forEach(q => { if (q.textContent.includes('Оценить')) q.style.display = lock ? 'none' : ''; });
         let b = act.querySelector('.hx-acc');
         if (S.can && !b) { b = document.createElement('button'); b.className = 'store-act-btn hx-acc'; b.type = 'button'; b.onclick = open; act.appendChild(b); }
@@ -83,7 +86,7 @@ window.GACC = (function () {
   const left = ms => { let s = Math.max(0, Math.round(ms / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); s %= 3600; const m = Math.floor(s / 60); s %= 60; return (d ? d + ' д ' : '') + (d || h ? h + ' ч ' : '') + (d ? m + ' мин' : m + ' мин ' + p2(s) + ' с'); };
   function when(ms) { return new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); }
   /* что произойдёт в эту дату, словами */
-  const turns = (from, to) => to === 'all' ? 'откроется для всех' : to === 'admin' ? 'закроется, останется только администрация' : from === 'all' ? 'закроется для гостей, останутся бустеры' : 'откроется для бустеров';
+  const turns = (from, to) => to === 'all' ? 'откроется для всех' : to === 'admin' ? 'закроется, останется только администрация' : from === 'all' ? 'закроет забеги для гостей: им останутся меню и обучение' : 'откроется для бустеров';
   const other = (m, was) => m !== was ? m : was === 'all' ? 'booster' : 'all';
   function fix() { const [a, b] = F.s; a.next = other(a.next, F.mode); b.next = other(b.next, a.next); if (!a.on) b.on = false; }
   function fill() {
@@ -160,5 +163,5 @@ window.GACC = (function () {
     F.busy = false; tick();
   }
   load().then(decorate);
-  return { load, get, check, why, open, decorate, refresh, steps, now, uid, HOTEL, _S: S };
+  return { load, get, check, demo, why, open, decorate, refresh, steps, now, uid, HOTEL, _S: S };
 })();

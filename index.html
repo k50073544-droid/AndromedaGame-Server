@@ -4164,7 +4164,8 @@ async function openInstalledGame(gameId,streamOpts){
     if(!g){showToast('❌ Игра не найдена');return;}
     /* у отеля доступ решает сервер: админы / бустеры / все, с таймером */
     const acc=window.GACC?await GACC.check(g.id):null;
-    if(acc===false){showToast(GACC.why(g.id));GACC.decorate();return;}
+    const demo=acc===false&&!(streamOpts&&streamOpts.stream)&&GACC.demo(g.id);
+    if(acc===false&&!demo){showToast(GACC.why(g.id));GACC.decorate();return;}
     if(acc===null && g.code?.restrictRole && currentProfile?.role!==g.code.restrictRole){
       showToast('🔒 Доступно только администраторам');
       return;
@@ -4178,6 +4179,8 @@ async function openInstalledGame(gameId,streamOpts){
     try{if(window.RIFT&&RIFT.markHtml)html=await RIFT.markHtml(g,html);}catch(_){}
 if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html);
     try{if(window.injectFpsBoost)html=await injectFpsBoost(html,g.code?.type);}catch(_){}
+    /* гость без доступа: меню и обучение, без ключа от забега */
+    if(demo&&g.code?.type==='doors2d')html=html.replace('<head>','<head><script>window.__HOTEL_DEMO=1<\/script>');
     const overlay=document.createElement('div');
     overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
     overlay.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0a0f1e"><span style="color:#fff;font-size:13px;font-weight:700">'+escHtml(g.title)+'</span><span id="pg-stream-hud" style="flex:1;display:flex;justify-content:center;align-items:center;gap:8px;min-width:0"></span><button id="pg-close-btn" style="background:none;border:1px solid var(--glass-border);color:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer">✕</button></div><iframe id="pg-frame" sandbox="allow-scripts" style="flex:1;border:none;width:100%;background:#111"></iframe>';
@@ -4472,7 +4475,9 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       await iframeLoaded;
       if(g.code?.type==='kosti'){const{data:{session}}=await sb.auth.getSession();iframe.contentWindow.postMessage({type:'andra-kosti-init',goldEnabled:g.league==='gold',token:session?.access_token||null,guestId:currentUser?null:(currentGuestData?.id||null),name:currentProfile?.username||currentGuestData?.nickname||'Игрок'},'*');}else iframe.contentWindow.postMessage({type:'andra-slot-init',goldEnabled:g.league==='gold'},'*');
     }
-    let hotelStart;
+    /* забег открыт этому игроку или только меню и обучение; режим может смениться по таймеру, пока отель открыт */
+    let hotelStart;const hotelDemo=()=>!!(window.GACC&&GACC.demo(g.id));
+    let demoWas=demo;const demoWatch=g.code?.type==='doors2d'?setInterval(()=>{const on=hotelDemo();if(on!==demoWas&&GACC.get(g.id)){demoWas=on;toGame({type:'andra-hotel-demo',on});}},3000):0;
 const onMsg=async(e)=>{
       if(e.source!==frameWin)return;
       try{if(window.RIFT&&RIFT.gq)RIFT.gq.msg(gameId,e.data);}catch(_){}
@@ -4554,10 +4559,11 @@ const onMsg=async(e)=>{
         return r;
       })};
     }
-    const r=await hotelStart.result;
+    const acc=window.GACC?Promise.race([GACC.load(3000),new Promise(q=>setTimeout(q,2500))]):null;
+    const r=await hotelStart.result;await acc;
     let settings=null;
     try{settings=localStorage.getItem('hotel.settings.v1');}catch(_){}
-    toGame({type:'andra-doors-start-result',ticket,...(r||{success:false}),settings,skinOwner:({'6d39e6a7-2a6f-4b35-966b-ad4aeef926f1':'andra','d94eb2ab-1797-458e-aef9-7502f6bf0cb7':'shini'})[currentUser?.id]||null,skinPicker:currentUser?.id==='301cca55-cdd0-4b65-9df7-c29c714b2d64'});
+    toGame({type:'andra-doors-start-result',ticket,...(r||{success:false}),settings,demo:hotelDemo(),skinOwner:({'6d39e6a7-2a6f-4b35-966b-ad4aeef926f1':'andra','d94eb2ab-1797-458e-aef9-7502f6bf0cb7':'shini'})[currentUser?.id]||null,skinPicker:currentUser?.id==='301cca55-cdd0-4b65-9df7-c29c714b2d64'});
   }
   if(e.data?.type==='andra-doors-star'&&g.code?.type==='doors2d'){
     const {run,star,doors,activeMs}=e.data;
@@ -4614,7 +4620,7 @@ const onMsg=async(e)=>{
     };
     const closeGame=()=>{
       if(closing)return;closing=true;
-      window.removeEventListener('message',onExitAsk);
+      window.removeEventListener('message',onExitAsk);clearInterval(demoWatch);
       if(hotelFull)hotelFull.stop();
       try{if(window.RIFT&&RIFT.gq)RIFT.gq.close(gameId);}catch(_){}
       /* игра получает «выход» и успевает отдать несохранённые звёзды и рекорд; сайт слушает её ещё немного после закрытия */
@@ -16533,9 +16539,9 @@ window.freshProfileThrottled=function(){
 <script src="media/performance.js?v=1" defer></script>
 <script src="media/perfguard.js?v=2" defer></script>
 <link rel="stylesheet" href="media/hotel-release.css?v=2">
-<script src="media/hotel-release.js?v=2" defer></script>
+<script src="media/hotel-release.js?v=3" defer></script>
 <link rel="stylesheet" href="media/hotel-launch.css?v=1">
-<script src="media/hotel-launch.js?v=1" defer></script>
+<script src="media/hotel-launch.js?v=2" defer></script>
 <script src="media/promo-admin.js?v=1" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
 <script src="media/snow.js?v=7" defer></script>
