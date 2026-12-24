@@ -9455,13 +9455,16 @@ function queenTick(dt){
 function qStep(Q,dt,evs){
   Q.t+=dt;Q.cd=Math.max(0,Q.cd-dt);Q.scream=Math.max(0,Q.scream-dt*0.8);Q.lunge=Math.max(0,Q.lunge-dt*3);
   const here=qHere(Q);
-  /* слух: приманка (брошенная вещь, ваза, часы) главнее шагов — пока она бежит к ней и ищет там, шаги не слышит */
+  /* слух: патефон и бой часов главнее шагов — пока бежит к ним и ищет там, шаги не слышит. Ваза, пианино и брошенная вещь звучат один раз: зовут к месту, но бег и рычаг она слышит и поворачивает на них */
   if(Q.st!=='cut'&&Q.st!=='hang'&&Q.st!=='leave'&&Q.st!=='attack'&&Q.cd<=0&&here){const srch=Q.st==='qxs',ret=Q.st==='retreat';Q.hs=srch?Math.max(0,(Q.hs||0)-dt*.5):0;const HR=Q.lib?T*60:T*9;
     for(const e of evs){if(!e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
-      if(d<((Q.lib||(Q.R&&Q.R.type==='biglib'))?T*80:T*14)){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.lureT=1;Q.pt=0;Q.acc=0;if(Q.st==='search'||ret){Q.st='hunt';Q.t=0;}else if(Q.st==='hunt')Q.t=0;}}
-    const busy=Q.lureT&&(Q.st==='hunt'||Q.st==='alert'||Q.st==='search'||Q.st==='listen');
+      if(d<((Q.lib||(Q.R&&Q.R.type==='biglib'))?T*80:T*14)){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.lureT=e.lure===2||Q.lureT===2?2:1;Q.ls=0;Q.pt=0;Q.acc=0;if(Q.st==='search'||ret){Q.st='hunt';Q.t=0;}else if(Q.st==='hunt')Q.t=0;}}
+    const busy=Q.lureT===2&&(Q.st==='hunt'||Q.st==='alert'||Q.st==='search'||Q.st==='listen');Q.ls=Math.max(0,(Q.ls||0)-dt*.5);
     for(const e of evs){if(e.lure)continue;const d=Math.hypot(e.x-Q.x,e.y-Q.y);
-      if(busy||d>=HR)continue;const h=e.amt*(Q.lib?0.45+0.55*(1-d/HR):Math.pow(1-d/HR,1.3))*1.6;Q.sus+=h;if((e.step?e.r>=0.05:h>=0.1)&&(Q.st==='roam'||Q.st==='listen'||Q.st==='search')){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.fast=1;}
+      if(busy||d>=HR)continue;const h=e.amt*(Q.lib?0.45+0.55*(1-d/HR):Math.pow(1-d/HR,1.3))*1.6;
+      /* короткая приманка: четверть секунды бега или громкий звук — и она уже бежит к тебе */
+      if(Q.lureT===1){if(!(e.step?e.r>=0.05:h>=0.1))continue;if(e.step){Q.ls+=dt*1.5;if(Q.ls<.36)continue;}Q.lureT=0;Q.ls=0;Q.sus=1.2;Q.hx=e.x;Q.hy=e.y;Q.lastH=h;Q.acc=0;Q.fast=1;if(Q.st==='search'||Q.st==='hunt'){Q.st='hunt';Q.t=0;Q.pt=0;try{qSnd.clicks(1);}catch(_){}}continue;}
+      Q.sus+=h;if((e.step?e.r>=0.05:h>=0.1)&&(Q.st==='roam'||Q.st==='listen'||Q.st==='search')){Q.sus=Math.max(Q.sus,1.2);Q.hx=e.x;Q.hy=e.y;Q.fast=1;}
       /* ищет: треть секунды бега — и бросается уже к новому месту, а не к старому; стук слышит сразу */
       if(srch&&(e.step?e.r>=0.05:h>=0.1)){if(e.step){if(!(Q.hs>0)){try{qSnd.clicks(.6);}catch(_){}}Q.hs=(Q.hs||0)+dt*1.5;}Q.sus=!e.step||Q.hs>=.52?1.2:Math.min(Q.sus,.7);Q.hx=e.x;Q.hy=e.y;Q.lastH=h;}
       if(ret&&(e.step?e.r>=0.05:h>=0.1)){Q.sus=1.2;Q.hx=e.x;Q.hy=e.y;Q.fast=1;Q.path=null;Q.st='listen';Q.t=0;}
@@ -9951,7 +9954,7 @@ function invLand(fl){const k=THROWN.indexOf(fl);if(k<0)return;THROWN.splice(k,1)
   Foley.item(s.id,1.36);
   if(s.id==='key'||s.id==='crowbar')Foley.click(1840,0.075,0.13);
   shake=Math.max(shake,1.5);for(let i=0;i<6;i++)fx.push({k:'dust',x:x+(Math.random()-0.5)*10,y:y,t:0,life:420,vx:(Math.random()-0.5)*0.8,vy:-0.2});
-  try{makeNoise(x,y,1.35,true);}catch(e){}
+  try{makeNoise(x,y,1.35,1);}catch(e){}
   const Q=QL.find(q=>!q.gone&&qHere(q));if(Q&&!IV.told&&mode==='run'){IV.told=true;gameLater(()=>0,350);}}
 function drawThrown(L){const now=playClock();for(const fl of THROWN){const u=Math.min(1,(now-fl.t0)/fl.dur),x=fl.x0+(fl.x1-fl.x0)*u,yb=fl.y0+(fl.y1-fl.y0)*u,h=Math.sin(u*Math.PI)*26,y=yb-h;
     L.push({y:yb+12,f:()=>{softShadow(g0,x,yb+12,9*(1-h/60),3,0.4);g0.save();g0.translate(x,y);g0.rotate(u*fl.spin);
@@ -10237,13 +10240,13 @@ function noisyUse(f){if(!f||f.broken||f.hide)return;const x=f.x+f.w/2,y=f.y+f.h;
   if(f.k==='vase'){f.hide=1;f._c=null;VFALL.push({f,x,y,t0:playClock(),dir:P.x<x?1:-1});tone(320,260,0.12,'triangle',0.03);
     gameLater(()=>{const k=VFALL.findIndex(v=>v.f===f);if(k>=0)VFALL.splice(k,1);f.hide=0;f.broken=1;f._c=null;vaseCrash(x,y);try{tutPoke();}catch(e){}},780);return;}
   if(f.k==='clock'){f.lcd=tNow+22;toast('Часы заведены',1500);for(let i=0;i<10;i++)gameLater(()=>tone(1500,1500,0.03,'square',0.012),i*230);
-    [2300,3300,4300].forEach((d,i)=>gameLater(()=>{bong(i);shake=Math.max(shake,1.5);try{makeNoise(x,y-10,1.6,true);}catch(e){}},d));return;}
+    [2300,3300,4300].forEach((d,i)=>gameLater(()=>{bong(i);shake=Math.max(shake,1.5);try{makeNoise(x,y-10,1.6,2);}catch(e){}},d));return;}
   if(f.k==='piano'){f.lcd=tNow+10;[130.8,138.6,155.6,185,207.7,233.1].forEach((n,i)=>tone(n*2,n*2*0.99,1.4,i%2?'triangle':'sawtooth',0.035));tone(65,64,1.6,'sine',0.08);
-    shake=Math.max(shake,2);try{makeNoise(x,y-10,1.7,true);}catch(e){}return;}}
+    shake=Math.max(shake,2);try{makeNoise(x,y-10,1.7,1);}catch(e){}return;}}
 function bong(i){tone(196,194,2.2,'sine',0.12);tone(392,388,1.6,'sine',0.05);tone(588,580,1.2,'triangle',0.02);noise(0.05,0.08,2400,0,2);}
 function vaseCrash(x,y){try{noise(0.32,0.32,3200,0,0.9);noise(0.2,0.2,900,0.02,0.8);for(let i=0;i<9;i++)tone(2200+Math.random()*2600,1800+Math.random()*1500,0.08,'triangle',0.02,0.03+i*0.035);tone(140,60,0.25,'sine',0.12);}catch(e){}
   shake=Math.max(shake,3);for(let i=0;i<16;i++){const a=-Math.PI*(0.1+Math.random()*0.8),s=1+Math.random()*2.6;fx.push({k:'chip',x:x+(Math.random()-0.5)*10,y:y-6,vx:Math.cos(a)*s,vy:Math.sin(a)*s*0.6,r:Math.random()*6,vr:(Math.random()-0.5)*0.5,t:0,life:900+Math.random()*700,c:Math.random()<0.5?'#3a5a8a':'#d8d0bc'});}
-  try{makeNoise(x,y,1.7,true);}catch(e){}}
+  try{makeNoise(x,y,1.7,1);}catch(e){}}
 /* разбитая ваза — горка черепков */
 const furnStaticX3=furnStaticX;
 furnStaticX=function(g,f,w,dep,D,sd){if(f.k==='vase'&&(f.hide||f.broken)){if(f.broken)drawShards(g,w,sd);return true;}return furnStaticX3(g,f,w,dep,D,sd);};
@@ -15998,10 +16001,10 @@ function qxFeel(Q,dt){
   if(st==='hunt'){const reach=(sneak&&!mov)?T*0.82:T*1.0+(Q.spd>150?T*0.18:0);if(d<reach){goAttack();return;}}
   /* вибрация пола: только если ходишь прямо рядом с ней (на цыпочках — ещё ближе). Стоишь на месте — для неё тебя нет */
   let R=mov?(sneak?T*1.5:T*2.6):0;if(awake)R*=1.2;
-  if(Q.lureT&&awake&&d>T*1.3)R=0;
+  if(Q.lureT&&awake&&d>T*1.3&&(Q.lureT===2||sneak))R=0;
   if(d<R){const k=1-d/R,lead=mov?Math.min(0.25,d/420):0;
     Q.sus=Math.min(1.4,Q.sus+dt*(mov?5.2:3.0)*k);
-    if(d<T*1.3)Q.lureT=0;
+    if(d<T*1.3||Q.lureT===1)Q.lureT=0;
     Q.hx=P.x+QX.vx*lead;Q.hy=P.y+QX.vy*lead;Q.fast=1;Q.trk18=tNow;Q.pvx=QX.vx;Q.pvy=QX.vy;
     const sn=qxSnap(Q.R,Q.hx,Q.hy);if(sn){Q.hx=sn[0];Q.hy=sn[1];}}
   /* цель погони всегда на полу комнаты — иначе путь не строится и она сразу «теряет» тебя */
@@ -16341,7 +16344,7 @@ function gramoTune20(dur){if(typeof os18!=='function')return;
 const noisyUse20=noisyUse;
 noisyUse=function(f){if(!f||f.k!=='gramo')return noisyUse20(f);const x=f.x+f.w/2,y=f.y+f.h;P.swing=1;const dur=7.5;f.lcd=tNow+26;f.play20=tNow+dur;
   try{gramoTune20(dur);}catch(e){}toast('Патефон заиграл',1800);
-  for(let k=0;k<=14;k++)gameLater(()=>{if(mode!=='run')return;try{makeNoise(x,y-10,1.55,true);}catch(e){}},k*550);
+  for(let k=0;k<=14;k++)gameLater(()=>{if(mode!=='run')return;try{makeNoise(x,y-10,1.55,2);}catch(e){}},k*550);
   const hx=f.x+f.w*0.2-3,hy=y-T*0.5-f.h*0.55-27,t0=tNow;for(let k=0;k<12;k++)gameLater(()=>{if(mode!=='run')return;NOTES20.push({x:hx,y:hy,bx:x,by:y,t0:tNow,life:1.6+Math.random()*0.6,ph:Math.random()*6,dx:(Math.random()-0.5)*16,s:Math.random(),ch:Math.random()<0.6?'♪':'♫'});},k*600);};
 /* ---------- расставляем шумные вещи по всей библиотеке, подальше друг от друга и от входа ---------- */
 function libNoisy20(C){const R=C.R;if(!R||R.type!=='biglib')return;
