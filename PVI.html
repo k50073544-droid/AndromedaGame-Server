@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#120828">
 <title>Plants VS Izvilina</title>
 <style>
@@ -442,11 +443,38 @@ function title(t,a){ctx.save();ctx.globalAlpha=a;const cx=VW*.37,cy=VH2*.5;ctx.f
   const k=cl((t-.9)*3);if(k>0){ctx.save();ctx.translate(cx*S,(cy+2)*S);ctx.scale((2.2-1.2*k)*S,(2.2-1.2*k)*S);ctx.globalAlpha=a*k;ctx.rotate(-.08+sin(t*1.8)*.03);ink(ctx,star(0,0,62,.7,9),rad(ctx,0,0,4,62,['#fffbe0','#ffd24a','#f0862c']),7);ctx.restore();ctx.save();ctx.globalAlpha=a*k;word('VS',cx,cy+17,40,['#ffffff','#ffd0f0'],'#8a1e6a',0,9);ctx.restore();}ctx.restore();}
 const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
 
-function loading(t){ctx.fillStyle='#0d0620';ctx.fillRect(0,0,W,H);const x=W/2,y=H*.46,u=H/900;ctx.save();ctx.translate(x,y);for(let i=0;i<46;i++){const a=i/46*TAU+t*1.4,on=i/46<=prog;ctx.strokeStyle=on?(i%3?'#ffcf5a':'#ff8fc8'):'rgba(150,110,230,.28)';ctx.lineWidth=(on?8:4)*u;ctx.lineCap='round';ctx.beginPath();ctx.ellipse(0,0,112*u,112*u*.44,-.22,a,a+.07);ctx.stroke();}ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,44*u,0,TAU);ctx.fill();ctx.lineWidth=4*u;ctx.strokeStyle='#ffe9b0';ctx.stroke();ctx.restore();ctx.font='700 '+28*u+'px PviSign,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e9d8ff';ctx.fillText('Приземляемся…',x,y+132*u);}
+function loading(t){ctx.fillStyle='#0d0620';ctx.fillRect(0,0,W,H);const x=W/2,y=H*.46,u=H/900;ctx.save();ctx.translate(x,y);for(let i=0;i<46;i++){const a=i/46*TAU+t*1.4,on=i/46<=prog;ctx.strokeStyle=on?(i%3?'#ffcf5a':'#ff8fc8'):'rgba(150,110,230,.28)';ctx.lineWidth=(on?8:4)*u;ctx.lineCap='round';ctx.beginPath();ctx.ellipse(0,0,112*u,112*u*.44,-.22,a,a+.07);ctx.stroke();}ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,44*u,0,TAU);ctx.fill();ctx.lineWidth=4*u;ctx.strokeStyle='#ffe9b0';ctx.stroke();ctx.restore();ctx.font='700 '+28*u+'px PviSign,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e9d8ff';ctx.fillText(lock==='check'?'Проверяем пропуск…':'Приземляемся…',x,y+132*u);}
+
+/* ================= ДОСТУП: пока игра в работе, внутрь пускаем только администраторов =================
+   Роль проверяет сервер (site_is_admin) по входу на сайте. Нет ответа — дверь закрыта.
+   Чтобы открыть игру для всех, поставь CLOSED = false. */
+const CLOSED=true,SITE={url:'https://gwrrvfrgovmcwpeogdio.supabase.co',key:'sb_publishable_I-TykQozBNyzkiMeP3g1lw_v_AwGOz4',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'};
+let lock=CLOSED?'check':'',sbc=null,asking=false;
+const late=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error('timeout')),ms))]);
+async function access(){if(asking)return;asking=true;lock='check';try{
+    if(!window.supabase)await late(new Promise((y,n)=>{const e=document.createElement('script');e.src=SITE.lib;e.onload=y;e.onerror=()=>{e.remove();n(new Error('lib'));};document.head.append(e);}),15000);
+    sbc=sbc||supabase.createClient(SITE.url,SITE.key,{auth:{autoRefreshToken:false,detectSessionInUrl:false}});
+    const q=await late(sbc.auth.getSession(),12000);
+    if(q.error)throw q.error;if(!q.data||!q.data.session)lock='login';
+    else{const a=await late(sbc.rpc('site_is_admin'),12000);if(a.error)throw a.error;lock=a.data===true?'':'no';}
+  }catch(e){lock='err';}asking=false;if(!lock)build();}
+const LOCK={login:['Двор ещё закрыт','Сейчас сюда пускают только администраторов.','Войди на сайте в свой аккаунт и вернись.','На сайт'],no:['Двор ещё закрыт','Андра готовит оборону, пускают только администраторов.','Загляни позже!','На сайт'],err:['Нет связи с кораблём','Не получилось проверить доступ.','Проверь интернет и попробуй ещё раз.','Ещё раз']};
+let lockBtn=null;
+function locked(t){const q=LOCK[lock],u=min(H/900,W/1100),x=W/2,y=H/2-20*u;ctx.fillStyle=rad(ctx,x,y,0,max(W,H)*.7,['#2c1262','#160a3a','#0d0620']);ctx.fillRect(0,0,W,H);
+  for(let i=0;i<90;i++){ctx.globalAlpha=.25+.6*abs(sin(t*.8+i*1.7));ctx.fillStyle=i%5?'#fff':'#ffd9a0';ctx.beginPath();ctx.arc((i*631)%997/997*W,(i*389)%991/991*H,(1+i%3*.7)*u,0,TAU);ctx.fill();}ctx.globalAlpha=1;
+  ctx.save();ctx.translate(x,y-170*u);ctx.scale(u,u);for(let i=0;i<40;i++){const a=i/40*TAU+t*.5;ctx.strokeStyle=i%3?'#ffcf5a':'#ff8fc8';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.ellipse(0,0,170,64,-.12,a,a+.08);ctx.stroke();}
+  ink(ctx,P('M-34 -22 L-34 -52 Q-34 -92 0 -92 Q34 -92 34 -52 L34 -22'),null,24);line(ctx,P('M-34 -22 L-34 -52 Q-34 -92 0 -92 Q34 -92 34 -52 L34 -22'),'#d9c6f6',12);
+  ink(ctx,rrect(-58,-32,116,96,20),lin(ctx,-50,-30,50,64,['#fff3b4','#ffcb4c','#c4732a']),7);ink(ctx,star(0,16,27,.52),'#6a35c8',5);ctx.restore();
+  const tx=(s,dy,sz,c)=>{ctx.font='700 '+sz*u+'px PviSign,"Trebuchet MS",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(s,x,y+dy*u);};
+  tx(q[0],-12,54,'#ffe7a8');tx(q[1],50,27,'#e9d8ff');tx(q[2],88,27,'#e9d8ff');
+  const w=250*u,h=74*u,by=y+168*u;lockBtn=[x-w/2,by-h/2,w,h];const p=rrect(x-w/2,by-h/2,w,h,20*u);ink(ctx,p,lin(ctx,0,by-h/2,0,by+h/2,['#ffe7a0','#ffc858','#e08a34']),6*u);tx(q[3],170,32,'#4a1f1a');}
+function lockTap(e){const p=loc(e),X=p[0]*S,Y=p[1]*S,b=lockBtn;if(!b||X<b[0]||X>b[0]+b[2]||Y<b[1]||Y>b[1]+b[3])return;if(lock==='err')access();else location.href='/';}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(lock==='login'||lock==='err'))access();});
 
 /* ================= КАДР ================= */
 let last=now(),FPS={n:0,t:0,v:0};
 function tick(){requestAnimationFrame(tick);const t=now(),dt=min(.05,t-last);last=t;ctx.setTransform(1,0,0,1,0,0);if(ROT)ctx.setTransform(0,1,-1,0,H,0);
+  if(LOCK[lock]){locked(t);return;}
   if(!ready){loading(t);return;}
   FPS.n++;FPS.t+=dt;if(FPS.t>=1){FPS.v=FPS.n/FPS.t;FPS.n=0;FPS.t=0;}
   if(intro){intro.t+=dt;const u=cl((intro.t-3.1)/3.6);cam.x=mix(endX(),homeX(),ease(u));if(u>=1){intro=null;cam.v=0;}}
@@ -463,6 +491,7 @@ const keys={l:0,r:0};
 const loc=e=>{const k=(ROT?H:W)/innerWidth,x=e.clientX*k,y=e.clientY*k;return ROT?[y/S,(H-x)/S]:[x/S,y/S];};
 const skip=()=>{if(intro&&intro.t>.5){intro.t=max(intro.t,3.4);if(intro.t>3.45){intro=null;cam.go=homeX();}return true;}return!!intro;};
 const onBtn=(x,y)=>{const b=btn();return!intro&&abs(x-b.x)<96&&abs(y-b.y)<40;};
+cv.addEventListener('pointerup',e=>{if(LOCK[lock])lockTap(e);});
 cv.addEventListener('pointerdown',e=>{if(!ready)return;if(skip())return;const p=loc(e);cam.drag={id:e.pointerId,x:p[0],y:p[1],c:cam.x,t:now(),lx:p[0],lt:now(),mv:0};cam.v=0;cam.go=null;try{cv.setPointerCapture(e.pointerId);}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!ready)return;const p=loc(e),d=cam.drag;if(d&&d.id===e.pointerId){const m=p[0]-d.x;if(abs(m)>9)d.mv=1;if(d.mv){cv.className='g';cam.x=cl(d.c-m,0,endX());const n=now(),q=n-d.lt;if(q>.008){cam.v=mix(cam.v,-(p[0]-d.lx)/q,.5);d.lx=p[0];d.lt=n;}}}else if(e.pointerType==='mouse'&&!intro){BH=onBtn(p[0],p[1]);const x=p[0]+cam.x,y=p[1]+VY;hov=BH?null:cellAt(x,y);cv.className=BH||nestAt(x,y)>=0||onSyr(x,y)||onWin(x,y)?'h':'';}});
 const nestAt=(x,y)=>NEST.findIndex(n=>hyp(x-n.x,y-n.y+6)<40),onSyr=(x,y)=>hyp(x-VOR.x,(y-VOR.y+290)*1.3)<130,onWin=(x,y)=>hyp(x-262,y-352)<76||(x>250&&x<392&&y>522&&y<730);
@@ -477,9 +506,10 @@ addEventListener('keydown',e=>{if(['ArrowLeft','KeyA'].includes(e.code))keys.l=1
 addEventListener('keyup',e=>{if(['ArrowLeft','KeyA'].includes(e.code))keys.l=0;if(['ArrowRight','KeyD'].includes(e.code))keys.r=0;});
 addEventListener('blur',()=>{keys.l=keys.r=0;});
 for(const k of['gesturestart','contextmenu'])addEventListener(k,e=>e.preventDefault());
-let rz=0;const resize=()=>{const f=ready?(cam.x-homeX())/max(1,endX()-homeX()):0;if(measure()){clearTimeout(rz);rz=setTimeout(build,ready?260:0);}if(ready)cam.x=mix(homeX(),endX(),f);};
+let rz=0;const resize=()=>{const f=ready?(cam.x-homeX())/max(1,endX()-homeX()):0;if(measure()){clearTimeout(rz);rz=setTimeout(()=>{if(!lock)build();},ready?260:0);}if(ready)cam.x=mix(homeX(),endX(),f);};
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,120));
-measure();build();requestAnimationFrame(tick);
+measure();if(lock)access();else build();requestAnimationFrame(tick);
+document.fonts.load('700 20px PviSign','ДомK').catch(()=>{});
 window.PVI={LAWN,NEST,VOR,cellAt,laneY,colX,cam,homeX,endX,fps:()=>FPS.v,skip:()=>{intro=null;cam.x=homeX();},ready:()=>ready,view:()=>({VW,VH2,VY,S,W,H})};
 </script>
 </body>
