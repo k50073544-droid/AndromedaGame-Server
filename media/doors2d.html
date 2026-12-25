@@ -27029,7 +27029,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 18:36'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 18:46'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -30716,16 +30716,17 @@ if(!TOUCH){const s=document.createElement('style');s.textContent='#gfxRow .t{fle
 /* ================= 122. КУКЛА МОТЫЛЬКА В КОМНАТЕ ШИНИ ================= */
 /* сшита по рисунку: белые хвостики, усики, глаза-пуговицы, меховой воротник, охристое платье, крылья с кругами */
 const MTH={c:null,s:null,W:150,H:150,K:4};
-function mothDoll(g){const O='#241712',ln=(w,c)=>{g.lineWidth=w;g.strokeStyle=c||O;g.lineCap=g.lineJoin='round';},P2=(d,f,w)=>{const p=new Path2D(d);if(f){g.fillStyle=f;g.fill(p);}if(w){ln(w);g.stroke(p);}return p;},
+function mothDoll(g,part){const O='#241712',ln=(w,c)=>{g.lineWidth=w;g.strokeStyle=c||O;g.lineCap=g.lineJoin='round';},P2=(d,f,w)=>{const p=new Path2D(d);if(f){g.fillStyle=f;g.fill(p);}if(w){ln(w);g.stroke(p);}return p;},
   st=(d,c,w,ds)=>{g.save();ln(w||1,c);g.setLineDash(ds||[2.6,2.4]);g.stroke(new Path2D(d));g.restore();},lg=(x0,y0,x1,y1,...c)=>{const q=g.createLinearGradient(x0,y0,x1,y1);c.forEach((v,i)=>q.addColorStop(i/(c.length-1),v));return q;},
   both=fn=>{for(const s of[-1,1]){g.save();g.scale(s,1);fn(s);g.restore();}};
   /* (0,0) — место, где кукла сидит */
-  both(s=>{/* нижнее крыло */const lo='M10 -30C28 -34 47 -22 47 -5C47 10 32 13 22 5C14 -2 9 -14 10 -30Z';let p=P2(lo,lg(10,-30,40,10,'#5a4336','#3c2a22','#6d5140'),1.8);g.save();g.clip(p);for(let i=0;i<26;i++){ln(.8,i%3?'rgba(24,14,10,.35)':'rgba(196,160,120,.28)');g.beginPath();g.moveTo(12,-30);g.lineTo(18+i*1.5,14-i*.9);g.stroke();}g.restore();
+  if(part!=='b')(part==='w'?fn=>fn(1):both)(s=>{/* нижнее крыло */const lo='M10 -30C28 -34 47 -22 47 -5C47 10 32 13 22 5C14 -2 9 -14 10 -30Z';let p=P2(lo,lg(10,-30,40,10,'#5a4336','#3c2a22','#6d5140'),1.8);g.save();g.clip(p);for(let i=0;i<26;i++){ln(.8,i%3?'rgba(24,14,10,.35)':'rgba(196,160,120,.28)');g.beginPath();g.moveTo(12,-30);g.lineTo(18+i*1.5,14-i*.9);g.stroke();}g.restore();
     for(const[r,c]of[[9.4,'#1d1310'],[8.2,'#a48a72'],[6.6,'#57423a'],[4.6,'#8b7466'],[3,'#1d1310']]){g.fillStyle=c;g.beginPath();g.ellipse(33,-6,r,r*.94,.2,0,7);g.fill();}
     /* верхнее */const up='M7 -45C24 -60 58 -52 64 -30C69 -11 52 -5 39 -14C26 -22 13 -27 7 -45Z';p=P2(up,lg(8,-50,60,-10,'#8a745f','#4c382e','#73584a'),2);g.save();g.clip(p);for(let i=0;i<40;i++){ln(.9,i%3?'rgba(24,14,10,.32)':'rgba(214,180,138,.3)');g.beginPath();g.moveTo(8,-46);g.lineTo(24+i*1.2,-62+i*1.6);g.stroke();}ln(4,'rgba(222,168,84,.75)');g.stroke(new Path2D('M7 -45C24 -60 58 -52 64 -30'));g.restore();ln(2);g.stroke(p);
     for(const[r,c]of[[13.2,'#1d1310'],[11.8,'#b39c86'],[9.8,'#6a554b'],[7.4,'#9c8778'],[5,'#1d1310']]){g.fillStyle=c;g.beginPath();g.ellipse(48,-29,r,r*.95,.2,0,7);g.fill();}ln(.9,'#5b483f');for(let i=0;i<8;i++){const a=i*.785;g.beginPath();g.moveTo(48+Math.cos(a)*2,-29+Math.sin(a)*2);g.lineTo(48+Math.cos(a)*7.4,-29+Math.sin(a)*7);g.stroke();}
     /* вышитый глазок и крестик */g.fillStyle='#e9dcc4';g.beginPath();g.ellipse(26,-44,4.6,2.6,.25,0,7);g.fill();ln(.9);g.stroke();g.fillStyle=O;g.beginPath();g.arc(26,-44,1.5,0,7);g.fill();ln(1);g.beginPath();g.moveTo(29,-37.5);g.lineTo(32,-34.5);g.moveTo(32,-37.5);g.lineTo(29,-34.5);g.stroke();
     st('M12 -44C27 -56 55 -48 60.5 -30','#f2dcae',1);});
+  if(part==='w')return;
   /* хвостики: пряди веером */both(s=>{const T1=['M22 -84C38 -98 58 -96 62 -80C55 -87 45 -86 38 -78Z','M22 -82C42 -90 62 -78 61 -60C55 -72 46 -76 36 -72Z','M22 -79C40 -80 54 -66 50 -47C46 -58 40 -66 30 -68Z','M21 -76C33 -74 42 -60 37 -44C34 -54 29 -62 22 -66Z'];for(const d of T1)P2(d,lg(20,-90,60,-50,'#fffdf6','#e6ecea','#c3d0d2'),1.7);ln(.8,'#a9b9bd');for(const d of['M26 -84C38 -92 50 -92 57 -86','M27 -81C40 -85 53 -76 57 -67','M27 -78C38 -76 47 -66 48 -55'])g.stroke(new Path2D(d));
     g.fillStyle='#8a4a2a';g.beginPath();g.ellipse(23.5,-80,3.6,5,.3,0,7);g.fill();ln(1.4);g.stroke();});
   /* ножки вперёд: набивные, в туфельках */for(const[x,r]of[[-10,-.13],[11,.16]]){g.save();g.translate(x,-9);g.rotate(r);P2('M-7 -6C-8 6 -7 14 -6 18L6 18C7 14 8 6 7 -6Z',lg(-7,0,7,0,'#fff8f1','#ecdcd4'),1.7);st('M0 -2L0 11','rgba(180,140,130,.75)',.9);P2('M-8 15C-9 24 -6 29 0 29C6 29 9 24 8 15C4 19 -4 19 -8 15Z',lg(0,14,0,29,'#c8773c','#7a3b1f'),1.7);ln(1.1,'#f0c25c');g.beginPath();g.moveTo(-6.4,19.4);g.quadraticCurveTo(0,23,6.4,19.4);g.stroke();g.restore();}
@@ -30746,12 +30747,24 @@ function mothDoll(g){const O='#241712',ln=(w,c)=>{g.lineWidth=w;g.strokeStyle=c|
   /* выбившиеся кудряшки и длинная волнистая прядь, как на рисунке */P2('M27 -58C35 -50 28 -40 35 -34C41 -29 37 -21 31 -23C36 -26 33 -30 29 -33C22 -39 27 -48 23 -53Z',lg(24,-58,38,-22,'#ffffff','#b9cdd2'),1.5);
   /* усики */both(()=>{for(const[dx,c,w]of[[0,O,1.7],[2.4,'#6d5a3c',1],[-2.2,'#d9b95c',.9]]){ln(w,c);g.beginPath();g.moveTo(13,-108);g.bezierCurveTo(26,-114,33+dx,-124,36+dx*1.5,-139);g.stroke();}});
   /* ярлычок мастерицы */g.save();g.translate(-26,-6);g.rotate(.5);ln(1,'#c9b9a0');g.beginPath();g.moveTo(0,-4);g.lineTo(0,1);g.stroke();g.fillStyle='#f6ead0';rrp(g,-5,1,10,8,1.6);g.fill();ln(1.1);rrp(g,-5,1,10,8,1.6);g.stroke();hHeart(g,0,5.4,2.6,'#e0449a');g.restore();}
-function mothSpr(){if(MTH.c)return MTH;const K=MTH.K,c=mkC(MTH.W*K,(MTH.H+30)*K),g=c.getContext('2d');g.setTransform(K,0,0,K,MTH.W/2*K,MTH.H*K-4*K);mothDoll(g);const s=mkC(c.width,c.height),q=s.getContext('2d');q.drawImage(c,0,0);q.globalCompositeOperation='source-in';q.fillStyle='rgb(3,2,4)';q.fillRect(0,0,s.width,s.height);MTH.c=c;MTH.s=s;return MTH;}
-Object.assign(CXF,{h_moth:{b:[8,8,T*.7,4],s(g,f,w,dep,D){/* бархатный пуф с кистями */const H=T*.3;g.fillStyle='#14060e';g.beginPath();g.ellipse(w/2,-4,w/2+3,7,0,0,7);g.fill();rrp(g,-2.6,-H-D*.4,w+5.2,H+D*.4-1,9);g.fill();const q=g.createLinearGradient(0,-H,0,0);q.addColorStop(0,'#c23a78');q.addColorStop(1,'#5a1238');g.fillStyle=q;rrp(g,-1,-H-D*.3,w+2,H+D*.3-3,8);g.fill();g.strokeStyle='rgba(20,4,12,.45)';g.lineWidth=1;for(let i=1;i<6;i++){g.beginPath();g.moveTo(w*i/6,-H+2);g.lineTo(w*i/6+(i-3)*.8,-5);g.stroke();}g.fillStyle='#e2b85e';g.fillRect(-.5,-7,w+1,1.8);for(let i=0;i<9;i++)g.fillRect(1+i*(w-4)/8,-5.4,1.5,4);
+function mothSpr(){if(MTH.c)return MTH;const K=MTH.K,mk=p=>{const c=mkC(MTH.W*K,(MTH.H+30)*K),g=c.getContext('2d');g.setTransform(K,0,0,K,MTH.W/2*K,MTH.H*K-4*K);mothDoll(g,p);return c;},sil=c=>{const s=mkC(c.width,c.height),q=s.getContext('2d');q.drawImage(c,0,0);q.globalCompositeOperation='source-in';q.fillStyle='rgb(3,2,4)';q.fillRect(0,0,s.width,s.height);return s;};
+  MTH.b=mk('b');MTH.w=mk('w');MTH.sb=sil(MTH.b);MTH.sw=sil(MTH.w);MTH.c=mk();return MTH;}
+/* кукла целиком: (x,y) — где сидит, fl — насколько раскрыты крылья (1 — как сшита), rot — наклон, d — темнота */
+const MK=.27,MFD=3.6;
+function mothPaint(g,x,y,rot,sq,fl,d,t,blink,up){const S=mothSpr(),k=MK,W1=S.W*k,H1=(S.H+30)*k,dx=-W1/2,dy=-(S.H-4)*k;g.save();g.translate(x,y);g.rotate(rot);g.scale(2-sq,sq);g.imageSmoothingQuality='high';
+  for(const s of[-1,1]){g.save();g.translate(s*3*k,-38*k);g.scale(s*fl,1);g.rotate(-(up||0)*(.62-(1-fl)*.5));g.translate(-3*k,38*k);g.drawImage(S.w,dx,dy,W1,H1);if(d>.02){g.globalAlpha*=Math.min(1,d);g.drawImage(S.sw,dx,dy,W1,H1);}g.restore();}
+  g.drawImage(S.b,dx,dy,W1,H1);if(blink){g.fillStyle='#f3f1ee';for(const s of[-1,1]){g.beginPath();g.ellipse(s*12.4*k,-71*k,9.9*k,10.9*k,0,0,7);g.fill();}g.strokeStyle='#241712';g.lineWidth=.7;for(const s of[-1,1]){g.beginPath();g.ellipse(s*12.4*k,-72*k,8*k,5*k,0,.3,2.84);g.stroke();}}
+  if(d>.02){g.globalAlpha*=Math.min(1,d);g.drawImage(S.sb,dx,dy,W1,H1);}g.restore();}
+/* полёт: вспорхнула, описала восьмёрку над пуфом и села обратно */
+const mothSeat=f=>[f.x+f.w/2,f.y+f.h-T*.24-f.h*.12],mothFly=f=>f.fly!=null&&tNow-f.fly<MFD;
+function mothPos(f,s){const[X,Y]=mothSeat(f),u=Math.max(0,Math.min(1,s/MFD)),v=Math.min(1,Math.sin(Math.PI*u)*1.45),e=v*v*(3-2*v);return[X-10*e+Math.sin(u*Math.PI*4)*40*e,Y-e*64-Math.sin(u*Math.PI*8)*9*e+Math.sin(s*15)*1.6*e,e];}
+CX.over.push((g,t)=>{if(!CX.pocket||!M)return;for(const f of M.furn){if(f.k!=='h_moth'||!mothFly(f))continue;const s=tNow-f.fly,p=mothPos(f,s),q=mothPos(f,s-.05),d=f.dk14||0;
+  /* золотая пыльца осыпается со следа */g.save();g.globalCompositeOperation='lighter';for(let i=1;i<20;i++){const a=i*.055,o=s-a;if(o<.12)break;const c=mothPos(f,o),z=(Math.floor(o*18)*37)%11/11-.5,al=(1-i/20)*c[2];if(al<.03)continue;const X=c[0]+z*15,Y=c[1]-9+a*24+z*7;glowAt(g,X,Y,4.6,i%3?'255,214,120':'255,150,200',.5*al);g.fillStyle='rgba(255,240,190,'+al+')';g.fillRect(X-.6,Y-.6,1.2,1.2);}g.restore();
+  const fl=1+(.14-.5*Math.abs(Math.sin(s*15)))*Math.min(1,p[2]*2.5);mothPaint(g,p[0],p[1],Math.max(-.3,Math.min(.3,(p[0]-q[0])*.045)),1,fl,d,t,s>1.4&&s<1.56,Math.min(1,p[2]*1.6));}});
+Object.assign(CXF,{h_moth:{b:[8,8,T*.6,4],s(g,f,w,dep,D){/* бархатный пуф с кистями */const H=T*.24;g.fillStyle='#14060e';g.beginPath();g.ellipse(w/2,-4,w/2+3,7,0,0,7);g.fill();rrp(g,-2.6,-H-D*.4,w+5.2,H+D*.4-1,9);g.fill();const q=g.createLinearGradient(0,-H,0,0);q.addColorStop(0,'#c23a78');q.addColorStop(1,'#5a1238');g.fillStyle=q;rrp(g,-1,-H-D*.3,w+2,H+D*.3-3,8);g.fill();g.strokeStyle='rgba(20,4,12,.45)';g.lineWidth=1;for(let i=1;i<6;i++){g.beginPath();g.moveTo(w*i/6,-H+2);g.lineTo(w*i/6+(i-3)*.8,-5);g.stroke();}g.fillStyle='#e2b85e';g.fillRect(-.5,-7,w+1,1.8);for(let i=0;i<9;i++)g.fillRect(1+i*(w-4)/8,-5.4,1.5,4);
       const t=g.createRadialGradient(w*.4,-H-D*.6,2,w/2,-H-D*.4,w*.6);t.addColorStop(0,'#ec6aa2');t.addColorStop(1,'#a82a62');g.fillStyle='#14060e';g.beginPath();g.ellipse(w/2,-H-D*.4,w/2+3,D*.72+2,0,0,7);g.fill();g.fillStyle=t;g.beginPath();g.ellipse(w/2,-H-D*.4,w/2+1.2,D*.72,0,0,7);g.fill();g.strokeStyle='rgba(255,220,236,.4)';g.lineWidth=1;g.beginPath();g.ellipse(w/2,-H-D*.4,w/2-3,D*.5,0,0,7);g.stroke();},
-    a(g,f,t,x,yb){const S=mothSpr(),k=.43,X=x+f.w/2,Y=yb-T*.3-f.h*.1,u=tNow-(f.tw==null?-9:f.tw),e=u<1.4?Math.exp(-u*3.2):0,sw=Math.sin(t*1.1)*.012+Math.sin(u*17)*.13*e,sq=1+Math.sin(u*21)*.1*e,W1=S.W*k,H1=(S.H+30)*k;g.save();g.fillStyle='rgba(20,2,12,.4)';g.beginPath();g.ellipse(X,Y+1,15,4.4,0,0,7);g.fill();g.translate(X,Y);g.rotate(sw);g.scale(2-sq,sq);g.imageSmoothingQuality='high';const dx=-W1/2,dy=-(S.H-4)*k;g.drawImage(S.c,dx,dy,W1,H1);
-      /* изредка моргает — если не верите Извилине */const b=(t+f.x)%19;if(b<.16){g.fillStyle='#f3f1ee';for(const s of[-1,1]){g.beginPath();g.ellipse(s*12.4*k,-71*k,9.9*k,10.9*k,0,0,7);g.fill();}g.strokeStyle='#241712';g.lineWidth=.8;for(const s of[-1,1]){g.beginPath();g.ellipse(s*12.4*k,-72*k,8*k,5*k,0,.3,2.84);g.stroke();}}
-      const d=DK118||0;if(d>.02){g.globalAlpha=Math.min(1,d);g.drawImage(S.s,dx,dy,W1,H1);}g.restore();
+    a(g,f,t,x,yb){const d=f.dk14=DK118||0,[X,Y]=mothSeat(f),up=mothFly(f),u=tNow-(f.fly==null?-9:f.fly)-MFD,e=u>0&&u<1.4?Math.exp(-u*3.4):0,h=up?mothPos(f,tNow-f.fly)[2]:0;g.fillStyle='rgba(20,2,12,'+(.4-.24*h)+')';g.beginPath();g.ellipse(X,Y+1,10-3*h,3-h,0,0,7);g.fill();
+      /* изредка моргает — если не верите Извилине */if(!up)mothPaint(g,X,Y,Math.sin(t*1.1)*.012+Math.sin(u*17)*.1*e,1-Math.cos(u*21)*.12*e,1,d,t,(t+f.x)%19<.16);
       if(f.nut){g.save();g.translate(x+f.w+3,yb-2);g.fillStyle='#120a06';g.beginPath();g.ellipse(0,-3.6,5,5.4,0,0,7);g.fill();g.fillStyle='#b8763a';g.beginPath();g.ellipse(0,-3.2,3.8,4.4,0,0,7);g.fill();g.fillStyle='#6a3c1c';g.beginPath();g.ellipse(0,-6.6,4.4,2.4,0,0,7);g.fill();if(d>.02){g.fillStyle='rgba(3,2,4,'+d+')';g.fillRect(-5,-10,10,12);}g.restore();}},
     act:f=>({ic:'hand',lb:'Кукла мотылька',fn:()=>mothTalk(f)})}});
 
@@ -30762,18 +30775,18 @@ const MOTHT={iz:[['Ой! Она на меня смотрит.','Это я сши
 /* если Шини дома не одна, гости тоже отзываются */
 const MOTHG={iz:['Она красивая! Я ей орешек дам.','Она моргнула! Вы видели?'],andra:['Вся в тебя, Шини.','Я бы тоже такую хотел. Для важных дел.']};
 const mothWr=s=>{const L=[''];for(const q of s.split(' ')){if((L[L.length-1]+' '+q).length>25)L.push(q);else L[L.length-1]=(L[L.length-1]+' '+q).trim();}return L.join('\n');};
-function mothTalk(f){const me=cxWho(),i=f.mn=(f.mn==null?0:f.mn+1)%4,q=MOTHT[me][i],d=Math.max(2.2,q[0].length*.075),R=CX.pocket;f.tw=tNow;os18('triangle',980,1420,.09,.05,0,{att:.01});os18('triangle',1420,1180,.12,.04,.09,{att:.01});for(let k=0;k<(me==='shini'?4:2);k++)cxHeart(f.x+f.w/2+(k-1)*7,f.y-26,k%2?'#ffd98a':'#ff8ab8');
+function mothTalk(f){const me=cxWho(),i=f.mn=(f.mn==null?0:f.mn+1)%4,q=MOTHT[me][i],d=Math.max(2.2,q[0].length*.075),R=CX.pocket;if(!mothFly(f)){f.fly=tNow;for(let k=0;k<9;k++)nz18(.09,.035*(1-k/14),'bandpass',900+k*60,1.4,.05+k*.36,{att:.02});os18('sine',620,1180,.7,.03,0,{att:.1});os18('sine',1180,700,.7,.025,2.8,{att:.1});}os18('triangle',980,1420,.09,.05,0,{att:.01});os18('triangle',1420,1180,.12,.04,.09,{att:.01});for(let k=0;k<(me==='shini'?4:2);k++)cxHeart(f.x+f.w/2+(k-1)*7,f.y-18,k%2?'#ffd98a':'#ff8ab8');
   CX.bub=CX.bub.filter(b=>b.a===P);cxSay(P,mothWr(q[0]),d);if(me==='iz'&&i===2)f.nut=1;
   const n=f.mk=(f.mk||0)+1,later=(s,fn)=>gameLater(()=>{if(CX.pocket===R&&f.mk===n&&!CX.script)fn();},s*1000),say=(a,s)=>{if(!CX.actors.includes(a))return;if(!a.to)a.face=Math.abs(P.x-a.x)>Math.abs(P.y-a.y)?(P.x>a.x?'right':'left'):(P.y>a.y?'down':'up');a.jump=.5;cxSay(a,mothWr(s),Math.max(2.2,s.length*.078));os18('triangle',a.kind==='iz'?760:a.kind==='andra'?520:620,a.kind==='iz'?920:560,.07,.05,0);};
   const sh=CX.actors.find(a=>a.kind==='shini'&&a.kind!==me);let at=d+.25;if(sh&&q[1]){{const rx=f.x+T*(CX.actors.length>1?2.9:2.1),ry=sh.w0?sh.w0[1]:sh.y;if(Math.abs(sh.x-rx)>T*1.4&&!sh.to&&sh.x>rx){sh.w0=[rx,ry];cxGo(sh,rx,ry,95);}later(at,()=>say(sh,q[1]));}at+=Math.max(2.2,q[1].length*.078)+.25;}
   for(const a of CX.actors)if(a!==sh&&a.kind!==me&&MOTHG[a.kind]){const s=MOTHG[a.kind][i%2],t0=at;later(t0,()=>say(a,s));at+=Math.max(2.2,s.length*.078)+.25;}}
-{const _h=hRoom;hRoom=function(n){const R=_h(n);if(n===2)cxPut(R,'h_moth',2.6,2.5,.84,.42);return R;};}
+{const _h=hRoom;hRoom=function(n){const R=_h(n);if(n===2)cxPut(R,'h_moth',2.7,2.6,.6,.34);return R;};}
 /* о кукле говорят и в других комнатах */
 HTALK.andra.iz.push('Видел куклу у Шини? Лапами не трогай, она почти живая.');HTALK.andra.shini.push('Твоя дочурка на кукле вышла как настоящая!');
 HTALK.iz.andra.push('Кукла у Шини моргает. Мне никто не верит.');HTALK.iz.shini.push('Я кукле орешек принёс. Она не съела. Воспитанная!');
 HTALK.shini.iz.push('Куклу не грызть. Это моя дочурка, я сама шила.');HTALK.shini.andra.push('Видел куклу? Дочурка. Всю ночь шила.');
 /* подсказка «E» — над усиками, а не поперёк лица; пока герой говорит, её нет */
-{const _p=pill;pill=function(x,y,k,txt,ok){if(txt==='Кукла мотылька'){if(CX.bub.some(b=>b.a===P))return;y-=46*ZOOM;}return _p(x,y,k,txt,ok);};}
+{const _p=pill;pill=function(x,y,k,txt,ok){if(txt==='Кукла мотылька'){if(CX.bub.length||M.furn.some(f=>f.k==='h_moth'&&mothFly(f)))return;y-=22*ZOOM;}return _p(x,y,k,txt,ok);};}
 
 })();
 </script>
