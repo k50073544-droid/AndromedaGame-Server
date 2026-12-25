@@ -4262,6 +4262,10 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
       toGame({type:t+'-result',egg,request,...r});
     };
     if(g.code?.type==='doors2d')window.addEventListener('message',onHotelEgg);
+    /* «Отель» вместе: две комнаты по три человека. Кого пускать, решает сервер (hotel_mp_who), здесь только связь */
+    const hotelCoop=g.code?.type==='doors2d'&&currentUser&&!demo&&window.HOTELCOOP?HOTELCOOP.start({sb,ice:window.HOTEL_ICE||[],send:m=>toGame(m)}):null;
+    const onHotelCoop=e=>{if(hotelCoop&&e.data?.type==='coop'&&(e.source===iframe.contentWindow||e.source===frameWin))hotelCoop.on(e.data);};
+    if(hotelCoop)window.addEventListener('message',onHotelCoop);
     // Личные досье. В iframe нет доступа к localStorage, аккаунты разделяет хост.
     const archiveIds=new Set('rush ambush shush clock shadow boss spider mimic hide queen dupe hunter eye cxbeast'.split(' '));
     const playerId=currentUser?.id||null;
@@ -4631,6 +4635,7 @@ const onMsg=async(e)=>{
         if(iframe.pausedRadio===bgMusicAudio&&bgMusicAudio?.paused)bgMusicAudio.play().catch(()=>{});
         if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStop();
         trackGameOnline(null);
+        if(hotelCoop){window.removeEventListener('message',onHotelCoop);hotelCoop.stop();}
         clearTimeout(archiveRetry);clearTimeout(leafRetry);window.removeEventListener('message',onHotelArchive);window.removeEventListener('message',onHotelDeeds);
         setTimeout(()=>{window.removeEventListener('message',onHotelEgg);window.removeEventListener('message',onMsg);window.removeEventListener('message',onRec);},8000);
       },400);
@@ -5009,6 +5014,7 @@ var ICE_SERVERS=[
   {urls:'stun:stun1.l.google.com:19302'},
   {urls:['turn:free.expressturn.com:3478','turn:free.expressturn.com:3478?transport=tcp'],username:'000000002105724756',credential:'odKDt14pxCRWieP2QsUD4QTHMI4='}
 ];
+window.HOTEL_ICE=ICE_SERVERS;   // тот же список нужен «Отелю» вместе
 var MAXP=8;                 // максимум участников в одном стриме (стример + 7 зрителей)
 var LOBBY='streams-lobby';
 
@@ -16543,6 +16549,7 @@ window.freshProfileThrottled=function(){
 <link rel="stylesheet" href="media/hotel-launch.css?v=1">
 <script src="media/hotel-launch.js?v=2" defer></script>
 <script src="media/promo-admin.js?v=1" defer></script>
+<script src="media/hotel-coop.js?v=1" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
 <script src="media/snow.js?v=7" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
