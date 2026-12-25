@@ -14300,7 +14300,7 @@ function v4Clock(f,p,t){const z0=f.z0,z1=f.z1,zm=(z0+z1)/2,Wd='#4c2412',G='#d6ae
   v4Box(f,0,0.34,-0.52,-0.45,z0-0.03,z1+0.03,Wd);
   v4InCirc(f,0.321,-0.27,zm,0.125,v4K(f,G,1.15),1,26);v4InCirc(f,0.322,-0.27,zm,0.105,v4K(f,'#efe6cc',1.15),0,26);
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;v4Line(f,[[0.323,-0.27+Math.sin(a)*0.085,zm+Math.cos(a)*0.085],[0.323,-0.27+Math.sin(a)*0.098,zm+Math.cos(a)*0.098]],'#2a1a0a',Math.max(0.5,f.lw*0.8));}
-  const now=new Date(),hh=(now.getHours()%12+now.getMinutes()/60)/12*Math.PI*2-Math.PI/2,mm=now.getMinutes()/60*Math.PI*2-Math.PI/2;
+  const now=new Date(),hv=p.hv==null?now.getHours()%12+now.getMinutes()/60:p.hv,hh=hv/12*Math.PI*2-Math.PI/2,mm=hv%1*Math.PI*2-Math.PI/2;
   v4Line(f,[[0.324,-0.27,zm],[0.324,-0.27+Math.sin(hh)*0.055,zm+Math.cos(hh)*0.055]],'#1a0e04',Math.max(1,f.k*0.008));v4Line(f,[[0.324,-0.27,zm],[0.324,-0.27+Math.sin(mm)*0.085,zm+Math.cos(mm)*0.085]],'#1a0e04',Math.max(0.8,f.k*0.005));}
 function v4Fire(f,p,t){const z0=f.z0,z1=f.z1,zm=(z0+z1)/2,S='#6e5e52',g=f.g,gl=Math.min(2.5,1+(p.glow||0));if(V4D76!==2){
   v4Box(f,0,0.26,0.06,1.0,z0,z1,S,{ki:1.05});
@@ -14414,14 +14414,12 @@ function v4LmClip(g){return;if(!V3.furn)return;const H=V3.furn.filter(p=>p.k&&p.
 /* ===================== v4: тайники вместо подарков на стойке ===================== */
 const V4={izHead:null,force:null,fuse:null,glint:null,moth:null,mothGo:0,lamp:[],star:0,starT:0,peekT:mrn(35,60),glintT:mrn(40,80),tsT:mrn(14,24),hit:{},lant:0,bl:0,rail:null,pk:0,treeLit:0,at:null};
 /* окна времени (локальное время игрока; сервер проверяет то же самое) */
-/* днём (6–18) и вечером (18–6) в коридоре свои находки, каждый день; в сам праздник они стоят целый день. То же самое проверяет сервер */
-function v4Win(id){if(v4Hol(id))return true;const d=new Date(),h=d.getHours(),m=d.getMinutes(),day=h>=6&&h<18;switch(id){case 'leet':return m>=37&&m<42;case 'morning':case 'weekend':case 'valentine':case 'newyear':return day;case 'midnight':case 'night':case 'friday':case 'halloween':case 'bday':return !day;}return false;}
-function v4Hol(id){const d=new Date(),h=d.getHours(),mo=d.getMonth()+1,dd=d.getDate(),wd=d.getDay();
-  switch(id){case 'weekend':return wd===6||wd===0;
+function v4Win(id){const d=new Date(),h=d.getHours(),m=d.getMinutes(),mo=d.getMonth()+1,dd=d.getDate(),wd=d.getDay();
+  switch(id){case 'midnight':return h===0;case 'leet':return h===13&&m===37;case 'morning':return h>=6&&h<10;case 'night':return h>=2&&h<5;case 'friday':return wd===5&&h>=18;case 'weekend':return wd===6||wd===0;
   case 'newyear':return (mo===12&&dd>=25)||(mo===1&&dd<=7);case 'valentine':return mo===2&&dd===14;case 'halloween':return (mo===10&&dd>=25)||(mo===11&&dd<=2);case 'bday':return bday13();}return false;}
 function bday13(){const n=Date.now(),s=Date.UTC(new Date(n).getUTCFullYear(),11,25,12);return n>=s&&n<s+3*864e5;}
-function v4Act(id){return V4.force===id||(v4Win(id)&&!MWS.f[id]);}
-const DK22={};function v4Deco(id){if(V4.force===id||v4Hol(id))return true;if(!v4Win(id))return DK22[id]=false;if(!MWS.f[id])DK22[id]=true;return !!DK22[id];}
+const SUM={};function v4Act(id){return V4.force===id||((SUM[id]||v4Win(id))&&!MWS.f[id]);}
+function v4Deco(id){return V4.force===id||!!SUM[id]||v4Win(id);}
 /* лоток и посылки больше не используются */
 function v3FillDeliveries(){V3.dq=[];}
 function v3Deliver(){}
@@ -27039,7 +27037,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 23:59'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 00:28'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -31465,19 +31463,83 @@ const my128=document.createElement('span');my128.className='st128';$('hudL').pre
   for(const[p,n]of hd7){if(!n.s8){n.s8=document.createElement('span');n.s8.className='st128';n.el.append(n.s8);}const v=run?'★ '+(SC128.m.get(p)||0):'';if(n.s8.textContent!==v)n.s8.textContent=v;}return r;};}
 
 
-/* ================= 128. КЛЮЧИ БЕЗ ДОЛГОГО ОЖИДАНИЯ ================= */
-for(const[id,o]of Object.entries({
- morning:{hint:'Днём, с 6 до 18, у двери 006 лежит свежая газета. Нажми на неё'},
- weekend:{name:'Забег по коридору',hint:'Днём, с 6 до 18, в коридоре устраивают забег. Нажми на Андру',desc:'Андра и Шини бегут наперегонки'},
- valentine:{name:'Шарик-сердце',hint:'Днём, с 6 до 18, к двери 002 привязан шарик-сердце. Нажми на него'},
- newyear:{hint:'Днём, с 6 до 18, справа стоит ёлка. Нажми на неё и зажги звезду'},
- midnight:{hint:'Вечером и ночью, с 18 до 6, в коридоре стоят часы. Нажми на них'},
- night:{hint:'Вечером и ночью, с 18 до 6, по коридору плывёт свеча. Задуй её'},
- friday:{name:'Вечер пиццы',hint:'Вечером и ночью, с 18 до 6, Шини иногда несёт пиццу. Нажми на неё'},
- halloween:{hint:'Вечером и ночью, с 18 до 6, у двери 005 стоит тыква. Постучи по ней трижды'},
- bday:{hint:'Вечером и ночью, с 18 до 6, в коридоре праздник. Нажми на Извилину, пока все танцуют'},
- leet:{hint:'Каждый час, с 37-й по 41-ю минуту, табличка над дальней дверью сходит с ума. Постучи в дверь'},
- idle180:{hint:'Не трогай меню полторы минуты, и все уснут. Разбуди их касанием'}})){const e=mwEgg(id);if(e)Object.assign(e,o);else console.error('m128: нет ключа '+id);}
+/* ================= 128. КЛЮЧИ ПРАЗДНИКОВ И ЧАСОВ =================
+   В свой день и час находка приходит сама. В любой другой день её можно позвать, и у каждой свой способ. */
+const D22={dk:0,dkT:0,calls:new Set(),pts:null,prev:null,prevT:-9,eat:0,race:0,ck:0};
+const need22=id=>!kHas(id)&&!SUM[id];
+/* позвать сценку: дождётся, пока коридор освободится */
+function* call22(id,w){SUM[id]=1;V4.tsT=mrn(28,45);yield w||.6;yield()=>!shOccupied()&&!EG.st&&!MW.journal;V4.tsT=mrn(28,45);if(v4Act(id))v4Scene(id);}
+const say22=(id,s,d)=>{const P=itemPos(id);mwSayAt(P[0],P[1]-24,s,d||2);};
+
+/* ---------- телефон: 1337, пицца 505, приглашения 001 + 002 + 003 ---------- */
+{const _n=v3DialNum;v3DialNum=function(n){const c=V3.dial+n,show=()=>{const d=$('v3dial');V3.dial=c;mwSnd('click',.7);if(d)d.querySelector('.dl-scr').textContent=c.split('').join(' ');},
+   end=f=>setTimeout(()=>{v3DialClose();mwSnd('ring',.6);setTimeout(f,700);},250);
+  if(c==='133'){show();setTimeout(()=>{const d=$('v3dial');if(V3.dial==='133'&&d&&d.classList.contains('on'))end(()=>{mwSnd('sad',.6);say22('phone','Номер 133 не отвечает');});},2200);return;}
+  if(c.length===4){show();if(c==='1337')end(()=>{mwSnd('coin');say22('phone','…тридцать семь. Соединяю с дальней дверью');SUM.leet=1;});else end(()=>{mwSnd('sad',.6);say22('phone','Номер '+c+' не отвечает');});return;}
+  if(c.length>4)return;
+  if(c==='505'){show();end(()=>{if(kHas('friday')){say22('phone','Пицца кончилась. Всю съела Шини');return;}say22('phone','Одна большая пицца? Уже несём!',2.4);mwRun(call22('friday',2));});return;}
+  _n(n);
+  if(c==='001'||c==='002'||c==='003'){D22.calls.add(c);if(D22.calls.size===3&&need22('bday')){SUM.bday=1;mwRun((function*(){yield 5;yield()=>!shOccupied()&&!EG.st&&!MW.journal;mwSnd('tada');confetti(0,-.1,5,40);mwSayAt(W/2,H*.4,'Все приглашены. Праздник!',2);yield* call22('bday',1.6);})());}}};}
+
+/* ---------- касания: стрелки часов, снежный шар ---------- */
+function clock22(p){if(p.hr==null){const d=new Date();p.hr=p.hv=d.getHours()%12+d.getMinutes()/60;}p.hr=Math.floor(p.hr+.001)+1;p.sh=.15;mwSnd('clock',.6);
+  if(p.hr>=12){SUM.midnight=1;V3.tapP=p;MW.cool.midnight=0;mwRun((function*(){yield .5;mwTrig('midnight',null,p);})());}
+  else if(p.top)mwSayAt(p.top[0],p.top[1]-18,p.hr+':00',.9);}
+{const _t=v3Tap;v3Tap=function(h,x,y){
+  if(h.type==='furn'&&h.p.k==='clock'&&!h.p.peek&&kHas('f_clock')&&!kHas('midnight')&&!v4Act('midnight')){clock22(h.p);return true;}
+  if(h.type==='item'&&h.id==='globe'&&!kHas('newyear')&&!v4Deco('newyear')&&mwRec('gl22',6)>=5){MW.cl.gl22=[];mwSnd('whoosh',1.2);mwRun((function*(){MW.snow=2;for(let i=0;i<4;i++){MW.shk=.12;yield .25;}SUM.newyear=1;v3Shuffle(0);mwSnd('chime');say22('globe','Метель намела ёлку!');yield 10;MW.snow=0;})());return true;}
+  return _t(h,x,y);};}
+
+/* ---------- бра: кромешная тьма зовёт свечу, а рассвет приносит газету ---------- */
+{const _s=sc83;sc83=function(q){const was=D22.dk;_s(q);if(was&&(MENU.sc||[]).filter(z=>z.z<5).every(z=>!z.off)){D22.dk=0;if(need22('morning'))mwRun((function*(){SUM.morning=1;MW.tint=1;MW.tintC='255,190,110';mwSnd('chime');mwSayAt(W/2,H*.4,'Рассвело. Принесли газету',2);yield 1.8;MW.tint=0;})());}};}
+{const _t=v3Tick;v3Tick=function(dt){_t(dt);const near=(MENU.sc||[]).filter(q=>q.z<5),dark=v3Dark();if(dark)D22.dk=1;else if(near.every(q=>!q.off))D22.dk=0;
+  D22.dkT=dark&&MW.lampOff?D22.dkT+dt:0;SUM.night=D22.dkT>1.5?1:0;
+  if(V3.furn)for(const p of V3.furn){if(p.k!=='clock'){if(p.hr!=null)p.hr=p.hv=null;}else if(p.hr!=null&&p.hv<p.hr)p.hv=Math.min(p.hr,p.hv+dt*3);}
+  /* пока «Полночь» не найдена, часы всегда где-нибудь стоят */
+  if((D22.ck-=dt)<=0){D22.ck=2;if(V3.furn&&!kHas('midnight')&&!V3.furn.some(p=>p.k==='clock')){const p=V3.furn.find(q=>q.s===-1&&!q.k)||V3.furn.find(q=>q.s===-1&&!q.peek);if(p){p.k='clock';p.a=1;p.sd=7;p.w=V4F.clock.L;p.peek=null;p.sh=p.dx=p.rot=p.flip=p.cnt=p.glow=p.over=0;p.C=null;}}}};}
+
+/* ---------- забег: проведи по дорожке от стойки к дальней двери ---------- */
+{const _s=mwOnSwipe;mwOnSwipe=function(d,p){if(D22.eat){D22.eat=0;return;}D22.race=0;_s(d,p);const k=d.hit&&d.hit.type;
+  if((k==='carpet'||k==='floor'||d.y>H*.55&&d.y<H*.85)&&d.y-p[1]>H*.07&&Math.abs(p[0]-d.x)<(d.y-p[1])*.8&&Math.abs(p[0]-MENU.P.cx)<W*.1&&p[1]<H*.56&&need22('weekend')){const m=D22.race=MW.t;
+    mwRun((function*(){yield 1.1;if(D22.race!==m||!need22('weekend'))return;SUM.weekend=1;for(const q of['На старт…','Внимание…','МАРШ!']){mwSnd(q==='МАРШ!'?'tada':'click');mwSayAt(W/2,H*.4,q,.7);yield .7;}yield* call22('weekend',.1);})());}};
+ const _t=mwTap;mwTap=function(h,x,y){if(D22.eat){D22.eat=0;return;}return _t(h,x,y);};}
+
+/* ---------- сердце пальцем: одной линией или двумя половинками ---------- */
+const HT22=(()=>{const N=48,mk=f=>rs22(Array.from({length:121},(_,i)=>f(i/120*Math.PI*2)),N),pg=v=>mk(a=>{const u=a/Math.PI/2*v.length%v.length,i=Math.floor(u),f=u-i,A=v[i],B=v[(i+1)%v.length];return[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f];});
+  return{heart:[mk(a=>[16*Math.sin(a)**3,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))]),pg([[0,.3],[.25,0],[.75,0],[1,.35],[0,1.35],[-1,.35],[-.75,0],[-.25,0]])],
+    other:[mk(a=>[Math.cos(a),Math.sin(a)]),pg([[0,0],[1,0],[1,1],[0,1]]),pg([[0,0],[1,0],[.5,1]]),pg([[.5,0],[1,1],[0,1]]),pg([[.5,0],[1,.5],[.5,1],[0,.5]])]};})();
+function rs22(P,N){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const T=L[L.length-1]||1,R=[];let j=1;for(let i=0;i<N;i++){const t=T*i/N;while(j<P.length-1&&L[j]<t)j++;const f=(t-L[j-1])/((L[j]-L[j-1])||1);R.push([P[j-1][0]+(P[j][0]-P[j-1][0])*f,P[j-1][1]+(P[j][1]-P[j-1][1])*f]);}
+  const X=R.map(q=>q[0]),Y=R.map(q=>q[1]),x0=Math.min(...X),y0=Math.min(...Y),w=Math.max(...X)-x0||1,h=Math.max(...Y)-y0||1;return R.map(q=>[(q[0]-x0)/w,(q[1]-y0)/h]);}
+function dist22(A,B){const N=A.length;let b=9;for(const d of[1,-1])for(let s=0;s<N;s++){let e=0;for(let i=0;i<N&&e<b*N;i++){const q=B[((s+d*i)%N+N)%N];e+=Math.hypot(A[i][0]-q[0],A[i][1]-q[1]);}b=Math.min(b,e/N);}return b;}
+function heart22(P){if(P.length<8)return false;const X=P.map(q=>q[0]),Y=P.map(q=>q[1]),w=Math.max(...X)-Math.min(...X),h=Math.max(...Y)-Math.min(...Y),a=P[0],z=P[P.length-1];
+  if(Math.min(w,h)<H*.12||w/h>2.1||h/w>2.1||Math.hypot(a[0]-z[0],a[1]-z[1])>Math.max(w,h)*.4)return false;const R=rs22(P.concat([a]),48),d=Math.min(...HT22.heart.map(q=>dist22(R,q)));return d<.12&&HT22.other.every(q=>dist22(R,q)>d*1.08);}
+{const _i=mwInputInit;mwInputInit=function(){_i();const d=$('mwHit');if(!d||d._w22)return;d._w22=1;
+  d.addEventListener('pointerdown',e=>{D22.eat=0;D22.pts=MW.journal||!need22('valentine')||v4Act('valentine')?null:[toLocal(e.clientX,e.clientY)];},true);
+  d.addEventListener('pointermove',e=>{const P=D22.pts;if(!P||P.length>600)return;const p=toLocal(e.clientX,e.clientY),q=P[P.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>3)P.push(p);});
+  d.addEventListener('pointercancel',()=>{D22.pts=null;});
+  d.addEventListener('pointerup',()=>{const P=D22.pts;D22.pts=null;if(!P||P.length<6)return;const Q=MW.t-D22.prevT<2?D22.prev:null;let ok=heart22(P)&&P;if(!ok&&Q)ok=[Q.concat(P),Q.concat(P.slice().reverse())].find(heart22);D22.prev=P;D22.prevT=MW.t;if(!ok)return;
+    D22.eat=1;setTimeout(()=>{D22.eat=0;},60);D22.prev=null;SUM.valentine=1;mwSnd('heart');for(let i=0;i<ok.length;i+=Math.ceil(ok.length/22))mwFx('spark',ok[i][0],ok[i][1],1,{scr:1,front:1,s:4,l:1});hearts(MWX-.15,-.2,1.9,14);},true);};
+ /* след пальца */
+ const _f=mwFront;mwFront=function(g,t){_f(g,t);const P=D22.pts;if(!P||P.length<6)return;g.save();g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(P[0][0],P[0][1]);for(const q of P)g.lineTo(q[0],q[1]);g.strokeStyle='rgba(255,90,140,.35)';g.lineWidth=9;g.stroke();g.strokeStyle='rgba(255,214,228,.9)';g.lineWidth=2.5;g.stroke();g.restore();};}
+
+/* ---------- тыква приходит за тем, кого поймали в забеге ---------- */
+try{if(localStorage.getItem('d2d_pmk')==='1')SUM.halloween=1;}catch(e){}
+{const _d=die;die=function(src){if(!SUM.halloween&&!kHas('halloween')){SUM.halloween=1;try{localStorage.setItem('d2d_pmk','1');}catch(e){}}return _d(src);};}
+
+/* ---------- подсказки ---------- */
+for(const[id,h]of Object.entries({
+ midnight:'В полночь часы в коридоре бьют сами. Не хочешь ждать? Подведи стрелки до двенадцати: одно касание — один час',
+ leet:'В 13:37 табличка над дальней дверью сходит с ума. Можно и позвонить ей: 1337. Потом постучи в дальнюю дверь',
+ morning:'Ранним утром у двери 006 лежит газета. Утро можно устроить: погаси четыре ближних бра и зажги их снова',
+ night:'Глубокой ночью по коридору плывёт свеча. Она придёт и в кромешную тьму: погаси четыре ближних бра и лампу на стойке. Задуй её',
+ friday:'Вечером в пятницу Шини несёт пиццу. В другой день закажи сам: телефон 505. Потом нажми на Шини',
+ weekend:'По выходным в коридоре устраивают забег. В будни дай старт: проведи пальцем по дорожке от стойки к дальней двери. Нажми на Андру',
+ newyear:'Под Новый год в коридоре стоит ёлка. В другие дни встряхни снежный шар пять раз подряд, и её наметёт метель. Зажги звезду',
+ valentine:'14 февраля к двери 002 привязан шарик-сердце. В любой другой день нарисуй сердце пальцем прямо в коридоре. Нажми на шарик',
+ halloween:'В конце октября у двери 005 стоит тыква. В другое время она приходит за тем, кого в забеге поймал монстр. Постучи по ней трижды',
+ bday:'В день рождения отеля в коридоре праздник. Можно собрать гостей самому: позвони в 001, 002 и 003. Нажми на Извилину, пока все танцуют',
+ idle180:'Не трогай меню полторы минуты, и все уснут. Разбуди их касанием'})){const e=mwEgg(id);if(e)e.hint=h;else console.error('m128: нет ключа '+id);}
+{const s=document.createElement('style');s.textContent='#mwJ .kw-tag{width:min(max(500px,calc(560 * var(--px))),100%)!important}#mwJ .kw-tb{max-height:100%;overflow-y:auto;scrollbar-width:none}';document.head.appendChild(s);}
 
 })();
 </script>
