@@ -53,7 +53,7 @@ function start(o){
     if(n-P.t>5000&&n-P.ot>(V.eco?520:220)){P.ot=n;cast(P.id,'d',{o:pid,d});}}
   /* ---------- голос ----------
      Отдельное соединение на каждую пару: если звук оборвётся, игра этого не заметит. Договариваемся по уже открытому прямому каналу, сервер сайта в этом не участвует. */
-  const V={mode:0,eco:0,vol:.8,mute:new Set(),mic:null,asking:0,talk:0,ctx:null,gain:{},lvl:{},err:'',tm:0};
+  const V={mode:0,eco:0,vol:.8,mute:new Set(),mic:null,asking:0,talk:0,ctx:null,head:0,rt:0,gain:{},lvl:{},err:'',tm:0};
   const vNote=(P,m)=>raw(P,'~'+JSON.stringify(m),1);
   const vRate=()=>V.eco?14000:34000;
   const vSdp=t=>t.replace(/a=fmtp:(\d+) ([^\r\n]*useinbandfec=1[^\r\n]*)/g,(_,n,q)=>'a=fmtp:'+n+' '+q.replace(/;?(maxaveragebitrate|usedtx|stereo)=\d+/g,'')+';usedtx=1;stereo=0;maxaveragebitrate='+vRate());
@@ -74,14 +74,18 @@ function start(o){
   const vGain=id=>V.mute.has(id)?0:Math.max(0,Math.min(1.4,V.vol*1.4*(V.gain[id]==null?1:V.gain[id])));
   function vApply(){for(const P of peers.values()){const v=P.v;if(!v)continue;const g=vGain(P.id);if(v.gn&&V.ctx)v.gn.gain.setTargetAtTime(g,V.ctx.currentTime,.08);else if(v.el){v.el.volume=Math.min(1,g);v.el.muted=g<=0;}}}
   /* микрофон спрашиваем только тогда, когда человек сам захотел говорить */
-  async function vMic(){if(V.mic&&V.mic.readyState==='live')return true;if(V.asking)return false;V.asking=1;vTell();try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'none'};const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});V.asking=0;if(dead||!V.mode||!room){st.getTracks().forEach(t=>t.stop());return false;}V.mic=st.getAudioTracks()[0];V.err='';V.mic.enabled=V.mode===2?!V.off:!!V.talk;V.mic.onended=()=>{V.mic=null;vTell();};for(const P of peers.values())if(P.v&&P.v.sn){P.v.sn.replaceTrack(V.mic).catch(()=>{});vTune(P);}const c=vCtx();if(c){try{V.ms=c.createMediaStreamSource(new MediaStream([V.mic]));V.ma=c.createAnalyser();V.ma.fftSize=512;V.ms.connect(V.ma);}catch(e){}}vLevels();vTell();return true;}
-    catch(e){V.asking=0;const n=e&&e.name;V.err=n==='NotAllowedError'||n==='SecurityError'?'Браузер не дал микрофон. Разреши его для сайта в настройках браузера':n==='NotFoundError'?'Микрофон не найден':'Микрофон не включился: '+(n||'занят другой программой');vTell();return false;}}
-  function vStop(){if(V.mic){try{V.mic.stop();}catch(e){}V.mic=null;}if(V.ms)try{V.ms.disconnect();}catch(e){}V.ms=V.ma=null;V.lvl={};clearInterval(V.tm);V.tm=0;}
+  async function vMic(){if(V.mic&&V.mic.readyState==='live')return true;if(V.asking)return false;V.asking=1;vTell();try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'none'};const st=await navigator.mediaDevices.getUserMedia({audio:V.head?{echoCancellation:false,noiseSuppression:true,autoGainControl:true,channelCount:1}:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});V.asking=0;if(dead||!V.mode||!room||!V.talk){st.getTracks().forEach(t=>t.stop());vRoute();vTell();return false;}V.mic=st.getAudioTracks()[0];V.err='';V.mic.enabled=!!V.talk;vRoute();V.mic.onended=()=>{V.mic=null;vTell();};for(const P of peers.values())if(P.v&&P.v.sn){P.v.sn.replaceTrack(V.mic).catch(()=>{});vTune(P);}const c=vCtx();if(c){try{V.ms=c.createMediaStreamSource(new MediaStream([V.mic]));V.ma=c.createAnalyser();V.ma.fftSize=512;V.ms.connect(V.ma);}catch(e){}}vLevels();vTell();return true;}
+    catch(e){V.asking=0;V.talk=0;const n=e&&e.name;V.err=n==='NotAllowedError'||n==='SecurityError'?'Браузер не дал микрофон. Разреши его для сайта в настройках браузера':n==='NotFoundError'?'Микрофон не найден':'Микрофон не включился: '+(n||'занят другой программой');vTell();return false;}}
+  /* микрофон выключили: через двадцать секунд отпускаем его совсем, и телефон возвращает игре обычный звук вместо «звонка» */
+  function vRel(){if(V.talk||!V.mic)return;try{V.mic.onended=null;V.mic.stop();}catch(e){}V.mic=null;if(V.ms)try{V.ms.disconnect();}catch(e){}V.ms=V.ma=null;delete V.lvl.me;for(const P of peers.values())if(P.v&&P.v.sn)P.v.sn.replaceTrack(null).catch(()=>{});vRoute();vTell();}
+  /* айфон: пока говорим — громкий динамик, а не трубка у уха */
+  function vRoute(){try{if(navigator.audioSession)navigator.audioSession.type=V.mic?'play-and-record':'auto';}catch(e){}}
+  function vStop(){clearTimeout(V.rt);V.talk=0;if(V.mic){try{V.mic.stop();}catch(e){}V.mic=null;}if(V.ms)try{V.ms.disconnect();}catch(e){}V.ms=V.ma=null;V.lvl={};clearInterval(V.tm);V.tm=0;vRoute();}
   const vTell=()=>tell('voice',{mic:!!V.mic,ask:!!V.asking,talk:!!(V.mic&&V.mic.enabled),me:!!V.lvl.me,who:Object.keys(V.lvl).filter(k=>k!=='me'&&V.lvl[k]),links:[...peers.values()].filter(P=>P.v&&P.v.pc.connectionState==='connected').length,err:V.err});
   /* кто сейчас говорит: смотрим громкость восемь раз в секунду и сообщаем игре только перемены */
   function vLevels(){if(V.tm)return;const buf=new Uint8Array(512),hot={};V.tm=setInterval(()=>{let ch0=false;const one=(id,an)=>{if(!an)return;an.getByteTimeDomainData(buf);let s=0;for(let i=0;i<512;i+=2){const q=(buf[i]-128)/128;s+=q*q;}const on=Math.sqrt(s/256)>.022;if(on)hot[id]=Date.now();const v=Date.now()-(hot[id]||0)<420;if(!!V.lvl[id]!==v){if(v)V.lvl[id]=1;else delete V.lvl[id];ch0=true;}};for(const P of peers.values())if(P.v)one(P.id,P.v.an);if(V.ma)one('me',V.mic&&V.mic.enabled?V.ma:null);if(V.lvl.me&&!(V.mic&&V.mic.enabled)){delete V.lvl.me;ch0=true;}if(ch0)vTell();},125);}
-  function vMode(d){const was=V.mode;V.mode=room?d.mode|0:0;const eco=d.eco?1:0,ch0=eco!==V.eco;V.eco=eco;if(d.vol!=null)V.vol=d.vol;if(d.mute)V.mute=new Set(d.mute);if(!V.mode){for(const P of peers.values()){if(P.v)vNote(P,{k:'x'});vDrop(P);}vStop();V.err='';if(was)vTell();return;}
-    vCtx();if(ch0)for(const P of peers.values())vTune(P);if(V.mode===2){V.off=0;vMic();}if(V.mic)V.mic.enabled=V.mode===2?!V.off:!!V.talk;for(const P of peers.values())if(P.open&&!P.v)vWant(P);vApply();vTell();}
+  function vMode(d){const was=V.mode;V.mode=room?d.mode|0:0;const eco=d.eco?1:0,ch0=eco!==V.eco,hd=d.head?1:0;V.eco=eco;if(hd!==V.head){V.head=hd;if(V.mic){const t=V.talk;V.talk=0;vRel();V.talk=t;if(t)vMic();}}if(d.vol!=null)V.vol=d.vol;if(d.mute)V.mute=new Set(d.mute);if(!V.mode){for(const P of peers.values()){if(P.v)vNote(P,{k:'x'});vDrop(P);}vStop();V.err='';if(was)vTell();return;}
+    vCtx();if(ch0)for(const P of peers.values())vTune(P);if(V.mic)V.mic.enabled=!!V.talk;for(const P of peers.values())if(P.open&&!P.v)vWant(P);vApply();vTell();}
   const vCare=setInterval(()=>{if(!V.mode||!room)return;for(const P of peers.values()){if(!P.open)continue;const v=P.v;if(!v){if(Date.now()-(P.vt||0)>7000){P.vt=Date.now();vWant(P);}}else if(v.pc.connectionState!=='connected'&&Date.now()-v.t>16000){vDrop(P);P.vt=Date.now();}}},3000);
   /* раз в 2,5 с смотрим, кому ещё надо дозвониться */
   const care=setInterval(()=>{if(!room||!sid)return;for(const P of peers.values()){if(P.open)continue;const age=Date.now()-P.t;if(P.init&&age>(P.n<4?9000:25000))offer(P);else if(!P.init&&age>12000&&P.pc){wipe(P);P.t=Date.now();}}},2500);
@@ -94,8 +98,10 @@ function start(o){
   let poll=0;
   async function on(d){if(dead)return;const id=d.id;const back=(r,x)=>tell('re',Object.assign({id,op:d.op},r,x||{}));
     if(d.op==='tx'){if(d.r)d.d='!'+(++num)+'|'+d.d;if(d.to){const P=peers.get(d.to);if(P)sendTo(P,d.d,d.r);}else for(const P of peers.values())sendTo(P,d.d,d.r);return;}
+    /* рисунки вещей: отдельный файл, чтобы обычный отель не тяжелел */
+    if(d.op==='art'){try{const r=await fetch('media/hotel-coop-art.bin?v=1');if(r.ok)tell('art',{buf:await r.arrayBuffer()});}catch(e){}return;}
     if(d.op==='voice'){vMode(d);return;}
-    if(d.op==='ptt'){V.talk=d.on?1:0;if(d.on){vCtx();if(V.mode===2){V.off=V.off?0:1;}if(!V.mic){if(V.mode)vMic();}}if(V.mic)V.mic.enabled=V.mode===2?!V.off:!!V.talk;vTell();return;}
+    if(d.op==='ptt'){V.talk=d.on?1:0;clearTimeout(V.rt);if(d.on){vCtx();if(!V.mic&&V.mode)vMic();}else V.rt=setTimeout(vRel,20000);if(V.mic)V.mic.enabled=!!V.talk;vTell();return;}
     if(d.op==='vpos'){V.gain=d.g||{};vApply();return;}
     if(d.op==='hello'){const r=await rpc('hello');if(r.ok)uid=r.uid;back(r,{pid});return;}
     if(d.op==='watch'){clearInterval(poll);poll=0;if(d.on){const f=async()=>{const r=await rpc('list');if(poll&&!room)apply(r);};poll=setInterval(f,3500);f();}return;}
