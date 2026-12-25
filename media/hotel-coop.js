@@ -22,14 +22,14 @@ function start(o){
   /* ---------- прямые соединения: у каждой пары своё ---------- */
   function ensure(list){const live=new Set(list.map(m=>m.pid));for(const p of[...peers.keys()])if(!live.has(p))drop(p);
     for(const m of list){if(m.pid===pid)continue;let P=peers.get(m.pid);if(!P){P={id:m.pid,uid:m.uid,name:m.name,pc:null,r:null,u:null,open:false,init:pid>m.pid,ice:[],t:Date.now(),n:0,sent:[],ot:0};peers.set(m.pid,P);if(P.init)setTimeout(()=>{if(peers.get(P.id)===P&&!P.pc)offer(P);},500);}}}
-  function wipe(P){for(const k of['r','u'])if(P[k]){try{P[k].onopen=P[k].onclose=P[k].onmessage=null;P[k].close();}catch(e){}P[k]=null;}if(P.pc){const q=P.pc;P.pc=null;try{q.onicecandidate=q.ondatachannel=q.onconnectionstatechange=null;q.close();}catch(e){}}P.open=false;P.ice=[];}
+  function wipe(P){vDrop(P);for(const k of['r','u'])if(P[k]){try{P[k].onopen=P[k].onclose=P[k].onmessage=null;P[k].close();}catch(e){}P[k]=null;}if(P.pc){const q=P.pc;P.pc=null;try{q.onicecandidate=q.ondatachannel=q.onconnectionstatechange=null;q.close();}catch(e){}}P.open=false;P.ice=[];}
   function drop(id){const P=peers.get(id);if(!P)return;wipe(P);peers.delete(id);tell('peer',{pid:id,on:false,gone:true});}
   function mkpc(P){wipe(P);P.t=Date.now();const pc=P.pc=new RTCPeerConnection({iceServers:o.ice||[]});let buf=[],tm=0;
     pc.onicecandidate=e=>{if(P.pc!==pc)return;if(e.candidate)buf.push(e.candidate.toJSON());clearTimeout(tm);tm=setTimeout(()=>{if(buf.length)cast(P.id,'ice',buf.splice(0));},e.candidate?160:0);};
     pc.ondatachannel=e=>{if(P.pc===pc)wire(P,e.channel);};
     pc.onconnectionstatechange=()=>{if(P.pc!==pc)return;const s=pc.connectionState;if(s==='failed'||s==='closed'){lost(P);}};return pc;}
   function lost(P){const was=P.open;wipe(P);if(was)tell('peer',{pid:P.id,on:false});P.t=Date.now();}
-  function wire(P,c){const k=c.label==='u'?'u':'r';P[k]=c;c.onmessage=e=>onData(P,e.data);c.onopen=()=>{if(P.r&&P.r.readyState==='open'&&P.u&&P.u.readyState==='open'&&!P.open){P.open=true;P.n=0;tell('peer',{pid:P.id,on:true});const q=P.sent.slice();for(const m of q)raw(P,m[1],1);}};c.onclose=()=>{if(P[k]===c)lost(P);};if(c.readyState==='open')c.onopen();}
+  function wire(P,c){const k=c.label==='u'?'u':'r';P[k]=c;c.onmessage=e=>onData(P,e.data);c.onopen=()=>{if(P.r&&P.r.readyState==='open'&&P.u&&P.u.readyState==='open'&&!P.open){P.open=true;P.n=0;tell('peer',{pid:P.id,on:true});const q=P.sent.slice();for(const m of q)raw(P,m[1],1);setTimeout(()=>vWant(P),600);}};c.onclose=()=>{if(P[k]===c)lost(P);};if(c.readyState==='open')c.onopen();}
   async function offer(P){try{P.n++;const pc=mkpc(P);wire(P,pc.createDataChannel('r',{ordered:true}));wire(P,pc.createDataChannel('u',{ordered:false,maxRetransmits:0}));const d=await pc.createOffer();await pc.setLocalDescription(d);if(P.pc===pc)cast(P.id,'offer',{s:pc.localDescription.sdp});}catch(e){}}
   async function onOffer(P,d){try{if(P.init)return;const pc=mkpc(P);await pc.setRemoteDescription({type:'offer',sdp:d.s});const a=await pc.createAnswer();await pc.setLocalDescription(a);if(P.pc!==pc)return;cast(P.id,'answer',{s:pc.localDescription.sdp});flush(P);}catch(e){}}
   async function onAnswer(P,d){try{if(!P.pc||P.pc.signalingState!=='have-local-offer')return;await P.pc.setRemoteDescription({type:'answer',sdp:d.s});flush(P);}catch(e){}}
@@ -37,7 +37,7 @@ function start(o){
   function flush(P){for(const c of P.ice.splice(0))if(P.pc)P.pc.addIceCandidate(c).catch(()=>{});}
   /* ---------- данные ---------- */
   const raw=(P,s,rel)=>{const c=rel?P.r:P.u;if(!c||c.readyState!=='open')return false;if(!rel&&c.bufferedAmount>24000)return true;try{c.send(s);return true;}catch(e){return false;}};
-  function onData(P,s){if(typeof s!=='string')return;if(s[0]==='>'){/* просьба передать дальше: >кому|от кого|надёжно|данные */const a=s.indexOf('|'),b=s.indexOf('|',a+1),c=s.indexOf('|',b+1),to=s.slice(1,a),from=s.slice(a+1,b),rel=s.slice(b+1,c)==='1',d=s.slice(c+1);if(to===pid)rx(from,d);else{const Q=peers.get(to);if(Q&&Q.open)raw(Q,s,rel);else if(rel)cast(to,'d',{o:from,d});}return;}
+  function onData(P,s){if(typeof s!=='string')return;if(s[0]==='~'){try{vSig(P,JSON.parse(s.slice(1)));}catch(e){}return;}if(s[0]==='>'){/* просьба передать дальше: >кому|от кого|надёжно|данные */const a=s.indexOf('|'),b=s.indexOf('|',a+1),c=s.indexOf('|',b+1),to=s.slice(1,a),from=s.slice(a+1,b),rel=s.slice(b+1,c)==='1',d=s.slice(c+1);if(to===pid)rx(from,d);else{const Q=peers.get(to);if(Q&&Q.open)raw(Q,s,rel);else if(rel)cast(to,'d',{o:from,d});}return;}
     rx(P.id,s);}
   /* важные сообщения пронумерованы: после обрыва их можно послать ещё раз и другой дорогой, повтор получатель отбросит */
   let num=0;const seen=new Map();
@@ -50,18 +50,53 @@ function start(o){
     let Q=null;for(const q of peers.values())if(q!==P&&q.open){Q=q;break;}
     if(rel){if(Q)raw(Q,'>'+P.id+'|'+pid+'|1|'+d,1);else cast(P.id,'d',{o:pid,d});return;}
     if(Q&&n-P.t>2500){raw(Q,'>'+P.id+'|'+pid+'|0|'+d,0);return;}
-    if(n-P.t>5000&&n-P.ot>220){P.ot=n;cast(P.id,'d',{o:pid,d});}}
+    if(n-P.t>5000&&n-P.ot>(V.eco?520:220)){P.ot=n;cast(P.id,'d',{o:pid,d});}}
+  /* ---------- голос ----------
+     Отдельное соединение на каждую пару: если звук оборвётся, игра этого не заметит. Договариваемся по уже открытому прямому каналу, сервер сайта в этом не участвует. */
+  const V={mode:0,eco:0,vol:.8,mute:new Set(),mic:null,asking:0,talk:0,ctx:null,gain:{},lvl:{},err:'',tm:0};
+  const vNote=(P,m)=>raw(P,'~'+JSON.stringify(m),1);
+  const vRate=()=>V.eco?14000:34000;
+  const vSdp=t=>t.replace(/a=fmtp:(\d+) ([^\r\n]*useinbandfec=1[^\r\n]*)/g,(_,n,q)=>'a=fmtp:'+n+' '+q.replace(/;?(maxaveragebitrate|usedtx|stereo)=\d+/g,'')+';usedtx=1;stereo=0;maxaveragebitrate='+vRate());
+  function vTune(P){const sn=P.v&&P.v.sn;if(!sn||!sn.getParameters)return;try{const p=sn.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];p.encodings[0].maxBitrate=vRate();sn.setParameters(p).catch(()=>{});}catch(e){}}
+  function vCtx(){if(!V.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{V.ctx=new C();}catch(e){return null;}}if(V.ctx.state==='suspended')V.ctx.resume().catch(()=>{});return V.ctx;}
+  function vDrop(P){const v=P.v;if(!v)return;P.v=null;try{v.pc.onicecandidate=v.pc.ontrack=v.pc.onconnectionstatechange=null;v.pc.close();}catch(e){}if(v.el){try{v.el.pause();v.el.srcObject=null;v.el.remove();}catch(e){}}for(const k of['src','gn','an'])if(v[k])try{v[k].disconnect();}catch(e){}if(V.lvl[P.id]){delete V.lvl[P.id];vTell();}}
+  function vNew(P){vDrop(P);const pc=new RTCPeerConnection({iceServers:o.ice||[]}),v=P.v={pc,ice:[],t:Date.now(),sn:null};
+    pc.onicecandidate=e=>{if(P.v===v&&e.candidate)vNote(P,{k:'i',c:e.candidate.toJSON()});};
+    pc.onconnectionstatechange=()=>{if(P.v===v&&pc.connectionState==='failed'){vDrop(P);P.vt=Date.now();}};
+    pc.ontrack=e=>{if(P.v!==v)return;const st=e.streams[0]||new MediaStream([e.track]);const el=v.el=document.createElement('audio');el.autoplay=true;el.playsInline=true;el.srcObject=st;el.style.display='none';document.body.appendChild(el);const c=vCtx();if(c&&c.createMediaStreamSource){el.muted=true;try{v.src=c.createMediaStreamSource(st);v.gn=c.createGain();v.an=c.createAnalyser();v.an.fftSize=512;v.gn.gain.value=vGain(P.id);v.src.connect(v.an);v.src.connect(v.gn);v.gn.connect(c.destination);}catch(x){el.muted=false;v.gn=null;}}el.play().catch(()=>{});vLevels();};return v;}
+  /* звонит тот, у кого номер больше: оба сразу не столкнутся */
+  async function vWant(P){if(!V.mode||!P.open||P.v)return;if(!P.init){vNote(P,{k:'?'});return;}try{const v=vNew(P),tr=v.pc.addTransceiver('audio',{direction:'sendrecv'});v.sn=tr.sender;if(V.mic)v.sn.replaceTrack(V.mic).catch(()=>{});const d=await v.pc.createOffer();d.sdp=vSdp(d.sdp);await v.pc.setLocalDescription(d);if(P.v===v)vNote(P,{k:'o',s:d.sdp});}catch(e){vDrop(P);}}
+  async function vSig(P,m){if(m.k==='?'){if(V.mode&&P.init&&(!P.v||Date.now()-P.v.t>9000))vWant0(P);return;}if(m.k==='x'){vDrop(P);return;}
+    if(m.k==='o'){if(!V.mode){vNote(P,{k:'x'});return;}try{const v=vNew(P);await v.pc.setRemoteDescription({type:'offer',sdp:m.s});const tr=v.pc.getTransceivers()[0];if(tr){tr.direction='sendrecv';v.sn=tr.sender;if(V.mic)v.sn.replaceTrack(V.mic).catch(()=>{});}const a=await v.pc.createAnswer();a.sdp=vSdp(a.sdp);await v.pc.setLocalDescription(a);if(P.v!==v)return;vNote(P,{k:'a',s:a.sdp});vFlush(v);vTune(P);}catch(e){vDrop(P);}return;}
+    const v=P.v;if(!v)return;if(m.k==='a'){try{await v.pc.setRemoteDescription({type:'answer',sdp:m.s});vFlush(v);vTune(P);}catch(e){vDrop(P);}return;}
+    if(m.k==='i'){if(v.pc.remoteDescription&&v.pc.remoteDescription.type)v.pc.addIceCandidate(m.c).catch(()=>{});else v.ice.push(m.c);}}
+  const vWant0=P=>{vDrop(P);vWant(P);},vFlush=v=>{for(const c of v.ice.splice(0))v.pc.addIceCandidate(c).catch(()=>{});};
+  const vGain=id=>V.mute.has(id)?0:Math.max(0,Math.min(1.4,V.vol*1.4*(V.gain[id]==null?1:V.gain[id])));
+  function vApply(){for(const P of peers.values()){const v=P.v;if(!v)continue;const g=vGain(P.id);if(v.gn&&V.ctx)v.gn.gain.setTargetAtTime(g,V.ctx.currentTime,.08);else if(v.el){v.el.volume=Math.min(1,g);v.el.muted=g<=0;}}}
+  /* микрофон спрашиваем только тогда, когда человек сам захотел говорить */
+  async function vMic(){if(V.mic&&V.mic.readyState==='live')return true;if(V.asking)return false;V.asking=1;vTell();try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'none'};const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});V.asking=0;if(dead||!V.mode||!room){st.getTracks().forEach(t=>t.stop());return false;}V.mic=st.getAudioTracks()[0];V.err='';V.mic.enabled=V.mode===2?!V.off:!!V.talk;V.mic.onended=()=>{V.mic=null;vTell();};for(const P of peers.values())if(P.v&&P.v.sn){P.v.sn.replaceTrack(V.mic).catch(()=>{});vTune(P);}const c=vCtx();if(c){try{V.ms=c.createMediaStreamSource(new MediaStream([V.mic]));V.ma=c.createAnalyser();V.ma.fftSize=512;V.ms.connect(V.ma);}catch(e){}}vLevels();vTell();return true;}
+    catch(e){V.asking=0;const n=e&&e.name;V.err=n==='NotAllowedError'||n==='SecurityError'?'Браузер не дал микрофон. Разреши его для сайта в настройках браузера':n==='NotFoundError'?'Микрофон не найден':'Микрофон не включился: '+(n||'занят другой программой');vTell();return false;}}
+  function vStop(){if(V.mic){try{V.mic.stop();}catch(e){}V.mic=null;}if(V.ms)try{V.ms.disconnect();}catch(e){}V.ms=V.ma=null;V.lvl={};clearInterval(V.tm);V.tm=0;}
+  const vTell=()=>tell('voice',{mic:!!V.mic,ask:!!V.asking,talk:!!(V.mic&&V.mic.enabled),me:!!V.lvl.me,who:Object.keys(V.lvl).filter(k=>k!=='me'&&V.lvl[k]),links:[...peers.values()].filter(P=>P.v&&P.v.pc.connectionState==='connected').length,err:V.err});
+  /* кто сейчас говорит: смотрим громкость восемь раз в секунду и сообщаем игре только перемены */
+  function vLevels(){if(V.tm)return;const buf=new Uint8Array(512),hot={};V.tm=setInterval(()=>{let ch0=false;const one=(id,an)=>{if(!an)return;an.getByteTimeDomainData(buf);let s=0;for(let i=0;i<512;i+=2){const q=(buf[i]-128)/128;s+=q*q;}const on=Math.sqrt(s/256)>.022;if(on)hot[id]=Date.now();const v=Date.now()-(hot[id]||0)<420;if(!!V.lvl[id]!==v){if(v)V.lvl[id]=1;else delete V.lvl[id];ch0=true;}};for(const P of peers.values())if(P.v)one(P.id,P.v.an);if(V.ma)one('me',V.mic&&V.mic.enabled?V.ma:null);if(V.lvl.me&&!(V.mic&&V.mic.enabled)){delete V.lvl.me;ch0=true;}if(ch0)vTell();},125);}
+  function vMode(d){const was=V.mode;V.mode=room?d.mode|0:0;const eco=d.eco?1:0,ch0=eco!==V.eco;V.eco=eco;if(d.vol!=null)V.vol=d.vol;if(d.mute)V.mute=new Set(d.mute);if(!V.mode){for(const P of peers.values()){if(P.v)vNote(P,{k:'x'});vDrop(P);}vStop();V.err='';if(was)vTell();return;}
+    vCtx();if(ch0)for(const P of peers.values())vTune(P);if(V.mode===2){V.off=0;vMic();}if(V.mic)V.mic.enabled=V.mode===2?!V.off:!!V.talk;for(const P of peers.values())if(P.open&&!P.v)vWant(P);vApply();vTell();}
+  const vCare=setInterval(()=>{if(!V.mode||!room)return;for(const P of peers.values()){if(!P.open)continue;const v=P.v;if(!v){if(Date.now()-(P.vt||0)>7000){P.vt=Date.now();vWant(P);}}else if(v.pc.connectionState!=='connected'&&Date.now()-v.t>16000){vDrop(P);P.vt=Date.now();}}},3000);
   /* раз в 2,5 с смотрим, кому ещё надо дозвониться */
   const care=setInterval(()=>{if(!room||!sid)return;for(const P of peers.values()){if(P.open)continue;const age=Date.now()-P.t;if(P.init&&age>(P.n<4?9000:25000))offer(P);else if(!P.init&&age>12000&&P.pc){wipe(P);P.t=Date.now();}}},2500);
   /* ---------- комната ---------- */
   function apply(r){if(!r||!r.rooms)return;tell('rooms',{rooms:r.rooms});if(!room)return;const R=r.rooms.find(q=>q.id===room);
     if(!R||R.mine==null){const was=ask?'denied':'out';quit();tell('left',{why:was});return;}
     if(R.mine==='ask'){ask=1;return;}ask=0;if(R.sid&&R.sid!==sid)openCh(R.sid);ensure(R.crew||[]);tell('crew',{room,crew:R.crew,host:R.host,private:R.private,cfg:R.cfg,asks:R.asks,state:R.state,me:pid,uid});}
-  function quit(){room=0;ask=0;clearInterval(beat);beat=0;closeCh();}
+  function quit(){room=0;ask=0;clearInterval(beat);beat=0;closeCh();V.mode=0;vStop();}
   async function pulse(){if(!room)return;const r=await rpc('beat',{p_room:room,p_ch:o.charNow||null});if(!room)return;if(r.ok)apply(r);else if(r.message==='out'||r.message==='closed'){const a=ask;quit();tell('left',{why:r.message==='closed'?'closed':a?'denied':'out'});}else tell('net',{bad:true});}
   let poll=0;
   async function on(d){if(dead)return;const id=d.id;const back=(r,x)=>tell('re',Object.assign({id,op:d.op},r,x||{}));
     if(d.op==='tx'){if(d.r)d.d='!'+(++num)+'|'+d.d;if(d.to){const P=peers.get(d.to);if(P)sendTo(P,d.d,d.r);}else for(const P of peers.values())sendTo(P,d.d,d.r);return;}
+    if(d.op==='voice'){vMode(d);return;}
+    if(d.op==='ptt'){V.talk=d.on?1:0;if(d.on){vCtx();if(V.mode===2){V.off=V.off?0:1;}if(!V.mic){if(V.mode)vMic();}}if(V.mic)V.mic.enabled=V.mode===2?!V.off:!!V.talk;vTell();return;}
+    if(d.op==='vpos'){V.gain=d.g||{};vApply();return;}
     if(d.op==='hello'){const r=await rpc('hello');if(r.ok)uid=r.uid;back(r,{pid});return;}
     if(d.op==='watch'){clearInterval(poll);poll=0;if(d.on){const f=async()=>{const r=await rpc('list');if(poll&&!room)apply(r);};poll=setInterval(f,3500);f();}return;}
     if(d.op==='join'){if(!window.RTCPeerConnection){back({ok:false,message:'nortc'});return;}const r=await rpc('join',{p_room:d.room,p_pid:pid,p_private:!!d.private});back(r);if(r.ok){room=d.room;ask=r.status==='ask'?1:0;clearInterval(beat);beat=setInterval(pulse,ask?3000:4500);apply(r);}return;}
@@ -74,6 +109,6 @@ function start(o){
     if(d.op==='quest'){back(await rpc('quest',{p_quest:String(d.q||''),p_n:d.n|0}));return;}
     if(d.op==='stat'){rpc('stat',{p_best:d.best|0,p_saves:d.saves|0});return;}}
   const bye=()=>{if(room){try{rpc('leave');}catch(e){}}};addEventListener('pagehide',bye);
-  return{on,stop(){if(dead)return;bye();quit();dead=true;clearInterval(care);clearInterval(poll);removeEventListener('pagehide',bye);},_peers:peers,pid};}
+  return{on,stop(){if(dead)return;bye();quit();dead=true;clearInterval(care);clearInterval(vCare);clearInterval(poll);if(V.ctx)try{V.ctx.close();}catch(e){}removeEventListener('pagehide',bye);},_peers:peers,_v:V,pid};}
 window.HOTELCOOP={start};
 })();

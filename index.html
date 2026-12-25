@@ -4154,8 +4154,12 @@ function applyOnlineBadges(){
   
 /* пока одна игра открывается или уже открыта, вторую не запускаем: иначе нижняя остаётся в своём меню, играет музыку и рисует кадры */
 let gameOpening=0;
+/* вкладку могли открыть ещё до обновления сайта: тогда игра приходит новая, а страница вокруг неё старая. Сверяем метку страницы и обновляемся перед запуском игры */
+const SITEV={tag:null,at:0,old:false,async ask(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),1500);const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store',signal:c.signal});clearTimeout(t);this.at=Date.now();return r.ok?r.headers.get('etag'):null;}catch(_){return null;}},async check(){const e=await this.ask();if(!e)return this.old;if(!this.tag)this.tag=e;else if(e!==this.tag)this.old=true;return this.old;}};
+setTimeout(()=>SITEV.check(),2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-SITEV.at>300000)SITEV.check();});
 async function openInstalledGame(gameId,streamOpts){
   if(document.getElementById('pg-frame'))return;
+  if(!(streamOpts&&streamOpts.stream)&&(SITEV.old||SITEV.tag&&Date.now()-SITEV.at>60000&&await SITEV.check())){showToast('✨ Сайт обновился. Перезагружаю страницу, потом открой игру снова');setTimeout(()=>location.reload(),1300);return;}
   if(gameOpening){if(Date.now()-gameOpening>1200)showToast('⏳ Игра уже открывается…');return;}
   const opening=gameOpening=Date.now(),opened=()=>{if(gameOpening===opening)gameOpening=0;};
   try{
@@ -16549,7 +16553,7 @@ window.freshProfileThrottled=function(){
 <link rel="stylesheet" href="media/hotel-launch.css?v=1">
 <script src="media/hotel-launch.js?v=2" defer></script>
 <script src="media/promo-admin.js?v=1" defer></script>
-<script src="media/hotel-coop.js?v=1" defer></script>
+<script src="media/hotel-coop.js?v=2" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
 <script src="media/snow.js?v=7" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
