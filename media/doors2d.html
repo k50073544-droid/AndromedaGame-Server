@@ -27028,7 +27028,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 18:06'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 18:16'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -30367,17 +30367,12 @@ function tab116(){const run=MP.st==='run',q=MP.quota,E=mpEsc;let h='<h5>КТО �
 /* монстр из общей вкладки тоже не приходит туда, где негде спрятаться */
 {const _s=spawn12;spawn12=function(f,k,R,o){if(o&&o.force&&mpHost()&&(k==='rush'||k==='ambush')&&run12()&&!cap116(MP.all[tn12()])){toast('В этой комнате негде спрятаться, монстр не придёт',2000);return false;}return _s(f,k,R,o);};}
 
-/* ================= 117. ЧЕСТНЫЕ ПРЯТКИ =================
-   Шквал и Маятник забирают только того, кого видят. Стены и закрытые двери взгляд не пропускают,
-   поэтому за углом или в подсобке можно переждать и без шкафа. */
-function sees117(x0,y0,x1,y1){if(!M)return true;const S=getSegs(),dx=x1-x0,dy=y1-y0;for(let i=0;i<S.length;i++){const s=S[i],ex=s[2]-s[0],ey=s[3]-s[1],den=dx*ey-dy*ex;if(den<1e-6&&den>-1e-6)continue;const qx=s[0]-x0,qy=s[1]-y0,t=(qx*ey-qy*ex)/den;if(t<=.002||t>=.998)continue;const u=(qx*dy-qy*dx)/den;if(u>=0&&u<=1)return false;}return true;}
-/* ps и sp — где монстр был и где на его пути ближайшая к игроку точка. Поймать он может, когда поравнялся и видел игрока только что */
-const RNG117=T*11;
-function catch117(m,ps,sp){const k=m.pass+'|'+m.dir;if(m.k117!==k){m.k117=k;m.saw=-9;m.by117=0;}if(m.hit||!m.rooms.includes(roomAtP()))return false;const d=Math.hypot(m.x-P.x,m.y-P.y),by=(ps-sp)*(m.s-sp)<=0;
- if(P.hidden){if(by)m.hit=true;return false;}if(by)m.by117=1;if(d<RNG117&&sees117(m.x,m.y,P.x,P.y-8))m.saw=tNow;
- if(tNow-m.saw<.22&&(by||m.by117&&d<T*3||d<T*1.4)){m.hit=true;return true;}return false;}
-/* Часовщик тоже замечает движение, только если от его часов тебя видно */
-{const _c=upClock;upClock=function(m,dt){const f=m.f;if(f&&m.ph==='look'&&!sees117(f.x+f.w/2,f.y+f.h+8,P.x,P.y-8)){m.lx=P.x;m.ly=P.y;}return _c(m,dt);};}
+/* ================= 117. ШКВАЛ И МАЯТНИК: ПРОСТО РАССТОЯНИЕ =================
+   Пролетая мимо, монстр забирает того, кто ближе пяти клеток к его пути и не спрятался. Стены не считаются.
+   Часовщика это не касается: он замечает движение где угодно в своей комнате. */
+const NEAR117=T*5;
+function catch117(m,ps,sp){if(m.hit||!m.rooms.includes(roomAtP()))return false;const by=(ps-sp)*(m.s-sp)<=0;if(P.hidden){if(by)m.hit=true;return false;}
+ const q=pathAt(m,sp);if(by&&Math.hypot(q[0]-P.x,q[1]-P.y)<NEAR117||Math.hypot(m.x-P.x,m.y-P.y)<T*1.4){m.hit=true;return true;}return false;}
 /* ---------- Клуберт: примерно раз в тридцать комнат, а не в каждой восьмой ---------- */
 const SP117={p:.011,gap:12};let spN117=-99;
 spiderTry=(_s=>function(f){const fo=MON.force.spider;if(!fo){if(mode!=='run'||RUN.cur<6)return false;if(RUN.cur<spN117)spN117=-99;if(RUN.cur-spN117<SP117.gap)return false;}const r=_s(f);if(r)spN117=RUN.cur;return r;})(spiderTry);
