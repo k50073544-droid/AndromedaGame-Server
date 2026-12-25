@@ -13699,11 +13699,11 @@ function mwTick(dt,t){if(!(mode==='menu'&&state==='menu'))return;
   /* ожидание */
   const idle=t-(MW.lastIn||0);if(MW.lastIn==null)MW.lastIn=t;
   if(idle>60&&!MW.idle60&&!MW.busy&&!MW.journal){MW.idle60=1;mwTrig('idle60',{nf:1});}
-  if(idle>180&&!MW.idle180&&!MW.busy&&!MW.journal){MW.idle180=1;mwTrig('idle180',{nf:1});}
+  if(idle>90&&!MW.idle180&&!MW.busy&&!MW.journal){MW.idle180=1;mwTrig('idle180',{nf:1});}
   if(idle<1){MW.idle60=0;MW.idle180=0;}
   /* случайные появления (чаще — ещё не найденные) */
-  MW.ambT=(MW.ambT==null?mrn(18,30):MW.ambT)-dt;if(MW.ambT<=0){MW.ambT=mrn(22,40);if(!shOccupied()&&!EG.st&&!MW.journal){const eg=MW_EGGS.filter(e=>e.amb),nf=eg.filter(e=>!MWS.f[e.id]);
-    if(nf.length&&Math.random()<0.6){const e=mpk(nf);v3AmbHook(e.id);mwTrig(e.id,{nf:1});}else{const all=eg.concat(MW_AMBX.filter(e=>!e.rare||Math.random()<0.3)),e=mpk(all);if(e){if(e.amb&&!MWS.f[e.id])v3AmbHook(e.id);MW.busy++;mwRun((function*(){try{yield* e.run();}finally{MW.busy--;}})());}}}}
+  MW.ambT=(MW.ambT==null?mrn(18,30):MW.ambT)-dt;if(MW.ambT<=0){MW.ambT=MW_EGGS.some(e=>e.amb&&!MWS.f[e.id])?mrn(14,24):mrn(22,40);if(!shOccupied()&&!EG.st&&!MW.journal){const eg=MW_EGGS.filter(e=>e.amb),nf=eg.filter(e=>!MWS.f[e.id]);
+    if(nf.length&&Math.random()<0.85){const e=mpk(nf);v3AmbHook(e.id);mwTrig(e.id,{nf:1});}else{const all=eg.concat(MW_AMBX.filter(e=>!e.rare||Math.random()<0.3)),e=mpk(all);if(e){if(e.amb&&!MWS.f[e.id])v3AmbHook(e.id);MW.busy++;mwRun((function*(){try{yield* e.run();}finally{MW.busy--;}})());}}}}
   /* погоня (своя механика: иногда Извилина гонится за Шини) */
   MW.chT=(MW.chT==null?mrn(50,90):MW.chT)-dt;if(MW.chT<=0){MW.chT=mrn(70,130);if(!EG.st&&!shOccupied()&&!MW.journal)mwRun(eggChase(),1);}
   try{v3Tick(dt);}catch(e){console.error(e);}}
@@ -14412,14 +14412,16 @@ function v4Hull(P){if(P.length<3)return null;const a=P.slice().sort((p,q)=>p[0]-
 function v4LmClip(g){return;if(!V3.furn)return;const H=V3.furn.filter(p=>p.k&&p.a>0.5&&p.hull&&p.hull.length>2);if(!H.length)return;g.beginPath();g.rect(-1e4,-1e4,3e4,3e4);
   for(const p of H){const h=p.hull;g.moveTo(h[0][0],h[0][1]);for(let i=1;i<h.length;i++)g.lineTo(h[i][0],h[i][1]);g.closePath();}g.clip('evenodd');}
 /* ===================== v4: тайники вместо подарков на стойке ===================== */
-const V4={izHead:null,force:null,fuse:null,glint:null,moth:null,mothGo:0,lamp:[],star:0,starT:0,peekT:mrn(35,60),glintT:mrn(150,260),tsT:mrn(14,24),hit:{},lant:0,bl:0,rail:null,pk:0,treeLit:0,at:null};
+const V4={izHead:null,force:null,fuse:null,glint:null,moth:null,mothGo:0,lamp:[],star:0,starT:0,peekT:mrn(35,60),glintT:mrn(40,80),tsT:mrn(14,24),hit:{},lant:0,bl:0,rail:null,pk:0,treeLit:0,at:null};
 /* окна времени (локальное время игрока; сервер проверяет то же самое) */
-function v4Win(id){const d=new Date(),h=d.getHours(),m=d.getMinutes(),mo=d.getMonth()+1,dd=d.getDate(),wd=d.getDay();
-  switch(id){case 'midnight':return h===0;case 'leet':return h===13&&m===37;case 'morning':return h>=6&&h<10;case 'night':return h>=2&&h<5;case 'friday':return wd===5&&h>=18;case 'weekend':return wd===6||wd===0;
+/* днём (6–18) и вечером (18–6) в коридоре свои находки, каждый день; в сам праздник они стоят целый день. То же самое проверяет сервер */
+function v4Win(id){if(v4Hol(id))return true;const d=new Date(),h=d.getHours(),m=d.getMinutes(),day=h>=6&&h<18;switch(id){case 'leet':return m>=37&&m<42;case 'morning':case 'weekend':case 'valentine':case 'newyear':return day;case 'midnight':case 'night':case 'friday':case 'halloween':case 'bday':return !day;}return false;}
+function v4Hol(id){const d=new Date(),h=d.getHours(),mo=d.getMonth()+1,dd=d.getDate(),wd=d.getDay();
+  switch(id){case 'weekend':return wd===6||wd===0;
   case 'newyear':return (mo===12&&dd>=25)||(mo===1&&dd<=7);case 'valentine':return mo===2&&dd===14;case 'halloween':return (mo===10&&dd>=25)||(mo===11&&dd<=2);case 'bday':return bday13();}return false;}
 function bday13(){const n=Date.now(),s=Date.UTC(new Date(n).getUTCFullYear(),11,25,12);return n>=s&&n<s+3*864e5;}
 function v4Act(id){return V4.force===id||(v4Win(id)&&!MWS.f[id]);}
-function v4Deco(id){return V4.force===id||v4Win(id);}
+const DK22={};function v4Deco(id){if(V4.force===id||v4Hol(id))return true;if(!v4Win(id))return DK22[id]=false;if(!MWS.f[id])DK22[id]=true;return !!DK22[id];}
 /* лоток и посылки больше не используются */
 function v3FillDeliveries(){V3.dq=[];}
 function v3Deliver(){}
@@ -14557,7 +14559,7 @@ function v4Tick(dt){
   if(V3.blink&&!V4.bl)V4.bl=1;if(!V3.blink&&V4.bl){V4.bl=0;if(!V4.fuse&&Math.random()<(MWS.f.fuse?0.2:0.65)){V4.fuse={t:0};mwSnd('zap',0.6);}}
   if(V4.fuse){V4.fuse.t+=dt;V4.fuse.z=(V4.fuse.z||0)-dt;if(V4.fuse.z<=0){V4.fuse.z=mrn(1.2,2.2);mwSnd('zap',0.35);}if(V4.fuse.t>11&&!V4.fuse.fix)V4.fuse=null;}
   /* блеск на ковре */
-  V4.glintT-=dt;if(V4.glintT<=0){V4.glintT=MWS.f.glint?mrn(400,700):mrn(150,260);if(!MW.busy&&!MW.journal&&!V4.glint)V4.glint={X:mrn(-0.4,0.4),z:mrn(5.5,8.5),t:0};}
+  V4.glintT-=dt;if(V4.glintT<=0){V4.glintT=MWS.f.glint?mrn(400,700):mrn(50,90);if(!MW.busy&&!MW.journal&&!V4.glint)V4.glint={X:mrn(-0.4,0.4),z:mrn(5.5,8.5),t:0};}
   if(V4.glint){V4.glint.t+=dt;if(V4.glint.t>7)V4.glint=null;}
   /* фонарь в темноте */
   V4.lant=V4.force==='lantern'||(v3Dark()&&V3.darkT>2.5&&!MWS.f.lantern);
@@ -14567,7 +14569,7 @@ function v4Tick(dt){
   if(V4.star&&MW.t-V4.starT>6)v4StarsReset();
   if(V4.pw>0)V4.pw=Math.max(0,V4.pw-dt*2);
   /* праздничные сценки */
-  V4.tsT-=dt;if(V4.tsT<=0){V4.tsT=mrn(30,55);if(!shOccupied()&&!EG.st&&!MW.journal&&!MSV.test)for(const id of ['bday','friday','weekend'])if(v4Act(id)){v4Scene(id);break;}}}
+  V4.tsT-=dt;if(V4.tsT<=0){V4.tsT=shOccupied()||EG.st?2:mrn(28,45);if(!shOccupied()&&!EG.st&&!MW.journal&&!MSV.test){const L=['bday','friday','weekend'].filter(v4Act);if(L.length)v4Scene(mpk(L));}}}
 /* ---------- касания ---------- */
 function v4Hit(x,y){if(V4.moth&&V4.mothXY&&!V4.mothGo&&Math.hypot(x-V4.mothXY[0],y-V4.mothXY[1])<Math.max(26,H*0.045))return {type:'v4',id:'moth'};
   for(const id in V4.hit){const b=V4.hit[id];if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3])return {type:'v4',id};}
@@ -27037,7 +27039,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 23:18'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 23:59'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -31461,6 +31463,21 @@ const my128=document.createElement('span');my128.className='st128';$('hudL').pre
  MP.ev.sc=(d,R)=>{if(d.s!==SC128.sd)return;SC128.m.set(R.pid,Math.max(SC128.m.get(R.pid)||0,d.v|0));if(d.y>(MP.cSt||0)){MP.cSt=d.y|0;SC128.m.set(MP.me,MP.cSt);}mpHud(1);};
  const _h=mpHud;mpHud=function(on){const r=_h.apply(this,arguments),run=MP.st==='run',a=run?'★ '+(MP.cSt||0):'';if(my128.textContent!==a)my128.textContent=a;
   for(const[p,n]of hd7){if(!n.s8){n.s8=document.createElement('span');n.s8.className='st128';n.el.append(n.s8);}const v=run?'★ '+(SC128.m.get(p)||0):'';if(n.s8.textContent!==v)n.s8.textContent=v;}return r;};}
+
+
+/* ================= 128. КЛЮЧИ БЕЗ ДОЛГОГО ОЖИДАНИЯ ================= */
+for(const[id,o]of Object.entries({
+ morning:{hint:'Днём, с 6 до 18, у двери 006 лежит свежая газета. Нажми на неё'},
+ weekend:{name:'Забег по коридору',hint:'Днём, с 6 до 18, в коридоре устраивают забег. Нажми на Андру',desc:'Андра и Шини бегут наперегонки'},
+ valentine:{name:'Шарик-сердце',hint:'Днём, с 6 до 18, к двери 002 привязан шарик-сердце. Нажми на него'},
+ newyear:{hint:'Днём, с 6 до 18, справа стоит ёлка. Нажми на неё и зажги звезду'},
+ midnight:{hint:'Вечером и ночью, с 18 до 6, в коридоре стоят часы. Нажми на них'},
+ night:{hint:'Вечером и ночью, с 18 до 6, по коридору плывёт свеча. Задуй её'},
+ friday:{name:'Вечер пиццы',hint:'Вечером и ночью, с 18 до 6, Шини иногда несёт пиццу. Нажми на неё'},
+ halloween:{hint:'Вечером и ночью, с 18 до 6, у двери 005 стоит тыква. Постучи по ней трижды'},
+ bday:{hint:'Вечером и ночью, с 18 до 6, в коридоре праздник. Нажми на Извилину, пока все танцуют'},
+ leet:{hint:'Каждый час, с 37-й по 41-ю минуту, табличка над дальней дверью сходит с ума. Постучи в дверь'},
+ idle180:{hint:'Не трогай меню полторы минуты, и все уснут. Разбуди их касанием'}})){const e=mwEgg(id);if(e)Object.assign(e,o);else console.error('m128: нет ключа '+id);}
 
 })();
 </script>
