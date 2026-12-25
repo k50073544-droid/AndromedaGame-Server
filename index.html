@@ -4267,7 +4267,7 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     };
     if(g.code?.type==='doors2d')window.addEventListener('message',onHotelEgg);
     /* «Отель» вместе: две комнаты по три человека. Кого пускать, решает сервер (hotel_mp_who), здесь только связь */
-    const hotelCoop=g.code?.type==='doors2d'&&currentUser&&!demo&&window.HOTELCOOP?HOTELCOOP.start({sb,ice:window.HOTEL_ICE||[],send:m=>toGame(m)}):null;
+    const hotelCoop=g.code?.type==='doors2d'&&currentUser&&window.HOTELCOOP?HOTELCOOP.start({sb,ice:window.HOTEL_ICE||[],send:m=>toGame(m)}):null;
     const onHotelCoop=e=>{if(hotelCoop&&e.data?.type==='coop'&&(e.source===iframe.contentWindow||e.source===frameWin))hotelCoop.on(e.data);};
     if(hotelCoop)window.addEventListener('message',onHotelCoop);
     // Личные досье. В iframe нет доступа к localStorage, аккаунты разделяет хост.
@@ -16553,7 +16553,7 @@ window.freshProfileThrottled=function(){
 <link rel="stylesheet" href="media/hotel-launch.css?v=1">
 <script src="media/hotel-launch.js?v=2" defer></script>
 <script src="media/promo-admin.js?v=1" defer></script>
-<script src="media/hotel-coop.js?v=4" defer></script>
+<script src="media/hotel-coop.js?v=5" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
 <script src="media/snow.js?v=7" defer></script>
 <script src="media/newyear.js?v=1" defer></script>

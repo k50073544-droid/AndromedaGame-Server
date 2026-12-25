@@ -4,7 +4,7 @@ const CLOSED={ok:false,message:'closed'};
 function start(o){
   /* o: sb, frame, ice, send(msg) — сообщение в игру */
   const sb=o.sb,pid=Math.random().toString(36).slice(2,8)+'-'+Date.now().toString(36).slice(-5);
-  let room=0,sid=null,ch=null,chOk=false,beat=0,dead=false,uid=null,look=0,ask=0;
+  let hiT=0,room=0,sid=null,ch=null,chOk=false,beat=0,dead=false,uid=null,look=0,ask=0;
   const peers=new Map();/* pid → {pc,r,u,open,init,ice:[],t,name,uid} */
   const tell=(ev,d)=>{if(!dead)o.send(Object.assign({type:'coop',ev},d||{}));};
   const rpc=async(fn,a)=>{let tm;try{const r=await Promise.race([sb.rpc('hotel_mp_'+fn,a||{}),new Promise((_,j)=>{tm=setTimeout(()=>j(new Error('timeout')),12000);})]);clearTimeout(tm);if(r&&!r.error&&r.data)return r.data;return{ok:false,message:'net',detail:String(r&&r.error&&r.error.message||'')};}catch(e){clearTimeout(tm);return{ok:false,message:'net'};}};
@@ -13,10 +13,10 @@ function start(o){
   const cast=(to,k,d)=>{if(!ch||!chOk)return false;try{ch.send({type:'broadcast',event:'c',payload:{f:pid,t:to,k,d}});const n=Math.max(1,peers.size);US.m+=1+n;US.b+=n*(160+(d&&d.d?d.d.length:d?JSON.stringify(d).length:0));return true;}catch(e){return false;}};
   function openCh(s){closeCh();sid=s;ch=sb.channel('hotel-coop-'+s,{config:{broadcast:{self:false,ack:false}}});const me=ch;
     ch.on('broadcast',{event:'c'},m=>{if(ch===me)onCast(m&&m.payload);});
-    ch.subscribe(st=>{if(ch!==me)return;if(st==='SUBSCRIBED'){chOk=true;cast('*','hi',0);}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')chOk=false;});}
+    ch.subscribe(st=>{if(ch!==me)return;if(st==='SUBSCRIBED'){chOk=true;cast('*','hi',0);/* что не ушло, пока канал открывался */for(const P of peers.values())if(!P.open)for(const q of P.sent.slice(-24))cast(P.id,'d',{o:pid,d:q[1]});}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')chOk=false;});}
   function closeCh(){if(ch){const c=ch;ch=null;chOk=false;try{sb.removeChannel(c);}catch(e){}}for(const p of[...peers.keys()])drop(p);sid=null;}
   function onCast(m){if(!m||m.f===pid||m.t!==pid&&m.t!=='*')return;const P=peers.get(m.f);
-    if(m.k==='hi'){const q=peers.get(m.f);if(q&&!q.open&&q.init&&Date.now()-q.t>2500){offer(q);}return;}
+    if(m.k==='hi'){const q=peers.get(m.f);/* незнакомый: он только что вошёл, сразу сверяем состав, чтобы он увидел всех, выходя из лифта */if(!q){const n=Date.now();if(n-hiT>700){hiT=n;pulse();}return;}if(!q.open&&q.init&&Date.now()-q.t>2500){offer(q);}return;}
     if(m.k==='d'){if(m.d&&typeof m.d.d==='string')rx(m.d.o||m.f,m.d.d);return;}
     if(!P)return;
     if(m.k==='offer')onOffer(P,m.d);else if(m.k==='answer')onAnswer(P,m.d);else if(m.k==='ice')for(const c of m.d)addIce(P,c);}
@@ -50,10 +50,10 @@ function start(o){
     /* напрямую не вышло: через третьего игрока, а если и его нет — через сервер сайта, но реже */
     let Q=null;for(const q of peers.values())if(q!==P&&q.open){Q=q;break;}
     if(rel){if(Q)raw(Q,'>'+P.id+'|'+pid+'|1|'+d,1);else cast(P.id,'d',{o:pid,d});return;}
-    if(Q&&n-P.t>2500){raw(Q,'>'+P.id+'|'+pid+'|0|'+d,0);return;}
-    if(n-P.t>5000&&n-P.ot>(V.eco?520:220)){P.ot=n;cast(P.id,'d',{o:pid,d});}}
+    if(Q&&n-P.t>1200){raw(Q,'>'+P.id+'|'+pid+'|0|'+d,0);return;}
+    if(n-P.t>1800&&n-P.ot>(V.eco?520:220)){P.ot=n;cast(P.id,'d',{o:pid,d});}}
   /* положение игрока тем, до кого нет прямой дороги, уходит одним сообщением на всех */
-  function all(d,rel){const n=Date.now(),L=[...peers.values()];if(!rel&&L.length>1&&L.every(P=>!P.open&&n-P.t>5000)){if(n-L[0].ot>(V.eco?520:220)){for(const P of L)P.ot=n;cast('*','d',{o:pid,d});}return;}for(const P of L)sendTo(P,d,rel);}
+  function all(d,rel){const n=Date.now(),L=[...peers.values()];if(!rel&&L.length>1&&L.every(P=>!P.open&&n-P.t>1800)){if(n-L[0].ot>(V.eco?520:220)){for(const P of L)P.ot=n;cast('*','d',{o:pid,d});}return;}for(const P of L)sendTo(P,d,rel);}
   /* ---------- голос ----------
      Отдельное соединение на каждую пару: если звук оборвётся, игра этого не заметит. Договариваемся по уже открытому прямому каналу, сервер сайта в этом не участвует. */
   const V={mode:0,eco:0,vol:.8,mute:new Set(),mic:null,asking:0,talk:0,ctx:null,head:0,rt:0,gain:{},lvl:{},err:'',tm:0};
