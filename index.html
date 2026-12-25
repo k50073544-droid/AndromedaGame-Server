@@ -4231,9 +4231,11 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     // В sandbox игры localStorage недоступен. Храним только ожидающие подтверждения ключи.
     const eggOwner=()=>currentUser?.id?'u.'+currentUser.id:currentGuestData?.id?'g.'+currentGuestData.id:null;
     const owner=eggOwner();
-    const eggStore='hotel.pending.v1.'+owner;
+    /* гостевой профиль может появиться уже после открытия игры, поэтому владельца ключей каждый раз смотрим заново */
+    const eggMine=()=>owner||eggOwner();
     function pendingEggs(add,remove){
-      if(!owner)return [];
+      if(!eggMine())return [];
+      const eggStore='hotel.pending.v1.'+eggMine();
       try{
         const saved=JSON.parse(localStorage.getItem(eggStore)||'[]');
         const q=new Set(Array.isArray(saved)?saved:[]);
@@ -4256,13 +4258,13 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
         'andra-doors-eggs-reset':['doors_eggs_reset',{p_guest_id:gid}]
       };
       if(!Object.hasOwn(rpc,t))return;
-      if(owner!==eggOwner()){toGame({type:t+'-result',egg,request,success:false,message:'need_login'});return;}
+      if(!eggOwner()||eggMine()!==eggOwner()){toGame({type:t+'-result',egg,request,success:false,message:owner&&!eggOwner()?'net':'need_login'});return;}
       let r;
       try{const q=await sb.rpc(...rpc[t]);if(!q.error)r=q.data;}catch(_){}
       if(!r)r={success:false,message:'net'};
       if(t==='andra-doors-eggs'&&r.success)r.pending=pendingEggs(null,Object.keys(r.found||{}));
       if(t==='andra-doors-egg'&&(r.success||['cond','bad_egg'].includes(r.message)))pendingEggs(null,[egg]);
-      if(t==='andra-doors-eggs-reset'&&r.success){try{localStorage.removeItem(eggStore);}catch(_){}}
+      if(t==='andra-doors-eggs-reset'&&r.success){try{localStorage.removeItem('hotel.pending.v1.'+eggMine());}catch(_){}}
       toGame({type:t+'-result',egg,request,...r});
     };
     if(g.code?.type==='doors2d')window.addEventListener('message',onHotelEgg);
