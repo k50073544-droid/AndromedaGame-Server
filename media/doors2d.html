@@ -13536,7 +13536,7 @@ MW_EGGS=[
 {id:'newyear',ic:'🎄',name:'Новый год',hint:'В конце декабря — начале января',desc:'Снег и подарки',run:function*(){MW.snow=2;const a=mwActor('andra',{X:-1.1,z:zFloor()+0.6,prop:'gift',propX:10});mwSay(a,'С Новым годом!',2);yield mwGo(a,0,a.z,0.9);mwHop(a,60);confetti(0,0.2,a.z,40);yield 1.4;yield mwGo(a,1.1,a.z,0.9);mwKill(a);yield 4;MW.snow=0;}},
 {id:'valentine',ic:'💘',name:'14 февраля',hint:'В день всех влюблённых',desc:'Андра принёс Шини цветы',run:function*(){const a=mwActor('andra',{X:0.1,z:9,prop:'flowers',propX:10});yield mwGo(a,0.58,dzc(2)+0.08,1);a.dir=0.8;a.lockDir=1;yield* shPeekSay('Это мне?!',{lx:-0.8,ly:0.4,d:2.6,f:(T)=>{T.lid=0.25;}});hearts(0.8,0.2,dzc(2),14);mwSnd('heart');a.prop=null;a.lockDir=0;yield* walkAway(a,1);}},
 {id:'halloween',ic:'🎃',name:'Хэллоуин',hint:'В конце октября',desc:'Привидение настоящее?',run:function*(){mwSnd('spooky');const a=mwActor('iz',{X:-1.1,z:5,sheet:1});mwSay(a,'Сладость или гадость!',2);yield mwGo(a,1.1,5,0.5);mwKill(a);}},
-{id:'bday',ic:'🎂',name:'День отеля',hint:'В начале ноября отель празднует',desc:'Торт со свечой',run:function*(){const a=mwActor('shini',{X:0,z:10,prop:'cake',alpha:0});yield* fadeIn(a);yield mwGo(a,0,zFloor()+0.6,0.8);mwSay(a,'С днём рождения, Отель!',2.2);confetti(0,0.1,a.z,50);mwSnd('tada');yield 2.4;yield* walkAway(a,1);}},
+{id:'bday',ic:'🎂',name:'День отеля',hint:'В конце декабря отель празднует',desc:'Торт со свечой',run:function*(){const a=mwActor('shini',{X:0,z:10,prop:'cake',alpha:0});yield* fadeIn(a);yield mwGo(a,0,zFloor()+0.6,0.8);mwSay(a,'С днём рождения, Отель!',2.2);confetti(0,0.1,a.z,50);mwSnd('tada');yield 2.4;yield* walkAway(a,1);}},
 {id:'weekend',ic:'🛋',name:'Выходные',hint:'Загляни в субботу или воскресенье',desc:'Извилина отдыхает',run:function*(){const a=mwActor('iz',{X:0.4,z:5.5,alpha:0});yield* fadeIn(a);a.fn=(a)=>{a.blink=1;if(Math.random()<0.02)mwFx('zz',a.X,0.3,a.z,{vy:-0.2,l:1.6,s:0.03});};mwSnd('snore');yield 5;yield* fadeKill(a);}},
 /* ---- время в меню и прогресс ---- */
 {id:'idle60',ic:'👆',name:'Ты тут?',hint:'Просто постой в меню минуту',desc:'Извилина постучал в экран',run:function*(){const a=mwActor('iz',{X:0.1,z:9,alpha:0});mwRun(fadeIn(a));yield mwGo(a,0,1.25,1.4);for(let i=0;i<3;i++){mwSnd('knock',0.6);mwFx('ring',W/2+mrn(-20,20),H*0.45,1,{scr:1,front:1,s:30,l:0.5});MW.shk=0.08;yield 0.3;}mwSay(a,'Эй! Ты тут?',1.8);yield 2;yield* walkAway(a,1.2);}},
@@ -13900,7 +13900,7 @@ function v3AmbAttach(){const q=V3.ambEgg;if(!q)return;if(MW.t-q.t>16){V3.ambEgg=
 function v3FillDeliveries(){const q=[];if(!MWS.f.first)q.push('first');if(lsGet('d2d_tut')==='1')q.push('tutdone');if(mwGetC('runs')>=5)q.push('tries5');if(INF.best>=10)q.push('best10');if(INF.best>=25)q.push('best25');if(INF.best>=50)q.push('best50');if(mwGetC('visits')>=10)q.push('visits10');
   const d=new Date(),h=d.getHours(),m=d.getMinutes(),mo=d.getMonth()+1,dd=d.getDate(),wd=d.getDay();
   if(h===0)q.push('midnight');if(h===13&&m===37)q.push('leet');if(h>=6&&h<10)q.push('morning');if(h>=2&&h<5)q.push('night');if(wd===5&&h>=18)q.push('friday');if(wd===6||wd===0)q.push('weekend');
-  if((mo===12&&dd>=25)||(mo===1&&dd<=7))q.push('newyear');if(mo===2&&dd===14)q.push('valentine');if((mo===10&&dd>=25)||(mo===11&&dd<=2))q.push('halloween');if(mo===11&&dd>=6&&dd<=8)q.push('bday');
+  if((mo===12&&dd>=25)||(mo===1&&dd<=7))q.push('newyear');if(mo===2&&dd===14)q.push('valentine');if((mo===10&&dd>=25)||(mo===11&&dd<=2))q.push('halloween');if(bday13())q.push('bday');
   V3.dq=V3.dq.filter(id=>(q.includes(id)||id==='lantern')&&!MWS.f[id]);for(const id of q)v3Deliver(id);}
 /* ---------- ежекадровые события v3 ---------- */
 function v3Tick(dt){if(!V3.furn)v3FurnInit();v3FurnStep(dt);v3FlyStep(dt);v3BlinkStep(dt);v3AmbAttach();
@@ -14410,7 +14410,8 @@ const V4={izHead:null,force:null,fuse:null,glint:null,moth:null,mothGo:0,lamp:[]
 /* окна времени (локальное время игрока; сервер проверяет то же самое) */
 function v4Win(id){const d=new Date(),h=d.getHours(),m=d.getMinutes(),mo=d.getMonth()+1,dd=d.getDate(),wd=d.getDay();
   switch(id){case 'midnight':return h===0;case 'leet':return h===13&&m===37;case 'morning':return h>=6&&h<10;case 'night':return h>=2&&h<5;case 'friday':return wd===5&&h>=18;case 'weekend':return wd===6||wd===0;
-  case 'newyear':return (mo===12&&dd>=25)||(mo===1&&dd<=7);case 'valentine':return mo===2&&dd===14;case 'halloween':return (mo===10&&dd>=25)||(mo===11&&dd<=2);case 'bday':return mo===11&&dd>=6&&dd<=8;}return false;}
+  case 'newyear':return (mo===12&&dd>=25)||(mo===1&&dd<=7);case 'valentine':return mo===2&&dd===14;case 'halloween':return (mo===10&&dd>=25)||(mo===11&&dd<=2);case 'bday':return bday13();}return false;}
+function bday13(){const n=Date.now(),s=Date.UTC(new Date(n).getUTCFullYear(),11,25,12);return n>=s&&n<s+3*864e5;}
 function v4Act(id){return V4.force===id||(v4Win(id)&&!MWS.f[id]);}
 function v4Deco(id){return V4.force===id||v4Win(id);}
 /* лоток и посылки больше не используются */
@@ -14615,7 +14616,7 @@ for(const e of V4_EGGS){if(!mwEgg(e.id))MW_EGGS.push(e);}
   S('leet',{hint:'В 13:37 табличка над дальней дверью сходит с ума. Постучи в дверь',desc:'Андра в тёмных очках',free:1,run:function*(){mwFound('leet');mwSnd('coin');const a=mwActor('andra',{X:-0.2,z:zFloor()+0.5,alpha:0,shades:1});yield* fadeIn(a);mwSay(a,'13:37. Элита.',1.6);yield 1.8;yield* walkAway(a,1);}});
   S('friday',{hint:'Вечером в пятницу Шини несёт пиццу. Нажми на неё',desc:'Пицца на всех!',run:function*(){const s=v4Scene('friday');yield ()=>!s||MW.scr.indexOf(s)<0;}});
   S('weekend',{hint:'По выходным в коридоре устраивают забег. Нажми на Андру',desc:'Воскресный забег',run:function*(){const s=v4Scene('weekend');yield ()=>!s||MW.scr.indexOf(s)<0;}});
-  S('bday',{hint:'В день рождения отеля в коридоре праздник. Нажми на Извилину',desc:'Отелю исполнился ещё один год',run:function*(){const s=v4Scene('bday');yield ()=>!s||MW.scr.indexOf(s)<0;}});
+  S('bday',{hint:'В день рождения отеля в коридоре праздник. Нажми на Извилину',desc:'Отель отмечает день рождения',run:function*(){const s=v4Scene('bday');yield ()=>!s||MW.scr.indexOf(s)<0;}});
   S('newyear',{hint:'Под Новый год в коридоре стоит ёлка. Зажги звезду',desc:'Звезда на ёлке загорелась',free:1,run:function*(){V4.treeLit=1;mwSnd('chime');MW.snow=2;const at=v4At('tree');mwFound('newyear');for(let i=0;i<12;i++)mwFx('spark',at[0]+mrn(-30,30),at[1]+mrn(-10,40),1,{scr:1,front:1,s:3,l:0.8});
     const a=mwActor('andra',{X:-1.1,z:zFloor()+0.6,prop:'gift',propX:10});mwSay(a,'С Новым годом!',2);yield mwGo(a,0,a.z,0.9);mwHop(a,60);confetti(0,0.2,a.z,40);yield 1.4;yield mwGo(a,1.1,a.z,0.9);mwKill(a);yield 3;MW.snow=0;}});
   S('valentine',{hint:'14 февраля к двери 002 привязан шарик-сердце',desc:'Шарик-сердце для Шини',free:1,run:function*(){mwSnd('pop');hearts(MWX-0.15,-0.35,1.9,14);mwFound('valentine');yield 0.8;const a=mwActor('andra',{X:0.1,z:9,prop:'flowers',propX:10});yield mwGo(a,0.58,dzc(2)+0.08,1);a.dir=0.8;mwSay(a,'Это тебе, Шини!',1.8);hearts(0.8,0.2,dzc(2),10);mwSnd('heart');yield 1.8;a.prop=null;yield* walkAway(a,1);}});
@@ -27028,7 +27029,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 18:16'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 18:25'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
