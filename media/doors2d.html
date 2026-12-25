@@ -6,7 +6,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#030203;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8dcc6;user-select:none;-webkit-user-select:none;touch-action:none}
 #stage{position:absolute;left:0;top:0;overflow:hidden;transform-origin:0 0}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block;filter:saturate(.7) sepia(.12) brightness(.97)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vig{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 36%,rgba(0,0,0,.8) 100%)}
 .ui{position:absolute;z-index:5}
 .card{background:linear-gradient(180deg,rgba(22,17,13,.9),rgba(10,8,6,.92));border:1px solid rgba(170,140,90,.32);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.6)}
@@ -4565,7 +4565,7 @@ function lightMap(D0){
   if(!M._uid)M._uid=++mapUid;
   const key=M._uid+'|'+playerRegion()+'|'+M.segV+'|'+D0+'|'+mode+'|'+(mode==='run'?RUN.cur:0);if(key===lmKey)return;lmKey=key;
   const cw=Math.ceil(M.w*T*LMS),ch=Math.ceil(M.h*T*LMS);if(LMC.width!==cw||LMC.height!==ch){LMC.width=cw;LMC.height=ch;}
-  const g=LMG;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,cw,ch);g.fillStyle='rgba(3,2,4,'+D0+')';g.fillRect(0,0,cw,ch);
+  const g=LMG;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,cw,ch);g.fillStyle='rgba(9,7,10,'+D0+')';g.fillRect(0,0,cw,ch);
   g.globalCompositeOperation='destination-out';g.setTransform(LMS,0,0,LMS,0,0);
   M.lights.forEach(l=>{if(lightOn(l))lmLamp(g,l);});g.globalCompositeOperation='source-over';
 }
@@ -4578,7 +4578,7 @@ function lightLayer(t){
   const DS=lightScales[graphicsLevel()]||.5;
   const dw=Math.max(2,Math.round(W*DS)),dh=Math.max(2,Math.round(H*DS));
   if(darkC.width!==dw||darkC.height!==dh){darkC.width=dw;darkC.height=dh;}
-  LD0=bqRoom()?.gala ? .982 : P.hidden?0.97:(curDark()?0.988:chRunning()?0.62:libDim());getSegs();lightMap(LD0);
+  LD0=bqRoom()?.gala ? .982 : P.hidden?0.97:(curDark()?0.97:chRunning()?0.58:libDim());getSegs();lightMap(LD0);
   const dg=darkG,k=ZOOM*DS,ox=(W/2+shX-cam.x*ZOOM)*DS,oy=(H/2+shY-cam.y*ZOOM)*DS;
   dg.setTransform(1,0,0,1,0,0);dg.globalCompositeOperation='source-over';dg.globalAlpha=1;dg.clearRect(0,0,dw,dh);
   dg.setTransform(k,0,0,k,ox,oy);dg.imageSmoothingEnabled=true;dg.drawImage(LMC,0,0,M.w*T,M.h*T);
@@ -4590,7 +4590,7 @@ function lightLayer(t){
     dg.fillStyle=gr;dg.fillRect(l.x-r,l.y-r,r*2,r*2);dg.restore();};
   if(mode==='menu'){const l={x:cam.x,y:cam.y};lit(l,visPoly(l.x,l.y,260),260,0.6);}
   else if(P.hidden){const f=P.hidden;const l={x:f.x+f.w/2,y:f.y+f.h+6};lit(l,visPoly(l.x,l.y,60),60,0.4);}
-  else{const dkR=curDark(),lr=held()==='lantern'?candleR(dkR):(bqRoom()?102:dkR?62:150),l={x:P.x,y:P.y-22},pk=M.segV+'|'+Math.round(l.x*2)+'|'+Math.round(l.y*2)+'|'+lr;if(pk!==ppKey||ppMap!==M){ppKey=pk;ppMap=M;ppPoly=visPoly(l.x,l.y,lr);}lit(l,ppPoly,lr,lr>150?0.97:(bqRoom() ? .53 : dkR ? .7 : .9));}
+  else{const dkR=curDark(),lr=held()==='lantern'?candleR(dkR):(bqRoom()?102:dkR?78:180),l={x:P.x,y:P.y-22},pk=M.segV+'|'+Math.round(l.x*2)+'|'+Math.round(l.y*2)+'|'+lr;if(pk!==ppKey||ppMap!==M){ppKey=pk;ppMap=M;ppPoly=visPoly(l.x,l.y,lr);}lit(l,ppPoly,lr,lr>150?0.97:(bqRoom() ? .53 : dkR ? .7 : .9));}
   if(bqRoom())hallLight(dg,bqRoom(),t,lit);
   try{monLights(dg,LREC);}catch(e){console.error(e);}
   dg.globalCompositeOperation='source-over';
@@ -6481,7 +6481,7 @@ function deadFire(g,f,t){const x=f.x,yb=f.y+f.h,G=fpGeom(f.w),by=yb+G.base;g.sav
   for(let i=0;i<7;i++){const ex=x+G.fbx+G.fbW*(0.1+i*0.13),a=0.5+0.5*Math.sin(t*1.3+i*2.7+f.x);g.fillStyle='rgba(255,'+(60+40*a|0)+',20,'+(0.18+0.25*a)+')';g.fillRect(ex,by-3,1.4,1);}
   g.restore();}
 /* библиотека темнее обычного: светят в основном лампы и свечи */
-function libDim(){if(mode==='run'){const R=RUN.rooms[RUN.cur];if(R&&R.type==='biglib')return 0.958;}return 0.92;}
+function libDim(){if(mode==='run'){const R=RUN.rooms[RUN.cur];if(R&&R.type==='biglib')return 0.925;}return 0.72;}
 
 /* ================= ЗВЁЗДЫ: новая метка в счётчике и полёт звезды из ящика в счётчик ================= */
 (function starDefs(){try{const d=document.createElement('div');d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
@@ -15622,11 +15622,12 @@ function losTick15(){const L=LOS15,now=performance.now(),dt=Math.min(0.1,Math.ma
   if(!losOn15()){L.ok=false;L.snap=true;return;}
   losWindow15();losStatic15();const e=losEye15();
   if(e){const key=L.segKey+'|'+Math.round(e[0])+'|'+Math.round(e[1]);
-    if(key!==L.key&&(L.snap||L.tSeg!==L.segKey||now-L.last>Math.max(TOUCH?V76.half?42:28:0,Math.min(70,(L.ms||0)*4)))){L.key=key;L.tSeg=L.segKey;L.last=now;L.ex=e[0];L.ey=e[1];losTarget15(e[0],e[1]);L.blending=true;}}
+    if(key!==L.key&&(L.snap||L.tSeg!==L.segKey||now-L.last>Math.max(TOUCH?V76.half?50:40:16,Math.min(70,(L.ms||0)*4)))){L.key=key;L.tSeg=L.segKey;L.last=now;L.ex=e[0];L.ey=e[1];losTarget15(e[0],e[1]);L.blending=true;}}
   else if(!L.key){L.tgt.fill(1);L.blending=true;}
+  /* на телефоне картинку взгляда обновляем через кадр: она всё равно плавно догоняет */if(TOUCH&&!L.snap&&(L.fr=(L.fr|0)^1)){L.acc=(L.acc||0)+dt;L.ok=true;return;}const dt2=Math.min(.12,dt+(L.acc||0));L.acc=0;
   const c=L.cur,tg=L.tgt,n=c.length;let ch=false;
   if(L.snap){c.set(tg);L.snap=false;ch=true;}
-  else if(L.blending){const ku=1-Math.exp(-dt*9),kd=1-Math.exp(-dt*6.5);
+  else if(L.blending){const ku=1-Math.exp(-dt2*9),kd=1-Math.exp(-dt2*6.5);
     for(let k=0;k<n;k++){const d=tg[k]-c[k];if(d>0.002||d<-0.002){c[k]+=d*(d>0?ku:kd);ch=true;}else if(d!==0){c[k]=tg[k];ch=true;}}}
   L.blending=ch;
   if(ch||L.dirty){const D=L.img.data,K=255*L.DK;for(let k=0;k<n;k++)D[k*4+3]=K*(1-c[k]);L.lg.putImageData(L.img,0,0);L.dirty=false;}
@@ -15639,7 +15640,7 @@ function losSee15(x,y){return losVis15(x,y)>0.35;}
 const fogInto15=fogInto;
 fogInto=function(dg,t){try{losTick15();const L=LOS15;if(L.ok){const CS=L.CS,x0=L.gx0,y0=L.gy0,w=L.gw*CS,h=L.gh*CS,R=Math.max(w,h)*2;
       dg.save();dg.globalCompositeOperation='source-over';dg.imageSmoothingEnabled=true;dg.drawImage(L.lc,x0,y0,w,h);
-      dg.fillStyle='rgba(3,2,4,'+L.DK+')';dg.beginPath();dg.rect(x0-R,y0-R,w+R*2,h+R*2);dg.rect(x0+1,y0+1,w-2,h-2);dg.fill('evenodd');dg.restore();}}catch(e){console.error(e);LOS15.ok=false;}
+      dg.fillStyle='rgba(9,7,10,'+L.DK+')';dg.beginPath();dg.rect(x0-R,y0-R,w+R*2,h+R*2);dg.rect(x0+1,y0+1,w-2,h-2);dg.fill('evenodd');dg.restore();}}catch(e){console.error(e);LOS15.ok=false;}
   return fogInto15(dg,t);};
 /* для всех, кто спрашивает темноту в точке: свет ламп × линия взгляда */
 const darkAt15=darkAt;
@@ -23161,7 +23162,7 @@ function cxWaterDraw(g,R,t,q){const W1=R.water,ox=R.off*T,oy=R.oy*T,x=W1.x0+ox,y
   for(const X of[x,x+w]){g.fillStyle='#050606';g.fillRect(X-4,y,8,h);cxMet(g,X-3,y,6,h,'#7d8a84','#39443f');}}
 /* ток идёт по всей воде: ломаные дуги и искры */
 function cxWaterArc(g,R,q,t){const W1=R.water,ox=R.off*T,oy=R.oy*T,x=W1.x0+ox,y=W1.y0+oy,w=W1.x1-W1.x0,h=W1.y1-W1.y0,on=q.on1;g.save();g.beginPath();g.rect(x,y,w,h);for(const d of W1.dry)g.rect(d[0]+ox-2,d[1]+oy-2,d[2]+4,d[3]+9);g.clip('evenodd');g.globalCompositeOperation='lighter';for(let i=0;i<(on?11:3);i++){let a=on?x+Math.random()*w:q.x+ox+T*.5+(Math.random()-.5)*60,b=on?y+Math.random()*h:y+8+Math.random()*24;const L=[[a,b]];for(let k=0;k<7;k++){a+=(Math.random()-.5)*(on?46:26);b+=(Math.random()-.5)*(on?30:16);L.push([a,b]);}for(const[c,z]of[['rgba(70,150,255,'+(on?.32:.16)+')',5],['rgba(222,242,255,'+(on?.95:.5)+')',1.2]]){g.strokeStyle=c;g.lineWidth=z;g.beginPath();L.forEach(p=>g.lineTo(p[0],p[1]));g.stroke();}}if(on)for(let i=0;i<4;i++)glowAt(g,x+Math.random()*w,y+Math.random()*h,60,'90,170,255',.25);g.restore();}
-{const _l=libDim;libDim=function(){return CX.on&&!CX.pocket?.958:CX.pocket?(CX.pocket.o.dim||.62):_l();};}
+{const _l=libDim;libDim=function(){return CX.on&&!CX.pocket?.9:CX.pocket?(CX.pocket.o.dim||.62):_l();};}
 function cxCone(g,R,x,y,a,half,max,c,al){const n=15,p=[];for(let i=0;i<=n;i++){const b=a-half+i/n*half*2,d=cxRay(R,x,y,b,max);p.push([x+Math.cos(b)*d,y+Math.sin(b)*d]);}const q=g.createRadialGradient(x,y,6,x,y,max);q.addColorStop(0,'rgba('+c+','+al+')');q.addColorStop(1,'rgba('+c+','+al*.25+')');g.fillStyle=q;g.beginPath();g.moveTo(x,y);p.forEach(k=>g.lineTo(k[0],k[1]));g.closePath();g.fill();g.strokeStyle='rgba('+c+','+al*1.5+')';g.lineWidth=.8;g.stroke();}
 /* блестящий металл поперёк цилиндра */
 const mCyl=(g,x0,y0,w,h,c)=>{const G=g.createLinearGradient(0,y0,0,y0+h);c=c||['#1a1f22','#8c989e','#d4dde0','#59646a','#0f1214'];c.forEach((k,i)=>G.addColorStop(i/(c.length-1),k));g.fillStyle=G;g.fillRect(x0,y0,w,h);};
@@ -23540,7 +23541,9 @@ CX.face=0;
 /* сама сцена — в модуле 75 */
 /* лицо крупно: настоящий страх */
 CX.screens.push((g,t)=>{if(!CX.face)return;CX.face+=1/60;const u=CX.face,k=cxS(0,.16,u)*(1-cxS(1.5,1.72,u)),h=H*.62*k;if(h<2)return;g.save();g.beginPath();g.rect(0,H/2-h/2,W,h);g.clip();const bg=g.createLinearGradient(0,0,W,0);bg.addColorStop(0,'#1a0405');bg.addColorStop(.5,'#3a0a0a');bg.addColorStop(1,'#0c0203');g.fillStyle=bg;g.fillRect(0,0,W,H);for(let i=0;i<26;i++){srand(i*13+Math.floor(t*24));g.fillStyle='rgba(255,60,40,'+rnd()*.1+')';g.fillRect(rnd()*W,rnd()*H,W*.4*rnd(),1+rnd()*2);}
-  const w=cxWho(),sh=(Math.random()-.5)*H*.012,sc=H/74*(1+u*.07);g.translate(W/2+sh-(w==='iz'?0:0),H*.5+sc*(w==='iz'?25:37)+sh);g.scale(sc,sc);const a={kind:w,x:0,y:0,face:'down',ph:0,mv:0,dk:0,al:1,t:t*3,bl:2,hop:0,emo:'surp',wide:1.25,open:.85+.15*Math.sin(t*30),ear:-1,lid:0,arm:w==='iz'?null:[7,-13+Math.sin(t*40)*.5],armL:w==='iz'?null:[-7,-13+Math.sin(t*37)*.5],openR:1,openL:1};cxBigFace(g,a,sc);
+  /* в игре с друзьями в кадре все, кто рядом: каждый в своей полосе */const F=typeof face14==='function'?face14():[cxWho()],n=F.length,cw=W/n,sl=n>1?h*.16:0;
+  F.forEach((w,i)=>{const sh=(Math.random()-.5)*H*.012,sc=Math.min(H/74,n>1?cw/46:1e9)*(1+u*.07),X=cw*(i+.5),y0=H/2-h/2,y1=H/2+h/2;g.save();if(n>1){g.beginPath();g.moveTo(i?cw*i+sl:-9,y0);g.lineTo(i<n-1?cw*(i+1)+sl:W+9,y0);g.lineTo(i<n-1?cw*(i+1)-sl:W+9,y1);g.lineTo(i?cw*i-sl:-9,y1);g.closePath();g.clip();}g.translate(X+sh,H*.5+sc*(w==='iz'?25:37)+sh);g.scale(sc,sc);const T1=t*3+i*2.3,a={kind:w,x:0,y:0,face:'down',ph:0,mv:0,dk:0,al:1,t:T1,bl:2,hop:0,emo:'surp',wide:1.25,open:.85+.15*Math.sin(t*30+i),ear:-1,lid:0,arm:w==='iz'?null:[7,-13+Math.sin(t*40+i)*.5],armL:w==='iz'?null:[-7,-13+Math.sin(t*37+i)*.5],openR:1,openL:1};cxBigFace(g,a,sc);g.restore();
+   if(i){g.strokeStyle='#120203';g.lineWidth=7;g.beginPath();g.moveTo(cw*i+sl,y0);g.lineTo(cw*i-sl,y1);g.stroke();g.strokeStyle='rgba(255,70,50,.85)';g.lineWidth=2;g.stroke();}});
   g.restore();g.fillStyle='rgba(255,70,50,.8)';g.fillRect(0,H/2-h/2-2,W,2);g.fillRect(0,H/2+h/2,W,2);});
 /* крупный план рисуем напрямую, без промежуточного холста: иначе размыто */
 function cxBigFace(g,a,sc){g.save();if(a.kind==='iz'){const A={t:a.t,s:1,face:'front',ph:0,wk:0,rn:0,sn:.2,sq:0,ear:-.8,an:S29.an,tw:[0,0],blink:0,lx:-.9,puff:1,flap:.3,glow:1,lean:0,open:a.open,wide:a.wide,joy:0,lid:0,pR:[8,-22+Math.sin(a.t*13)*.6],pL:[-8,-22+Math.sin(a.t*12)*.6],ovR:1,ovL:1,sit:0,sweat:1,brow:1};const q=tailRest29(A),nodes=Array.from({length:TN29},(_,i)=>cub29(q[0],[q[1],q[2],q[3]],i/(TN29-1)));A.drawTail=()=>tailDraw29(g,nodes,1,.95);g.scale(K29,K29);iz29(g,A,kq(K29*sc));}
@@ -26885,7 +26888,7 @@ let SH76=null;
 {const _s=shiftWindow;shiftWindow=function(k){const m=M,ox=m&&m.gx0,oy=m&&m.gy0,key=lmKey;const r=_s(k);if(m&&M!==m){const dx=(M.gx0-ox)*T,dy=(M.gy0-oy)*T,L=LOS15;if(key&&LMC.width>2)SH76={m:M,dx,dy};
     /* линия взгляда тоже едет вместе с картой, пересчёт — в следующем кадре */if(L.ok&&L.cur&&L.m===m&&L.poly&&Math.abs(dx/L.CS-Math.round(dx/L.CS))<1e-6&&Math.abs(dy/L.CS-Math.round(dy/L.CS))<1e-6){L.m=M;L.gx0-=dx;L.gy0-=dy;L.poly.forEach(p=>{p[1]-=dx;p[2]-=dy;});if(L.ex!=null){L.ex-=dx;L.ey-=dy;}L.segKey=L.key='';L.hold=1;}}return r;};
  const _l=lightMap;lightMap=function(D0){const q=SH76;SH76=null;if(!q||q.m!==M)return _l(D0);if(!M._uid)M._uid=++mapUid;const cw=Math.ceil(M.w*T*LMS),ch=Math.ceil(M.h*T*LMS),x=-q.dx*LMS,y=-q.dy*LMS,w=LMC.width,h=LMC.height,c=mkG(w,h);c.getContext('2d').drawImage(LMC,0,0);LMC.width=cw;LMC.height=ch;
-   const g=LMG;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgba(3,2,4,'+D0+')';g.fillRect(0,0,cw,ch);g.clearRect(x,y,w,h);g.drawImage(c,x,y);lmKey='сдвиг';};}
+   const g=LMG;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgba(9,7,10,'+D0+')';g.fillRect(0,0,cw,ch);g.clearRect(x,y,w,h);g.drawImage(c,x,y);lmKey='сдвиг';};}
 
 {const _t=losTick15;losTick15=function(){const L=LOS15;if(L.hold){L.hold=0;if(L.m===M&&L.cur&&losOn15()){L.tPrev=performance.now();L.ok=true;return;}}return _t();};}
 
@@ -27025,7 +27028,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 12:30'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 14:29'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -27108,13 +27111,13 @@ const st=document.createElement('style');st.textContent='#fmHud{position:absolut
 /* ================= 79. ПОГОНИ БЕЗ ПРОСАДОК и УРОВНИ ГРАФИКИ ================= */
 /* set: 0 авто, 1 низкая, 2 средняя, 3 высокая. lv — что включено сейчас: 0 высокая, 1 средняя, 2 низкая */
 const GQ={set:0,lv:0,base:0,ch:0,no:-1,n:0,sum:0,prev:0,skip:0,slow:0,inCh:false,cn:0,cs:0,cw:0,out:0};
-Object.assign(prefs,{gfx:0,gqb:0,gqc:0});
+Object.assign(prefs,{gfx:0,gqb:0,gqc:0,gqk:0});
 const gqName=()=>['высокая','средняя','низкая'][GQ.lv],gqChase=()=>mode==='run'&&(chRunning()||cxRunning());
 /* 0 — всё, 1 — меньше искр и точек, 3 — ещё и без цветового фильтра страницы, пятен света от огня и дымки */
 graphicsLevel=()=>GQ.lv===2?3:GQ.lv;
 {const _r=renderScale;renderScale=function(){const v=_r();return GQ.lv===2?Math.min(v,TOUCH?1.25:1):GQ.lv===1&&TOUCH?Math.min(v,1.5):v;};}
 function gqSet(lv){lv=Math.max(0,Math.min(2,lv));if(GQ.lv===lv)return;GQ.lv=lv;document.body.classList.toggle('gfx1',lv>1);if(!paused)fitCanvas();gqNote();}
-function gqApply(){GQ.set=[0,1,2,3].includes(prefs.gfx)?prefs.gfx:0;/* в новый заход пробуем на ступень красивее, чем запомнили */GQ.base=Math.max(0,Math.min(2,prefs.gqb|0)-1);GQ.ch=Math.max(GQ.base,Math.min(2,prefs.gqc|0));gqSet(GQ.set?3-GQ.set:gqChase()?GQ.ch:GQ.base);}
+function gqApply(){GQ.set=[0,1,2,3].includes(prefs.gfx)?prefs.gfx:0;/* в новый заход пробуем на ступень красивее, чем запомнили *//* пробуем красивее не каждый раз, а через два захода: иначе каждый новый поход начинался бы с рывков */if(prefs.gqk>0){if(!GQ.k0){GQ.k0=1;prefs.gqk--;}GQ.base=Math.max(0,Math.min(2,prefs.gqb|0));}else GQ.base=Math.max(0,Math.min(2,prefs.gqb|0)-1);GQ.ch=Math.max(GQ.base,Math.min(2,prefs.gqc|0));gqSet(GQ.set?3-GQ.set:gqChase()?GQ.ch:GQ.base);}
 function gqSave(){const data=JSON.stringify({...prefs,skin:SK.pick});lsSet(prefKey,data);if(parent!==window)parent.postMessage({type:'andra-doors-settings',data},'*');}
 {const _l=loadPrefs;loadPrefs=function(raw){_l(raw);gqApply();};}
 /* авто: в погоне решаем за секунду, в обычных комнатах — только когда меньше точек уже не помогает */
@@ -27122,21 +27125,21 @@ function gqTick(t){const d=t-GQ.prev;GQ.prev=t;if(paused||files.open||document.h
   const C=gqChase();if(C!==GQ.inCh){GQ.inCh=C;GQ.n=GQ.sum=0;GQ.skip=C?20:40;if(C){GQ.cn=GQ.cs=GQ.cw=0;GQ.dpr=dprCap;if(!GQ.set)gqSet(Math.max(GQ.base,GQ.ch));}
     else if(!GQ.set){GQ.out=150;/* погоня прошла ровно на этой ступени — в следующий раз попробуем красивее, но один раз */if(GQ.ch>GQ.base&&GQ.cn>600&&!GQ.cw&&GQ.no!==GQ.ch-1){GQ.ch--;}}}
   if(!C&&GQ.out>0&&--GQ.out===0&&!GQ.set){if(GQ.dpr>dprCap)dprCap=GQ.dpr;gqSet(GQ.base);if(!paused)fitCanvas();}
-  if(GQ.set)return;if(GQ.skip>0){GQ.skip--;return;}GQ.n++;GQ.sum+=d;if(C)GQ.cn++;const N=C?48:150;if(GQ.n<N)return;
+  if(GQ.set)return;if(GQ.skip>0){GQ.skip--;return;}GQ.n++;GQ.sum+=d;if(C)GQ.cn++;const N=C?48:150;/* при 20 кадрах полторы сотни набираются долго: решаем не позже чем за полторы секунды */if(GQ.n<N&&(GQ.sum<1500||GQ.n<12))return;
   const g=1000/Math.min(60,hzReal()),ms=GQ.sum/GQ.n,slow=ms>g*1.17;GQ.n=GQ.sum=0;
   if(C){if(!slow)return;GQ.cw++;GQ.skip=24;const min=TOUCH?1.25:.8;if(GQ.lv===1&&DPR>min+.03){dprCap=Math.max(min,DPR*(ms>g*1.6?.75:.87));fitCanvas();}
     else if(GQ.lv<2){GQ.no=GQ.lv;gqSet(GQ.lv+1);if(GQ.ch<GQ.lv){GQ.ch=GQ.lv;prefs.gqc=GQ.ch;gqSave();}}
     else if(TOUCH&&DPR>1.02){dprCap=Math.max(1,DPR-.12);fitCanvas();}}
-  else{GQ.slow=slow?GQ.slow+1:0;const min=Math.min(renderScale(),TOUCH?(W*H>550000?1:1.25):.8);if(GQ.slow>=2&&(QG.stay||DPR<=min+.03)&&GQ.base<2&&GQ.out<=0){GQ.slow=0;GQ.base++;if(GQ.ch<GQ.base)GQ.ch=GQ.base;prefs.gqb=GQ.base;prefs.gqc=GQ.ch;gqSet(GQ.base);gqSave();GQ.skip=60;}}}
+  else{GQ.slow=slow?GQ.slow+1:0;/* сильная просадка две проверки подряд: сразу на ступень проще */GQ.bad=ms>g*1.55?(GQ.bad||0)+1:0;if(GQ.bad>=2&&GQ.base<2&&GQ.out<=0){GQ.bad=GQ.slow=0;GQ.base++;if(GQ.ch<GQ.base)GQ.ch=GQ.base;prefs.gqb=GQ.base;prefs.gqc=GQ.ch;prefs.gqk=2;gqSet(GQ.base);gqSave();GQ.skip=60;return;}const min=Math.min(renderScale(),TOUCH?(W*H>550000?1:1.25):.8);if(GQ.slow>=2&&(QG.stay||DPR<=min+.03)&&GQ.base<2&&GQ.out<=0){GQ.slow=0;GQ.base++;if(GQ.ch<GQ.base)GQ.ch=GQ.base;prefs.gqb=GQ.base;prefs.gqc=GQ.ch;gqSet(GQ.base);gqSave();GQ.skip=60;}}}
 {const _l=loop;loop=function(t){try{gqTick(t);}catch(e){if(!GQ.err){GQ.err=1;console.error('графика',e);}}return _l(t);};}
 /* в погоне второстепенное живое на телефоне обновляем через кадр сразу, не дожидаясь рывка */
 {const _l=load76;load76=function(ms){_l(ms);if(GQ.lv||TOUCH&&gqChase())V76.half=true;};}
 /* ---------- выбор в настройках ---------- */
-const GQN=['Подстраивается под устройство','Для слабых телефонов: почти без искр, проще свет и туман','Меньше искр, картинка чуть мягче','Все эффекты'];
+const GQN=['Подстраивается под устройство','Для слабых телефонов: почти без искр, проще туман и мелочи','Меньше искр, картинка чуть мягче','Все эффекты'];
 function gqNote(){const b=$('gfxNote');if(!b)return;const n=GQ.set?GQN[GQ.set]:GQN[0]+' · сейчас '+gqName();if(b.textContent!==n)b.textContent=n;for(const q of $('gfxSeg').children)q.classList.toggle('on',+q.dataset.g===GQ.set);}
 {const r=document.createElement('div');r.id='gfxRow';r.innerHTML='<div class="t"><span>Графика</span><div id="gfxSeg" role="group" aria-label="Графика"><button type="button" data-g="0">Авто</button><button type="button" data-g="1">Низкая</button><button type="button" data-g="2">Средняя</button><button type="button" data-g="3">Высокая</button></div></div><small id="gfxNote"></small>';const hr=$('restOptions').querySelector('hr');hr.after(r);
  $('gfxSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;prefs.gfx=+b.dataset.g;prefsEdited=true;if(!prefs.gfx){prefs.gqb=prefs.gqc=0;GQ.no=-1;}gqApply();gqSave();gqNote();layoutRest();});
- const s=document.createElement('style');s.textContent='#gfxRow{grid-column:1/-1;padding:4px 0 6px}#gfxRow .t{display:flex;align-items:center;justify-content:space-between;gap:10px}#gfxSeg{display:flex;border:1px solid #775738;border-radius:10px;overflow:hidden;background:#100b08}#gfxSeg button{appearance:none;border:0;border-left:1px solid #4d3823;background:transparent;color:#cdb48c;font:600 13px Georgia,serif;padding:8px 9px;min-height:36px;cursor:pointer;touch-action:manipulation}#gfxSeg button:first-child{border-left:0}#gfxSeg button.on{background:linear-gradient(#ffe4a1,#cc9048);color:#361c0b}#gfxNote{display:block;margin-top:5px;text-align:left;font:500 12px/1.35 system-ui;color:#b89d76}#restCard.small #gfxRow{padding:1px 0 3px}#restCard.small #gfxSeg button{min-height:30px;padding:5px 8px}#cv{transition:filter .5s}body.gfx1 #cv{filter:none}#vig{display:none}';document.head.appendChild(s);}
+ const s=document.createElement('style');s.textContent='#gfxRow{grid-column:1/-1;padding:4px 0 6px}#gfxRow .t{display:flex;align-items:center;justify-content:space-between;gap:10px}#gfxSeg{display:flex;border:1px solid #775738;border-radius:10px;overflow:hidden;background:#100b08}#gfxSeg button{appearance:none;border:0;border-left:1px solid #4d3823;background:transparent;color:#cdb48c;font:600 13px Georgia,serif;padding:8px 9px;min-height:36px;cursor:pointer;touch-action:manipulation}#gfxSeg button:first-child{border-left:0}#gfxSeg button.on{background:linear-gradient(#ffe4a1,#cc9048);color:#361c0b}#gfxNote{display:block;margin-top:5px;text-align:left;font:500 12px/1.35 system-ui;color:#b89d76}#restCard.small #gfxRow{padding:1px 0 3px}#restCard.small #gfxSeg button{min-height:30px;padding:5px 8px}#cv{transition:filter .5s}#vig{display:none}';document.head.appendChild(s);}
 {const _p=restPage;restPage=function(c){gqNote();return _p(c);};}
 
 /* ---------- одна вуаль на весь экран: виньетка, «тихо», удар пульса и красный край рисуются разом ----------
@@ -27536,7 +27539,9 @@ DEATH.cxhop=['Попрыгун','Он видит только внутри св�
 const MP={ok:0,st:'off',run:0,ghost:0,safe:0,me:null,uid:null,name:'',host:null,room:0,crew:[],cfg:{},priv:false,asks:[],coins:0,owned:new Set(),look:{},ch:'iz',want:null,shop:[],quests:[],rooms:[],R:new Map(),cb:new Map(),rid:0,seed:1,all:null,len:35,busy:0,pend:0,ticks:[],ev:{},t:0};
 const mpFrame=window.parent!==window,mpPost=m=>{if(mpFrame)try{window.parent.postMessage(Object.assign({type:'coop'},m),'*');}catch(e){}};
 const mpAsk=(op,a)=>new Promise(r=>{const id=++MP.rid;if(!mpFrame){r({ok:false,message:'net'});return;}MP.cb.set(id,r);mpPost(Object.assign({op,id},a));setTimeout(()=>{if(MP.cb.delete(id))r({ok:false,message:'net'});},15000);});
-const mpHost=()=>!!MP.uid&&MP.host===MP.uid,mpTx=(d,rel,to)=>mpPost({op:'tx',d:JSON.stringify(d),r:rel===false?0:1,to}),mpNow=()=>performance.now();
+/* в забеге решения принимает один: организатор, а если его телефон спит — следующий по списку */
+const mpHostPid=()=>{const c=MP.crew.find(q=>q.uid===MP.host),p=c&&c.pid,n=performance.now(),ok=R=>R&&!R.bg&&n-R.seen<3000;if(p&&(p===MP.me||ok(MP.R.get(p))))return p;const L=[MP.me];for(const R of MP.R.values())if(ok(R))L.push(R.pid);return L.sort()[0];};
+const mpHost=()=>MP.run&&MP.st==='run'?mpHostPid()===MP.me:!!MP.uid&&MP.host===MP.uid,mpTx=(d,rel,to)=>mpPost({op:'tx',d:JSON.stringify(d),r:rel===false?0:1,to}),mpNow=()=>performance.now();
 const MPN={iz:'Извилина',andra:'Андра',shini:'Шини'},MPF=['down','up','left','right'];
 /* кто за кого играет: каждый берёт кого хочет, одинаковые можно. Кто ещё не выбирал, получает свободного */
 function mpChars(){const A=['iz','andra','shini'],m={};for(const c of MP.crew){const k=c.uid===MP.uid&&MP.want||c.ch;if(A.includes(k))m[c.pid]=k;}for(const c of MP.crew)if(!m[c.pid])m[c.pid]=A.find(k=>!Object.values(m).includes(k))||'iz';return m;}
@@ -27642,15 +27647,13 @@ function composeRunTo(n){const a=Math.max(MP.lo,n-2),b=Math.min(MP.len,n+1);cons
 
 /* ---------- монстры: кто придёт в комнату, решает организатор; каждый видит его у себя в один и тот же миг ---------- */
 function mpCap(n){let c=0;for(const k of[n-1,n]){const R=RUN.rooms[k];if(!R)continue;for(const f of R.furn)if(!f.jackNow){if(f.k==='wardrobe')c+=2;else if(f.k==='bed')c+=1;}}return c;}
-{const _e=enterRoom;enterRoom=function(R){if(!MP.run)return _e(R);if(!R||MP.ghost)return;/* Часовщик и Отражение ждут каждого у входа в свою комнату */if(R.mpW){const L=R.mpW;R.mpW=null;for(const m of L)if(mpNow()-m.at<40000){m.lx=P.x;m.ly=P.y;m.hist=m.hist?[]:m.hist;m.t0=tNow;m.t=0;MON.list.push(m);}}if(R.mpE)return;mpEnter(R.n,1);};
+{const _e=enterRoom;enterRoom=function(R){if(!MP.run)return _e(R);if(!R||MP.ghost)return;if(R.mpE)return;mpEnter(R.n,1);};
  const _m=monEnter;MP.monEnter=_m;monEnter=function(R){if(!MP.run)return _m(R);};
- const _s=monSpawn;monSpawn=function(k,R,o){if(!MP.run||MP.spawnIn)return _s(k,R,o);if(!mpHost()&&!(o&&o.force))return false;R=R||RUN.rooms[RUN.cur];const n0=MON.list.length;MP.spawnIn=1;let ok=false;try{ok=_s(k,R,Object.assign({},o,{force:true}));}finally{MP.spawnIn=0;}if(!ok||MON.list.length<=n0)return ok;const m=MON.list[MON.list.length-1];
-   if(k==='rush'||k==='ambush'){m.warn=Math.max(m.warn,4.6+MP.R.size*.5);m.mn=R.n;}const c={};for(const q in m)if(['number','string','boolean'].includes(typeof m[q])&&q!=='x'&&q!=='y')c[q]=m[q];if(m.f)c.fi=m.f.mi;mpTx({e:'mon',k,n:R.n,m:c});if((k==='clock'||k==='shadow')&&(MP.real==null?RUN.cur:MP.real)!==R.n){MON.list.splice(MON.list.indexOf(m),1);m.at=mpNow();R.mpW=[m];}return ok;};
+ const _s=monSpawn;monSpawn=function(k,R,o){if(!MP.run||MP.spawnIn)return _s(k,R,o);return spawn12(_s,k,R,o);};
  const _p=rushPath;rushPath=function(m){if(!MP.run)return _p(m);/* путь один для всех: от самого последнего до самого первого */const L=mpAlive().map(R=>R.n);if(!MP.ghost)L.push(RUN.cur);if(m.lo==null){m.lo=Math.max(RUN.a,Math.min(m.mn||99,...L)-1);m.hi=Math.min(RUN.b,Math.max(m.mn||0,...L));}const c=RUN.cur,r=roomAtP;const px=P.x,py=P.y;RUN.cur=m.hi;P.x=P.y=-1e6;try{_p(m);const ks=[];for(let q=m.lo;q<=m.hi;q++)if(RUN.rooms[q]&&q>=RUN.a)ks.push(q);const Rc=RUN.rooms[m.hi];if(Rc&&Rc.exitDoor&&doorOpen(Rc.exitDoor)>.3&&m.hi+1<=RUN.b)ks.push(m.hi+1);
      const pts=[],R0=RUN.rooms[ks[0]];if(R0.entryDoor&&R0.entryDoor.x!=null){const a=doorC(R0.entryDoor),c0=roomC(R0),dx=a[0]-c0[0],dy=a[1]-c0[1],l=Math.hypot(dx,dy)||1;pts.push([a[0]+dx/l*T*2,a[1]+dy/l*T*2],a);}ks.forEach(q=>{const R=RUN.rooms[q];pts.push(roomC(R));if(R.exitDoor&&R.exitDoor.x!=null)pts.push(doorC(R.exitDoor));});if(pts.length>1){m.path=pts;m.cum=[0];for(let i=1;i<pts.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));m.len=m.cum[m.cum.length-1];m.rooms=ks;const lr=RUN.rooms[ks[ks.length-1]];m.end=lr&&lr.exitDoor;}}finally{RUN.cur=c;P.x=px;P.y=py;}};
  for(const nm of['shushTick','hideTick']){}
  const _a=shushTick;shushTick=function(dt){if(MP.st!=='off'&&(MP.ghost||MP.st==='lobby'))return;return _a(dt);};const _h=hideTick;hideTick=function(dt){if(MP.st!=='off'&&(MP.ghost||MP.st==='lobby'))return;return _h(dt);};}
-MP.ev.mon=(d,R0)=>{if(!MP.run||document.hidden)return;const R=MP.all[d.n];if(!R)return;const m=Object.assign({},d.m,{x:-1e9,y:0});if(d.m.fi!=null){m.f=mpBy9(R.furn,d.m.fi);if(!m.f)return;}if(d.k==='shadow'){m.hist=[];m.t0=tNow;}if(d.k==='clock'){m.lx=P.x;m.ly=P.y;}m.t=(m.t||0)+Math.min(.3,(R0.lag||60)/2000);if((d.k==='clock'||d.k==='shadow')&&RUN.cur!==d.n){m.at=mpNow();R.mpW=(R.mpW||[]).concat(m);return;}MON.list.push(m);};
 MP.ev['in']=(d,R)=>{const Q=MP.all&&MP.all[d.n];if(Q&&d.t&&Q.inT==null)Q.inT=d.t;if(Q&&!Q.mpE)mpEnter(d.n,0);};
 function mpEnter(n,send){const R=MP.all&&MP.all[n];if(!R||R.mpE)return;R.mpE=1;R.seen=true;if(R.inT==null)R.inT=mpClk();if(send)mpTx({e:'in',n,t:R.inT});MP.top=Math.max(MP.top||0,n);
   /* Око живёт в комнате: одинаково у всех */try{mpSeeded(mpHash(MP.seed,n,31),()=>{const p=[P.x,P.y],ep=R.off!=null?roomEntryPos(R):p;P.x=ep[0];P.y=ep[1];try{if(MP.cfg.eye!==0&&R.off!=null&&!CX.on)beEnter(R);}finally{P.x=p[0];P.y=p[1];}});}catch(e){console.error(e);}
@@ -27888,7 +27891,7 @@ function mpRoom(){const w=15,h=7,R=cxRoom('mp_room',w,h,'cxmn','cxmnf'),f=(k,x,y
 
 /* ---------- мяч: пинает тот, кто добежал ---------- */
 let MPB=null;MP.ev.ball=d=>{if(MPB)Object.assign(MPB,d.b);};
-MP.ticks.push(dt=>{const B=MPB;if(!B||MP.st!=='lobby'||!CX.pocket)return;const d=Math.hypot(P.x-B.x,P.y-B.y);B.cd=Math.max(0,(B.cd||0)-dt);if(d<17&&P.moving&&!B.cd&&B.z<14){B.cd=.25;const v=(P.boost>0||MP.fast)?330:230,a=Math.atan2(B.y-P.y,B.x-P.x);B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;B.vz=P.boost>0||MP.fast?150:95;SND.tick&&SND.tick();mpTx({e:'ball',b:{x:Math.round(B.x),y:Math.round(B.y),z:B.z|0,vx:B.vx|0,vy:B.vy|0,vz:B.vz|0}});}
+MP.ticks.push(dt=>{const B=MPB;if(!B||MP.st!=='lobby'||!CX.pocket)return;const d=Math.hypot(P.x-B.x,P.y-B.y);B.cd=Math.max(0,(B.cd||0)-dt);if(!MP.bowl&&d<17&&P.moving&&!B.cd&&B.z<14){B.cd=.25;const v=(P.boost>0||MP.fast)?330:230,a=Math.atan2(B.y-P.y,B.x-P.x);B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;B.vz=P.boost>0||MP.fast?150:95;SND.tick&&SND.tick();mpTx({e:'ball',b:{x:Math.round(B.x),y:Math.round(B.y),z:B.z|0,vx:B.vx|0,vy:B.vy|0,vz:B.vz|0}});}
   const f=Math.exp(-dt*(B.z>1?.5:2.1));B.vx*=f;B.vy*=f;B.vz-=420*dt;B.z+=B.vz*dt;if(B.z<0){B.z=0;B.vz=B.vz<-40?-B.vz*.55:0;}const nx=B.x+B.vx*dt,ny=B.y+B.vy*dt;if(blocked(nx,B.y,8))B.vx*=-.7;else B.x=nx;if(blocked(B.x,ny,8))B.vy*=-.7;else B.y=ny;B.r=(B.r||0)+B.vx*dt*.11;});
 CX.ents.push((L,t)=>{const B=MPB;if(!B||MP.st!=='lobby')return;L.push({y:B.y,lx:B.x,ly:B.y-2,f:()=>{const g=g0;softShadow(g,B.x,B.y,9,3.4,.5*(1-Math.min(.7,B.z/70)));g.save();g.translate(B.x,B.y-8-B.z);g.rotate(B.r||0);const C=['#ff5a7a','#fff6da','#5ad0f0','#fff6da','#ffd84a','#fff6da'];for(let i=0;i<6;i++){g.fillStyle=C[i];g.beginPath();g.moveTo(0,0);g.arc(0,0,8,i*1.0472,i*1.0472+1.06);g.fill();}g.strokeStyle='#170d18';g.lineWidth=1.2;g.beginPath();g.arc(0,0,8,0,7);g.stroke();g.restore();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(B.x-2.6,B.y-11-B.z,2.4,1.6,-.6,0,7);g.fill();}});});
 /* пластинка: короткий свинг, одинаковый у всех */
@@ -28148,7 +28151,7 @@ function mpNiche(R){if(!R||!R.rects||['chase_intro','chase','final'].includes(R.
   /* два зеркала рядом не ставим: каждому погибшему своё место */const free=()=>{for(let i=C.length-1;i>=0;i--)if(MP.altars.some(q=>q.n===R.n&&Math.hypot(q.lx-C[i][0],q.ly-C[i][1])<T*3.4))C.splice(i,1);};free();
   /* у стены места нет: ставим посреди комнаты там, где его легко обойти */if(!C.length){const near=(X,Y,m)=>R.furn.some(f=>{const fx=f.lx!=null?f.lx:f.x,fy=f.ly!=null?f.ly:f.y;return fx<X+m&&fx+f.w>X-m&&fy<Y+m*.8&&fy+f.h>Y-m;});for(const q of R.rects)for(let y=q[1]+1;y<=q[3]-.6;y+=.5)for(let x=q[0]+1.6;x<=q[2]-.6;x+=.5){const X=x*T,Y=(y+.7)*T;let ok=true;for(const[a,b]of[[-1.5,0],[1.5,0],[0,1.1],[0,-1],[-1.5,1],[1.5,1]])if(!inR(Math.floor(x+a),Math.floor(y+.4+b)))ok=false;if(!ok||near(X,Y,T*1.25))continue;if(R.doors.some(d=>Math.hypot((d.x-(R.off!=null?R.off:0)+.5)*T-X,(d.y-(R.off!=null?R.oy:0)+.5)*T-Y)<T*2.4))continue;C.push([Math.round(X),Math.round(Y)]);}}
   free();return C.length?C[Math.floor(Math.random()*C.length)]:null;}
-MP.onEnter=(n,R)=>{mpQ('rooms',1);if(n===25)mpQ('room25',1);if(mpHost()&&mpPend().length){if(Math.random()<.6){const f=mpNook(Math.min(MP.len-1,n+(Math.random()<.5?0:1)));if(f){const L=[[f.room.n,f.mi]];mpTx({e:'crx',L});MP.ev.crx({L});}}for(const b of mpPend())if(!MP.altars.some(a=>a.pid===b.pid&&a.on==null&&a.n>=n))mpAltarAt(b.pid,n+1);}};
+MP.onEnter=(n,R)=>{mpQ('rooms',1);if(n===25)mpQ('room25',1);luck12(n);};
 
 /* ---------- алтарь: зеркало, фотография, свечи; потом из зеркала выходит друг ---------- */
 MP.ev.alt1=d=>{const a=MP.altars.find(q=>q.id===d.id);if(!a||a.on!=null)return;a.on=0;SND.chime&&SND.chime(.8);};
@@ -28244,7 +28247,7 @@ function mpOpen(n,html,o){MP.ui=n;MPU.className='on'+(o&&o.clear?' clear':'')+(H
 function mpCloseAll(){if(!MP.ui)return;const u=MP.ui;MP.ui=null;MPU.className='';MPU.innerHTML='';if(u==='rooms'&&MP.st==='off')mpPost({op:'watch',on:false});if(u==='shop')mpLookSave();}
 mpAc.close=()=>mpCloseAll();const mpX='<button class="x" data-a="close" aria-label="Закрыть">✕</button>',mpCoin=n=>'<span class="coin"><i></i><span class="cn">'+(n==null?MP.coins:n)+'</span></span>';
 function mpMsg(s){if(state==='menu'||MP.ui)mpOpen('msg','<div class="pn sm"><div class="msg">'+mpEsc(s)+'</div><div class="ft"><span class="gr"></span><button class="go" data-a="close">Понятно</button><span class="gr"></span></div></div>');else toast(s,3200);}
-const mpWhy=m=>({full:'в комнате уже трое',kicked:'организатор закрыл тебе вход',closed:'режим пока открыт только администраторам',not_host:'это может только организатор',have:'эта вещь у тебя уже есть',out:'ты уже не в комнате',nortc:'этот браузер не умеет соединять игроков',bad:'сайт не принял запрос',slow:'слишком часто, подожди секунду',run:'команда уже в отеле',auth:'нужно войти в аккаунт',admin:'режим пока открыт только администраторам',coins:'не хватает монет',season:'этой вещи сейчас нет в продаже',host:'это может только организатор',net:'нет связи с сайтом',busy:'слишком часто, подожди секунду'}[m]||m||'неизвестная причина');
+const mpWhy=m=>({full:'в комнате уже трое',kicked:'организатор закрыл тебе вход',closed:'режим пока открыт только администраторам',not_host:'это может только организатор',have:'эта вещь у тебя уже есть',out:'ты уже не в комнате',nortc:'этот браузер не умеет соединять игроков',bad:'сайт не принял запрос',slow:'слишком часто, подожди секунду',run:'команда уже в отеле',limit:'лимит игры с друзьями на сегодня закончился',auth:'нужно войти в аккаунт',admin:'режим пока открыт только администраторам',coins:'не хватает монет',season:'этой вещи сейчас нет в продаже',host:'это может только организатор',net:'нет связи с сайтом',busy:'слишком часто, подожди секунду'}[m]||m||'неизвестная причина');
 
 /* ---------- кто я: спрашиваем сайт, когда открыто меню ---------- */
 function mpTake(r){if(!r||!r.ok)return;for(const k of['uid','name','coins','ch','best','runs','saves','quests','shop','left'])if(r[k]!==undefined)MP[k]=r[k];if(r.look)MP.look=Object.assign({},r.look);if(r.owned)MP.owned=new Set(r.owned);if(r.pid)MP.me=r.pid;if(r.rooms)MP.rooms=r.rooms;MP.want=r.ch||null;if(!MP.want)MP.ch='iz';MP.leftAt=Date.now()+(r.left||0)*1000;}
@@ -28337,7 +28340,7 @@ const mpTold=(p,s)=>{const Q=mpAt(p);toast((Q&&p!==MP.me?Q.name+': ':'')+s,2200)
 /* общие часы: ловушки у всех щёлкают в один и тот же миг */
 MP.cko=0;const mpClk=()=>tNow+MP.cko;let mpCt=0;
 MP.ticks.push(dt=>{if(!MP.run||!mpHost())return;mpCt-=dt;if(mpCt<=0){mpCt=2;MP.cko=MP.cko||0;mpTx({e:'ck',t:mpClk()},false);}});
-MP.ev.ck=(d,R)=>{if(R.uid!==MP.host||mpHost())return;const k=d.t+(R.lag||80)/2000-tNow,q=k-MP.cko;MP.cko=!MP.ckOk||Math.abs(q)>.8?k:MP.cko+q*.2;MP.ckOk=1;};
+MP.ev.ck=(d,R)=>{if(R.pid!==mpHostPid()||mpHost())return;const k=d.t+(R.lag||80)/2000-tNow,q=k-MP.cko;MP.cko=!MP.ckOk||Math.abs(q)>.8?k:MP.cko+q*.2;MP.ckOk=1;};
 /* лист досье получают все: дело общее */
 {const _t=takeCase21;takeCase21=function(d){const r=_t(d);if(MP.run&&!MP.rx&&d&&d.id)mpTx({e:'doc',d:{id:d.id,n:d.n}});return r;};MP.ev.doc=(d,R)=>{if(!MP.run)return;MP.rx=1;try{takeCase21(d.d);}finally{MP.rx=0;}gameLater(()=>toast(R.name+' нашёл лист досье · '+(caseMet(d.d.id)?caseNames[d.d.id]:'неизвестное существо')+' · '+d.d.n,2400),60);};}
 
@@ -28392,11 +28395,11 @@ const mpHall=()=>{const R=MP.all&&MP.all[mpHN()];return R&&R.gala?R:null;},mpHnO
  MP.ev.bq=(d,Q)=>{const R=mpHall();if(!R)return;const B=R.gala,on=M&&M.rooms&&M.rooms.includes(R);if(d.k==='gun'){B.gun=true;toast('Пистолет у '+Q.name+': один патрон',2400);return;}if(d.k==='lock'){B.key=true;if(!on){B.unlocked=true;R.rects.push([17,-28,17,-28]);return;}if(B.unlocked)return;}const p=d.k==='search'?B.victims[d.i]:{};if(!p||p.seen)return;MP.rx=1;try{_a(R,{k:d.k,p});}finally{MP.rx=0;}};
  const _p=bellPatrol;bellPatrol=function(h,dt){if(!MP.run)return _p(h,dt);const o=mpHnOwn(),n=mpNow();if(o===MP.me||o==null||!h.net||n-h.net.t>1200){_p(h,dt);if(o===MP.me&&n-(h.tx||0)>110){h.tx=n;const f=v=>+v.toFixed(2),e=[];for(const q of htEyes(h))e.push(f(q.x),f(q.y));mpTx({e:'hn',x:f(h.x),y:f(h.y),vx:f(h.vx),vy:f(h.vy),q:e,tr:h.trace?[f(h.trace.x),f(h.trace.y),f(h.trace.age),f(h.trace.scan)]:0,hs:h.t},false);}return;}
    const w=h.net,ag=Math.min(.4,(n-w.t)/1000),k=Math.min(1,dt*8);h.vx=w.vx;h.vy=w.vy;h.x+=(w.x+w.vx*ag-h.x)*k;h.y+=(w.y+w.vy*ag-h.y)*k;const E=htEyes(h);for(let i=0;i<E.length&&i*2+1<w.q.length;i++){E[i].x+=(w.q[i*2]-E[i].x)*k;E[i].y+=(w.q[i*2+1]-E[i].y)*k;}h.trace=w.tr?{x:w.tr[0],y:w.tr[1],age:w.tr[2]+ag,scan:w.tr[3]}:null;};
- MP.ev.hn=(d,Q)=>{const R=mpHall();if(!R||!R.gala.hunter)return;d.t=mpNow();R.gala.hunter.net=d;};
+ MP.ev.hn=(d,Q)=>{const R=mpHall();if(!R)return;const B=R.gala;if(!B.hunter){if(R.off==null||!M||!M.rooms||!M.rooms.includes(R))return;hunterInit(R);}/* пришёл позже или погиб раньше: Звонарь уже ходит, значит и видно его */if(B.intro===undefined&&(MP.ghost||RUN.cur===R.n)&&!CH.lock)B.intro=-1;d.t=mpNow();B.hunter.net=d;};
  const _n=bellNotice;bellNotice=function(B,h,x,y,d,dt){if(MP.run&&MP.ghost)return;const a=h.trace;_n(B,h,x,y,d,dt);if(MP.run&&h.trace!==a&&h.trace&&mpHnOwn()!==MP.me&&mpNow()-(h.trx||0)>180){h.trx=mpNow();mpTx({e:'ht',x:+x.toFixed(2),y:+y.toFixed(2)});}};
  MP.ev.ht=d=>{const R=mpHall(),h=R&&R.gala.hunter;if(h&&!R.gala.dead){h.trace={x:d.x,y:d.y,age:0,scan:0};h.sweep=0;}};
  const _v=bellSurvived;bellSurvived=function(B){if(MP.run)return;return _v(B);};
- /* заставка одна на всех */const _i=bellIntro;bellIntro=function(R,h,dt){const B=R.gala,a=B.intro;if(MP.run&&MP.ghost&&a===undefined)return true;const r=_i(R,h,dt);if(MP.run&&a===undefined&&B.intro!==undefined&&!MP.rx)mpTx({e:'bi'});return r;};
+ /* заставка одна на всех */const _i=bellIntro;bellIntro=function(R,h,dt){const B=R.gala,a=B.intro;/* призрак сам заставку не начинает, но смотрит её вместе со всеми */if(MP.run&&MP.ghost&&a===undefined&&!MP.rx)return true;const r=_i(R,h,dt);if(MP.run&&a===undefined&&B.intro!==undefined&&!MP.rx)mpTx({e:'bi'});return r;};
  MP.ev.bi=()=>{const R=mpHall();if(!R||R.gala.intro!==undefined)return;mpGather(R);bqEnterMp(R);R.gala.floor=0;P.x=bqX(R,1.9);P.y=bqY(R,9.5)+mpOff(24);freeNear(P.x,P.y);cam.x=P.x;cam.y=P.y;MP.rx=1;try{const h=hunterInit(R);CH.lock=false;bellIntro(R,h,.001);}finally{MP.rx=0;}};
  /* выстрел, промах, лебёдка */const _f=bellFire;bellFire=function(R){const B=R.gala,d=B.dead,m=B.missed,h=B.hunter;_f(R);if(!MP.run||MP.rx)return;if(!d&&B.dead)mpTx({e:'bf',p:h.pose,s:h.snap,f:h.fallFloor,h:h.shot,x:h.x,y:h.y});else if(!m&&B.missed)mpTx({e:'bm',h:h.shot,tr:h.trace});};
  MP.ev.bf=(d,Q)=>{const R=mpHall();if(!R)return;const B=R.gala,h=hunterInit(R);h.x=d.x;h.y=d.y;h.pose=d.p;h.snap=d.s;h.fallFloor=d.f;h.breakT=0;h.flash=.22;h.shot=d.h;B.aim=false;B.dead=true;BE.free=RUN.cur+100;shake=Math.max(shake,7);nz18(.32,.43,'lowpass',6200,.7,0,{f1:190,att:.001,dec:3});os18('triangle',280,39,.33,.23,0);toast(Q.name+' перебивает цепь!',2600);if(!MP.ghost)gameLater(()=>mpEmo('cheer'),2600);};
@@ -28457,7 +28460,7 @@ function mpRear(S){const L=mpSewL();let b=null;for(const q of L)if(!b||q.x<b.x)b
  const _h=hurt;hurt=function(){if(MP.sub)return false;return _h.apply(this,arguments);};const _k=killBy;killBy=function(k){if(MP.sub)return;return _k(k);};
  /* порядок рычагов судит организатор: двое могут дёрнуть в один миг */const _l=sewLever,run=(S,i,on)=>{const G=S.gate;G.lv.forEach((q,k)=>{q.on=on[k]&&k!==i?1:0;});MP.rx=1;try{_l(S,G.lv[i]);}finally{MP.rx=0;}},/* итог всегда рассылает организатор: щелчок назад у всех одинаковый */back=S=>{clearTimeout(S.lvT);S.lvT=setTimeout(()=>{if(CX.sew!==S)return;mpTx({e:'sls',on:S.gate.lv.map(q=>q.on?1:0),st:S.gate.st|0});},Math.max(420,(S.rsu||0)-mpNow()+120));},judge=(S,i)=>{const G=S.gate;back(S);if(G.lv[i].mp||G.st||(S.rsu||0)>mpNow())return;G.lv[i].mp=1;setTimeout(()=>{G.lv[i].mp=0;},700);const on=G.lv.map((q,k)=>k!==i&&q.on&&!q.rq?1:0);G.lv[i].rq=0;mpTx({e:'sl',i,on});run(S,i,on);if(!G.st&&G.lv[i].n!==G.lv.filter(q=>q.on).length){S.rsu=mpNow()+420;setTimeout(()=>{G.lv.forEach(q=>{q.on=0;});},400);}};
  sewLever=function(S,l){if(!MP.run||MP.rx)return _l(S,l);const i=S.gate.lv.indexOf(l);if(mpHost())return judge(S,i);l.on=1;l.rq=1;l.t=tNow;SND.lever();mpTx({e:'slr',i});};
- MP.ev.sls=(d,R)=>{const S=CX.sew;if(!S||R.uid!==MP.host)return;S.gate.lv.forEach((q,k)=>{q.on=d.on[k];q.rq=0;});if(d.st&&!S.gate.st){S.gate.st=1;S.lampOk=1;gameLater(()=>{SND.gate();},250);}};MP.ev.slr=d=>{const S=CX.sew;if(mpHost()&&S&&S.gate.lv[d.i])judge(S,d.i);};MP.ev.sl=d=>{const S=CX.sew;if(!S||!S.gate.lv[d.i])return;S.gate.lv.forEach(q=>q.rq=0);run(S,d.i,d.on);};
+ MP.ev.sls=(d,R)=>{const S=CX.sew;if(!S||R.pid!==mpHostPid())return;S.gate.lv.forEach((q,k)=>{q.on=d.on[k];q.rq=0;});if(d.st&&!S.gate.st){S.gate.st=1;S.lampOk=1;gameLater(()=>{SND.gate();},250);}};MP.ev.slr=d=>{const S=CX.sew;if(mpHost()&&S&&S.gate.lv[d.i])judge(S,d.i);};MP.ev.sl=d=>{const S=CX.sew;if(!S||!S.gate.lv[d.i])return;S.gate.lv.forEach(q=>q.rq=0);run(S,d.i,d.on);};
  const _p=plTick;plTick=function(S,dt,live){if(!MP.run)return _p(S,dt,live);const G=S.plug;if(G.st!==0)return _p(S,dt,live);const b=mpRear(S),p=[P.x,P.y];if(b){P.x=b.x;P.y=b.y;}try{_p(S,dt,live);}finally{P.x=p[0];P.y=p[1];}if(G.st===1)mpTx({e:'pd'});};MP.ev.pd=()=>{const S=CX.sew;if(S&&S.plug.st===0&&S.ph==='run'){sewPlugDrop(S);const x=S.plug.x+PLR+60;if(!MP.ghost&&P.x<x&&P.x>S.plug.x-500){P.x=x;P.y=swC(x)+mpOff(24);freeNear(P.x,P.y);}}};
  /* заставка и ворота */const _s=sewScene;sewScene=function(S){if(MP.run&&!MP.rx)mpTx({e:'ssc'});return _s(S);};MP.ev.ssc=()=>{const S=CX.sew;if(!S||S.ph!=='walk')return;S.ph='cut';if(CX.script)cxStop();S.jump=S.drop=S.push=null;P.hidden=null;P.x=1510+mpIdx()*34;P.y=S.bank(P.x,swC(P.x)+mpOff(40),24);if(blocked(P.x,P.y,P.r))freeNear(P.x,P.y);MP.rx=1;try{sewScene(S);}finally{MP.rx=0;}};
  const _e=sewEnd;sewEnd=function(S){if(!MP.run||S.mpEnd)return _e(S);S.ph='run';const L=mpSewL(),w=L.filter(q=>q.x<S.gate.x+16);if(w.length&&(!S.mpW||tNow-S.mpW<9)){if(!S.mpW){S.mpW=tNow;toast('Ждём у ворот остальных!',2200);}return;}S.mpEnd=1;S.ph='end';mpTx({e:'se'});return _e(S);};MP.ev.se=()=>{const S=CX.sew;if(!S||S.mpEnd)return;S.mpEnd=1;S.ph='end';if(CX.script)cxStop();S.jump=S.drop=S.push=S.grab=null;S.gate.op=1;if(P.x<S.gate.x-260)P.x=S.gate.x-260;_e(S);};}
@@ -29005,8 +29008,8 @@ function mpLoot(pid){const b=mpBodyOf(pid);if(!b||b.x==null){mpCloseAll();return
  mpOpen('loot','<div class="pn sat"><canvas class="art" data-art="sat"></canvas><div class="who"><canvas width="104" height="104"></canvas><div style="flex:1;min-width:0"><b>Рюкзак: '+mpEsc(b.name)+'</b><small>'+mpEsc(m3cause(b))+'. Нажми на вещь, чтобы взять её себе</small></div>'+mpX+'</div><div class="sl6">'+(b.items.length?b.items.map((s,i)=>cell(s,'take96',i,1)).join(''):'')+'</div>'+(b.items.length?'':'<div class="msg" style="padding:12px 0;color:#d8c096">Здесь больше ничего нет</div>')+'<h4>У ТЕБЯ, СВОБОДНО МЕСТ: '+free+'</h4><div class="sl6">'+(mine.length?mine.map(([z,i,s])=>cell(s,'put96',z+i,b.items.length<12)).join(''):'')+'</div><div style="margin-top:6px;font:italic 12px Georgia,serif;color:#c8ad7e">'+(mine.length?'Свою вещь можно оставить тут: нажми на неё':'У тебя пока пусто')+'</div></div>',{clear:1});
  for(const q of MPU.querySelectorAll('.sl6 button')){try{const c=iconCanvas(q.dataset.it);q.prepend(c);}catch(e){}}const c=MPU.querySelector('.who canvas'),g=c.getContext('2d');g.save();g.beginPath();g.arc(52,52,48,0,7);g.fillStyle='#1c100a';g.fill();g.clip();g.fillStyle=MPC[b.ch];g.globalAlpha=.35;g.fillRect(0,0,104,104);g.globalAlpha=1;g.translate(52,92);g.scale(1.75,1.75);try{skelDraw(g,b.ch,b.look,1,{});}catch(e){}g.restore();g.strokeStyle='#e8c06a';g.lineWidth=3;g.beginPath();g.arc(52,52,48.5,0,7);g.stroke();}
 /* двое тянутся к одной вещи: достаётся тому, чьё сообщение организатор увидел первым */
-mpAc.take96=v=>{const b=mpBodyOf(MP.lootP),s=b&&b.items[+v];if(!s)return mpLoot(MP.lootP);if(!canCarry(s.id))return;if(!addItem(s.id)){toast('Рюкзак полон. Оставь что-нибудь тут',1900);SND.deny();return;}const q=[...inv.hot,...inv.bag].filter(q=>q&&q.id===s.id).pop();if(q){if(s.dur!=null)q.dur=s.dur;if(s.burn!=null)q.burn=s.burn;}renderInv();mpTx({e:'tk',p:b.pid,id:s.id});MP.ev.tk({p:b.pid,id:s.id});SND.pick(s.id);sparkAt(b.x,b.y-12,'#e8d4a0');mpLoot(b.pid);};
-mpAc.put96=v=>{const b=mpBodyOf(MP.lootP),A=v[0]==='h'?inv.hot:inv.bag,i=+v.slice(1),s=A[i];if(!b||!s||b.items.length>=12)return;A[i]=null;renderInv();try{showName();}catch(e){}const it={id:s.id,dur:s.dur,burn:s.burn};b.items.push(it);mpTx({e:'pb',p:b.pid,it});SND.drawer&&SND.drawer();mpLoot(b.pid);};
+mpAc.take96=v=>{const b=mpBodyOf(MP.lootP),s=b&&b.items[+v];if(!s)return mpLoot(MP.lootP);if(!canCarry(s.id))return;if(!addItem(s.id)){toast('Рюкзак полон. Оставь что-нибудь тут',1900);SND.deny();return;}const q=[...inv.hot,...inv.bag].filter(q=>q&&q.id===s.id).pop();if(q){if(s.dur!=null)q.dur=s.dur;if(s.burn!=null)q.burn=s.burn;}renderInv();mpTx({e:'tk',p:b.pid,id:s.id,u:s.u});MP.ev.tk({p:b.pid,id:s.id,u:s.u});SND.pick(s.id);sparkAt(b.x,b.y-12,'#e8d4a0');mpLoot(b.pid);};
+mpAc.put96=v=>{const b=mpBodyOf(MP.lootP),A=v[0]==='h'?inv.hot:inv.bag,i=+v.slice(1),s=A[i];if(!b||!s||b.items.length>=12)return;A[i]=null;renderInv();try{showName();}catch(e){}const it={id:s.id,dur:s.dur,burn:s.burn,u:MP.me+'p'+(++MP.rid)};b.items.push(it);mpTx({e:'pb',p:b.pid,it});SND.drawer&&SND.drawer();mpLoot(b.pid);};
 MP.ev.pb=d=>{const b=mpBodyOf(d.p);if(b&&d.it&&ITEM[d.it.id]&&b.items.length<14)b.items.push(d.it);if(MP.ui==='loot'&&MP.lootP===d.p)mpLoot(d.p);};{const _t=MP.ev.tk;MP.ev.tk=(d,R)=>{_t(d,R);if(R&&MP.ui==='loot'&&MP.lootP===d.p)mpLoot(d.p);};}
 /* отошёл, ударили, началась погоня — рюкзак закрывается сам */let mpLh=100;MP.ticks.push(()=>{if(MP.ui==='loot'){const b=mpBodyOf(MP.lootP);if(!b||b.x==null||MP.ghost||HP.v<mpLh-.5||chRunning()||Math.hypot(b.x-P.x,b.y-P.y)>74)mpCloseAll();}mpLh=HP.v;});
 
@@ -29068,7 +29071,7 @@ function mpLateSew(){const S=CX.sew;if(!S)return;let b=null;for(const R of mpAli
 
 /* свет в комнатах: организатор раз в пять секунд напоминает, где темно, — расхождения сами сглаживаются */
 {let t=0;MP.ticks.push(dt=>{if(MP.st!=='run'||!MP.all||!M||!M.rooms||CX.pocket||CX.sew||MP.going||!mpHost()||(t-=dt)>0)return;t=5;const l=M.rooms.filter(R=>R&&R.n&&MP.all[R.n]===R&&!R.gala).map(R=>[R.n,R.dark?1:0]);if(l.length)mpTx({e:'dk',l},false);});
- const D9=new Map();MP.ev.dk=(d,Q)=>{if(Q.uid!==MP.host||!MP.all||MP.going)return;for(const[n,v]of d.l){const R=MP.all[n];if(!R)continue;if((R.dark?1:0)===v){D9.delete(n);continue;}const c=(D9.get(n)||0)+1;D9.set(n,c);if(c<2)continue;D9.delete(n);R.dark=!!v;MPS.set(R,mpRs(R));if(M.rooms&&M.rooms.includes(R)&&R.off!=null){lightsFor(M);M.segV=-1;getSegs();lmKey='';}}};}
+ const D9=new Map();MP.ev.dk=(d,Q)=>{if(Q.pid!==mpHostPid()||!MP.all||MP.going)return;for(const[n,v]of d.l){const R=MP.all[n];if(!R)continue;if((R.dark?1:0)===v){D9.delete(n);continue;}const c=(D9.get(n)||0)+1;D9.set(n,c);if(c<2)continue;D9.delete(n);R.dark=!!v;MPS.set(R,mpRs(R));if(M.rooms&&M.rooms.includes(R)&&R.off!=null){lightsFor(M);M.segV=-1;getSegs();lmKey='';}}};}
 
 
 /* ================= 98. БЕСКОНЕЧНЫЙ ОТЕЛЬ ВМЕСТЕ: как в одиночной игре, двери не кончаются ================= */
@@ -29554,7 +29557,7 @@ MP.ev.mv=(d,R)=>{R.mc7=d.v;mpHud(1);};{const _h=mpHi;mpHi=to=>{const r=_h(to);if
 /* ---------- друзья в углу ---------- */
 const hd7=new Map(),IC7='<svg class="mc" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="x" d="M4 4l16 16"/></svg>';
 const gh10=()=>{const a=MP.altars.find(q=>q.pid===MP.me&&q.on==null&&!q.done);if(MP.altars.some(q=>q.pid===MP.me&&q.on!=null&&!q.done))return'Тебя возвращают';return a?'Ты призрак. Твоё зеркало в комнате '+pad3(a.n)+', нужен крестик':'Ты призрак. Крестик и зеркало вернут тебя';};
-mpHud=function(on){const b=document.body.classList;b.toggle('lobby',MP.st==='lobby');{const h=$('restTitle'),x=MP.st==='run'?'Отель не ждёт':'Пауза';if(h&&h.textContent!==x)h.textContent=x;}if(!on||MP.st==='off'){if(hd7.size||MPHD.firstChild){MPHD.textContent='';hd7.clear();pop7(0);}return;}
+mpHud=function(on){const b=document.body.classList;b.toggle('lobby',MP.st==='lobby');{const h=$('restTitle'),x=MP.st==='run'?'Отель не ждёт':'Пауза';if(h&&$('restWarning').hidden&&h.textContent!==x)h.textContent=x;}if(!on||MP.st==='off'){if(hd7.size||MPHD.firstChild){MPHD.textContent='';hd7.clear();pop7(0);}return;}
  const gh=MP.ghost?(mpAlive().length?(CX.sew?'Ты призрак. В бункере ты снова будешь жив':mpCfg().aid===0?'Ты призрак. Оживёшь в начале новой главы':gh10()):'Все погибли…'):'';if(MPGH.textContent!==gh)MPGH.textContent=gh;
  for(const[p,n]of hd7)if(!MP.R.has(p)){n.el.remove();hd7.delete(p);if(pp7===p)pop7(0);}
  const tx=(n,v)=>{if(n.textContent!==v)n.textContent=v;},cl=(n,c,v)=>{if(n.classList.contains(c)!==!!v)n.classList.toggle(c,!!v);};
@@ -29581,7 +29584,7 @@ mpMicUi();{const s=document.createElement('style');s.textContent='#ui2 [data-a=c
 let bt7k='';function bt7(){const r=$('restKey'),st=$('stage');if(!r||!st||MP.st==='off'||!r.offsetWidth)return;const X=r.offsetLeft,Y=r.offsetTop,h=r.offsetHeight,w=st.clientWidth,pw=($('plate')||{}).offsetWidth||0,nar=X-59<w/2+pw/2,k=X+'|'+Y+'|'+h+'|'+w+'|'+nar;if(k===bt7k)return;bt7k=k;const p=(id,right,top)=>{const e=$(id);if(e){e.style.right=Math.round(right)+'px';e.style.top=Math.round(top)+'px';}},m=w-X+9,y2=Y+h+11,rr=Math.max(9,w-(X+r.offsetWidth)-1);const adm=$('admBtn'),rg=adm&&adm.offsetWidth?Math.max(8,w-(adm.offsetLeft+adm.offsetWidth)):rr;/* узкий экран: микрофон не лезет на табличку, а встаёт третьим в нижний ряд */p('mpMic',nar?rg+108:m,nar?y2:Y+(h-46)/2);p('mpEm',rg,y2);p('mpPg',rg+54,y2);const l=$('mpMicL');l.style.right=Math.round(nar?rg+6:rg+112)+'px';l.style.top=Math.round(nar?y2+55:y2+9)+'px';}
 let bt7t=0;MP.ticks.push(dt=>{bt7t-=dt;if(bt7t<0||!bt7k){bt7t=.25;bt7();}});addEventListener('resize',()=>{bt7k='';});{const _h=mpHud;mpHud=function(on){const r=_h(on);if(on)bt7();return r;};}
 {const s=document.createElement('style');s.textContent=`#mpMicL{transform:translateX(6px)}#mpHud .p .br{width:42px}
-#restCoop{display:none;width:100%;min-height:44px;margin:9px 0 0;border:0;border-radius:8px;background:linear-gradient(#5a3a1c,#311d0c);box-shadow:inset 0 0 0 1.4px #a87a35,0 2px 5px rgba(0,0,0,.4);color:#ffe9b8;font:700 15px Georgia,serif;cursor:pointer;touch-action:manipulation}body.coop #restCoop{display:block}`;document.head.appendChild(s);
+#restCoop{display:none;grid-column:1/-1;width:100%;min-height:44px;margin:9px 0 0;border:0;border-radius:8px;background:linear-gradient(#5a3a1c,#311d0c);box-shadow:inset 0 0 0 1.4px #a87a35,0 2px 5px rgba(0,0,0,.4);color:#ffe9b8;font:700 15px Georgia,serif;cursor:pointer;touch-action:manipulation}body.coop #restCoop{display:block}`;document.head.appendChild(s);
  const b=document.createElement('button');b.type='button';b.id='restCoop';b.textContent='Гости, голос и связь';$('restOptions').appendChild(b);b.addEventListener('click',e=>{e.stopPropagation();$('restBack').click();setTimeout(()=>{if(MP.st==='off'||state!=='play')return;MP.tab='mine';mpJournal();},60);});}
 
 
@@ -30002,6 +30005,259 @@ const dress11=(C,L)=>{for(const[k,x,y,w,h,o]of L)if(!C.fail)cPut(C,k,x,y,w,h,Obj
  const _p=BP.chase_post;BP.chase_post=function(C){_p(C);if(C.fail)return;const R=C.R,a=R.y0,b=R.y1+1;dress11(C,[['armchair',4.55,a+.03,.95,.62,{col:2}],['ctable',5.62,a+.03,1.1,.5],['armchair',7.05,a+.03,.95,.62,{col:2}],['statue',11.05,a+.03,.6,.5],['clock',13.7,a,.6,.45],['mlug8',1.25,a+.03,1.15,.5],['statue',3.1,b-.58,.6,.5],['plant',6.5,b-.62,.7,.55],['armchair',12.2,b-.88,.95,.8,{col:2}]]);};
  const _i=BP.chase_intro;BP.chase_intro=function(C){_i(C);if(C.fail)return;const R=C.R,a=R.y0;dress11(C,[['statue',4.4,a+.03,.6,.5],['armchair',12.6,a+.03,.95,.62,{col:R.uph}],['ctable',13.7,a+.03,1.1,.5],['armchair',14.95,a+.03,.95,.62,{col:R.uph}],['statue',18.2,a+.03,.6,.5]]);};}
 {const _b=BP.chase;BP.chase=function(C){_b(C);if(!C.fail&&C.wd)C.wd.pw=Math.max(C.wd.pw,.5);};}
+
+/* ================= 112. ОДИН ОРГАНИЗАТОР И ОДНА КОМНАТА НА ВСЕХ =================
+   Раньше каждый телефон сам решал, что вокруг, и команда могла разойтись по трём комнатам. Теперь решает один:
+   где сейчас команда, когда открывается дверь, какой монстр пришёл и кому досталась вещь. Остальные повторяют за ним. */
+MP.mid=0;MP.gate=0;
+const run12=()=>MP.run&&MP.st==='run'&&!!MP.all&&!MP.going&&!CX.pocket&&!CX.sew&&!MP.end&&MP.sg!=='bunk';
+const tn12=()=>Math.max(MP.lo||1,Math.min(MP.len,MP.top||1));
+const chz12=()=>!CX.on&&(chRunning()||CH.st==='cut'||CH.st==='post'||chaseZone(tn12()));
+/* живые и на связи, вместе со мной; координаты местные */
+function crew12(){const L=[],n=mpNow();if(!MP.ghost&&state!=='dead')L.push({pid:MP.me,n:RUN.cur,x:P.x,y:P.y,hid:!!P.hidden,name:MP.name,me:1});for(const R of MP.R.values())if(!R.ghost&&!R.gone&&!R.bg&&R.n>0&&R.x>-1e5&&n-R.seen<6000)L.push({pid:R.pid,n:R.n,x:R.x,y:R.y,hid:!!(R.fl&8),name:R.name,R});return L;}
+document.addEventListener('visibilitychange',()=>{if(MP.st!=='off')mpTx({e:'bg',v:document.hidden?1:0});});MP.ev.bg=(d,R)=>{R.bg=d.v;};
+/* часы монстров: идут и тогда, когда телефон подтормаживает */
+let po12=0,pk12=0;const clk12=()=>performance.now()/1000+po12;
+
+/* ---------- окно комнат у всех одно: прошлая, эта и следующая ---------- */
+{const _w=mpWant;mpWant=function(){if(!run12()||chz12())return _w();const n=tn12();if(n+1>MP.len)mpGrow(n+1);return[Math.max(MP.lo,n-2),Math.min(MP.len,n+1)];};
+ const _c=mpCatch;let late=0;mpCatch=function(){if(!run12()||chz12())return _c();const n=tn12();if(RUN.cur>=n-1&&RUN.a<=n&&RUN.b>=n){late=0;return;}if(!late){late=tNow;return;}if(tNow-late>1.1&&pull12(n))late=0;};}
+/* перенос к команде: короткое затемнение, без рывка */
+{const s=document.createElement('style');s.textContent='#pull12{position:absolute;inset:0;background:#050302;opacity:0;pointer-events:none;z-index:7;transition:opacity .2s}#pull12.on{opacity:1}';document.head.appendChild(s);const d=document.createElement('div');d.id='pull12';$('stage').appendChild(d);}
+let pl12=0;
+function put12(n){const R=MP.all[n];if(!R)return;P.hidden=null;if(CODE)closeCode();if(MP.pair)mpPairOff(MP.pair);if(R.off==null||!M.rooms.includes(R)||RUN.b<n)composeRunTo(n);const d=R.exitDoor,L=crew12().filter(q=>!q.me&&q.n===n);let b=null;for(const q of L){const v=d&&d.x!=null?Math.hypot(q.x-(d.x+.5)*T,q.y-(d.y+.5)*T):0;if(!b||v<b.v)b={x:q.x,y:q.y,v};}
+ if(b){P.x=b.x+(mpIdx()-1)*20-12;P.y=b.y+10;}else{const e=roomEntryPos(R);P.x=e[0]+mpIdx()*16;P.y=e[1];}freeNear(P.x,P.y);cam.x=P.x;cam.y=P.y-T*.5;RUN.cur=n;R.seen=true;$('plate').textContent=mpPlate(n);HP.inv=Math.max(HP.inv||0,2);S29.tail=null;S25.cape=S25.hair=null;}
+function pull12(n,say){if(pl12||CX.script||CH.lock||state!=='play'&&state!=='code'||RD.on)return false;pl12=1;const e=$('pull12');e.classList.add('on');setTimeout(()=>{try{if(run12()&&MP.all[n])put12(n);if(say!==0&&!MP.ghost)toast('Команда ушла вперёд, ты снова с ней',2000);}catch(q){console.error(q);}setTimeout(()=>{e.classList.remove('on');pl12=0;},130);},210);return true;}
+
+/* ---------- дверь дальше открывается, когда подошли все; отставшего ждут шесть секунд ---------- */
+mpHold=function(d){if(!run12()||d.opened||d.st!=='free'&&d.st!=='unlocked'||chz12())return false;const n=tn12(),R=MP.all[n];return !!R&&d===R.exitDoor&&MP.gate!==n;};
+let gt12=0,gs12=0,gw12=null;
+const gateOpen12=(n,L)=>{MP.gate=n;gw12=null;gt12=0;mpTx({e:'gt',n,p:L});if(L.includes(MP.me))pull12(n);};
+MP.ev.gt=(d,R)=>{MP.gate=d.n;gw12=null;if(d.p.includes(MP.me)&&run12())pull12(d.n);};
+MP.ev.gw=d=>{gw12=d.n?Object.assign(d,{at:tNow}):null;};
+MP.ticks.push(dt=>{if(!run12()||!mpHost()||RD.on)return;const n=tn12(),R=MP.all[n],d=R&&R.exitDoor,off=()=>{gt12=0;if(gw12){gw12=null;mpTx({e:'gw',n:0});}};if(!d||d.x==null||R.off==null||MP.gate===n||chz12()||d.opened||d.st!=='free'&&d.st!=='unlocked')return off();
+ const L=crew12(),X=(d.x+.5)*T,Y=(d.y+.5)*T,near=L.filter(q=>Math.hypot(q.x-X,q.y-Y)<T*3.1);if(!near.length)return off();if(near.length>=L.length)return gateOpen12(n,[]);
+ const mon=MON.list.some(m=>m.big&&m.k!=='shadow'),far=L.filter(q=>!near.includes(q)),W=far.every(q=>q.R&&q.R.lz>1||q.me&&MP.lz>1)?2:6;if(!mon)gt12+=dt;if(gt12>=W){for(const q of far)if(q.R)q.R.lz=(q.R.lz||0)+1;return gateOpen12(n,far.map(q=>q.pid));}
+ if((gs12-=dt)<=0||!gw12){gs12=.3;const o={e:'gw',n,l:Math.ceil(W-gt12),h:near.length,a:L.length,w:far.map(q=>q.pid),m:mon?1:0};mpTx(o,false);MP.ev.gw(o);}});
+/* кто двигается сам, того снова ждём полностью */
+MP.ticks.push(()=>{for(const R of MP.R.values())if(R.lz&&R.moving)R.lz=0;});
+CX.screens.push(g=>{const w=gw12;if(!w||!run12()||tNow-w.at>1.2||MP.ghost)return;const me=w.w.includes(MP.me),nm=w.w.map(p=>p===MP.me?'ты':(MP.R.get(p)||{}).name).filter(Boolean).join(', '),s=me?'Тебя ждут у двери':'У двери '+w.h+' из '+w.a+'. Ждём: '+nm,t=w.m?'!':w.l;
+ g.save();g.font='700 13px Georgia,serif';g.textAlign='left';g.textBaseline='middle';const q=g.measureText(s).width+50,x=W/2-q/2,y=48;g.fillStyle='rgba(20,11,5,.9)';rrp(g,x,y,q,28,8);g.fill();g.strokeStyle=me?'#ffcf6a':'rgba(201,154,72,.7)';g.lineWidth=1.3;g.stroke();g.fillStyle='#ffe0a6';g.fillText(s,x+12,y+14.6);const cx=x+q-18,cy=y+14;g.strokeStyle='rgba(201,154,72,.35)';g.lineWidth=2.4;g.beginPath();g.arc(cx,cy,9,0,7);g.stroke();g.strokeStyle='#ffcf6a';g.beginPath();g.arc(cx,cy,9,-1.57,-1.57+6.283*Math.max(0,Math.min(1,w.l/6)));g.stroke();g.textAlign='center';g.font='700 11px Inter,Arial,sans-serif';g.fillText(t,cx,cy+.6);g.restore();});
+
+/* ---------- монстры: список ведёт организатор ---------- */
+const BIG12=['rush','ambush','clock','shadow'];
+const pack12=m=>{const c={};for(const q in m)if(['number','string','boolean'].includes(typeof m[q])&&!['x','y','s','lx','ly','id','echo'].includes(q))c[q]=m[q];if(m.f)c.fi=m.f.mi;return{e:'mon',k:m.k,n:m.n,id:m.id,tg:m.tg,du:m.du,T0:m.T0,m:c,pt:m.ph==='run'?run12p(m):undefined};};
+const run12p=m=>{const[ox,oy]=mpGlob();return{p:m.path.map(q=>[Math.round(q[0]+ox),Math.round(q[1]+oy)]),r:m.rooms,d:m.dir,v:Math.round(m.spd),i:m.pass,s:Math.round(m.s)};};
+function spawn12(_s,k,R,o){const f=o&&o.force;if(!mpHost()){if(f&&!MP.rx){mpTx({e:'ask12',k});return true;}return false;}
+ if(!run12())return false;if(k==='queen'){MP.spawnIn=1;try{return _s(k,R,o);}finally{MP.spawnIn=0;}}
+ if(k==='shush')return shush12();if(MON.list.some(m=>m.big)||MP.big12){if(!f)return false;clear12();}
+ const n=tn12();R=R&&MP.all[R.n]===R?R:MP.all[n];const n0=MON.list.length,cur=RUN.cur;MP.spawnIn=1;let ok=false;try{ok=_s(k,R,Object.assign({},o,{force:true}));}finally{MP.spawnIn=0;RUN.cur=cur;}
+ if(!ok||MON.list.length<=n0)return ok;const m=MON.list[MON.list.length-1];if(!BIG12.includes(m.k))return ok;m.id=MP.me+'.'+(++MP.mid)+'.'+Math.floor(Math.random()*1e5);m.n=R.n;
+ if(k==='rush'||k==='ambush')m.warn=Math.max(m.warn,4.6+MP.R.size*.5);
+ if(k==='clock'){m.T0=clk12()+.3;m.du=[1.4];for(let i=0;i<m.maxC;i++)m.du.push(2.2+Math.random()*2);}
+ if(k==='shadow'){const L=crew12().filter(q=>q.n>=R.n-1&&!q.hid),q=L[Math.floor(Math.random()*L.length)];if(!q){MON.list.pop();return false;}m.tg=q.pid;}
+ mpTx(pack12(m));if(m.tg&&m.tg!==MP.me){MON.list.splice(MON.list.indexOf(m),1);MP.big12={id:m.id,k,tg:m.tg,at:tNow};}return ok;}
+function clear12(){MON.list=MON.list.filter(m=>!m.big&&m.k!=='shush');MP.big12=null;MON.flick=MON.green=MON.dim=0;if(mpHost())mpTx({e:'ml',t:clk12(),L:[],c:1});}
+MP.ev.ask12=(d,R)=>{if(mpHost())monSpawn(d.k,null,{force:true});};
+MP.ev.mon=(d,R0)=>{if(!run12()||d.tg&&d.tg!==MP.me||MON.list.some(m=>m.id===d.id))return;const R=MP.all[d.n];if(!R)return;const m=Object.assign({},d.m,{x:-1e9,y:0,id:d.id,n:d.n,tg:d.tg});if(d.m.fi!=null){m.f=mpBy9(R.furn,d.m.fi);if(!m.f)return;}if(d.k==='shadow'){m.hist=[];m.t0=tNow;m.hid=0;}if(d.k==='clock'){m.lx=P.x;m.ly=P.y;m.du=d.du;m.T0=d.T0;m.cy=-1;}
+ m.t=(m.t||0)+Math.min(.3,(R0.lag||60)/2000);MON.list=MON.list.filter(q=>!BIG12.includes(q.k));MON.list.push(m);if(d.pt)go12(m,d.pt,(R0.lag||60)/2000);};
+/* начало каждого пролёта объявляет организатор: путь, направление и скорость у всех одни */
+function go12(m,q,lag){const[ox,oy]=mpGlob();m.path=q.p.map(a=>[a[0]-ox,a[1]-oy]);m.cum=[0];for(let i=1;i<m.path.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(m.path[i][0]-m.path[i-1][0],m.path[i][1]-m.path[i-1][1]));m.len=m.cum[m.cum.length-1];m.rooms=q.r;m.dir=q.d;m.spd=q.v;m.pass=q.i;m.s=q.d>0?Math.min(q.s,1):Math.max(q.s,m.len-1);m.ph='run';m.t=0;m.hit=false;m.wh=false;m.lg=Math.min(.4,lag);m.wt=0;const p=pathAt(m,m.s);m.x=p[0];m.y=p[1];m.vx=m.dir;m.vy=0;const lr=MP.all[m.rooms[m.rooms.length-1]];m.end=lr&&lr.exitDoor;}
+MP.ev.mr=(d,R)=>{const m=MON.list.find(q=>q.id===d.id);if(!m){mpTx({e:'mq',id:d.id},true,R.pid);return;}go12(m,d.p,(R.lag||60)/2000);};
+MP.ev.mq=(d,R)=>{const m=MON.list.find(q=>q.id===d.id);if(m&&mpHost())mpTx(pack12(m),true,R.pid);};
+/* раз в секунду организатор сверяет список: лишнего убираем, пропущенное просим */
+let ml12=0,rq12=0;const mis12=new Map();
+MP.ev.ml=(d,R)=>{const k=d.t+(R.lag||80)/2000-performance.now()/1000;po12=!pk12||Math.abs(k-po12)>.5?k:po12+(k-po12)*.15;pk12=1;if(!run12()||mpHost())return;const keep=[];for(const m of MON.list){if(!BIG12.includes(m.k)){keep.push(m);continue;}if(m.id&&d.L.includes(m.id)){mis12.delete(m.id);keep.push(m);continue;}const c=(mis12.get(m.id)||0)+1;if(m.id&&!d.c&&c<2&&m.ph!=='gone'){mis12.set(m.id,c);keep.push(m);}else mis12.delete(m.id);}if(keep.length!==MON.list.length)MON.list=keep;const no=d.L.find(id=>!MON.list.some(m=>m.id===id));if(no&&no!==d.o&&tNow-rq12>.9){rq12=tNow;mpTx({e:'mq',id:no},true,R.pid);}};
+MP.ticks.push(dt=>{if(!MP.run||MP.st!=='run')return;const h=mpHost();if(h&&run12()){const b=MP.big12;if(b&&(tNow-b.at>50||!crew12().some(q=>q.pid===b.tg)))MP.big12=null;if((ml12-=dt)<=0){ml12=.9;mpTx({e:'ml',t:clk12(),L:MON.list.filter(m=>m.id&&m.ph!=='gone'&&!m.dead).map(m=>m.id).concat(MP.big12?[MP.big12.id]:[]),o:MP.big12?MP.big12.id:0},false);}}
+ /* Отражение кончилось у того, за кем шло */const s=MON.list.find(m=>m.k==='shadow'&&m.id);if(s)MP.sh9=s.id;else if(MP.sh9){const id=MP.sh9;MP.sh9=null;if(!h)mpTx({e:'mx',id});}});
+MP.ev.mx=d=>{if(MP.big12&&MP.big12.id===d.id)MP.big12=null;};
+{const _b=monBusy;monBusy=function(){return _b()||!!(MP.run&&MP.big12);};
+ rushPath=(_p=>function(m){if(!MP.run||!run12()||CX.sew)return _p(m);const n=tn12(),ks=[];for(let q=Math.max(MP.lo,RUN.a,n-1);q<=Math.min(n,RUN.b);q++)if(MP.all[q])ks.push(q);const pts=[],R0=MP.all[ks[0]];if(R0.entryDoor&&R0.entryDoor.x!=null){const a=doorC(R0.entryDoor),c=roomC(R0),dx=a[0]-c[0],dy=a[1]-c[1],l=Math.hypot(dx,dy)||1;pts.push([a[0]+dx/l*T*2,a[1]+dy/l*T*2],a);}ks.forEach(q=>{const R=MP.all[q];pts.push(roomC(R));if(R.exitDoor&&R.exitDoor.x!=null)pts.push(doorC(R.exitDoor));});if(pts.length<2)return _p(m);m.path=pts;m.cum=[0];for(let i=1;i<pts.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));m.len=m.cum[m.cum.length-1];m.rooms=ks;const lr=MP.all[ks[ks.length-1]];m.end=lr&&lr.exitDoor;})(rushPath);
+ const _u=upRush;upRush=function(m,dt){if(!MP.run||!m.id)return _u(m,dt);if(mpHost()){const w=m.ph;_u(m,dt);if(m.ph==='run'&&w!=='run')mpTx({e:'mr',id:m.id,p:run12p(m)});return;}
+  if(m.ph==='run'&&m.lg){dt+=m.lg;m.lg=0;}if(m.ph==='warn'&&m.t+dt>=m.warn||m.ph==='gap'&&m.t+dt>=m.gap){m.wt=(m.wt||0)+dt;if(m.wt>3){m.dead=true;return;}m.t-=dt;}return _u(m,dt);};
+ const _a=rushAfter;rushAfter=function(){if(!MP.run)return _a();if(!mpHost()||!run12())return;const R=MP.all[tn12()],x=P.x,y=P.y;if(!R||R.off==null)return;const c=roomC(R);P.x=c[0];P.y=c[1];try{_a();}finally{P.x=x;P.y=y;}};
+ /* Часовщик: бьёт по общим часам, поэтому смотрит на всех в один миг */
+ const _c=upClock;upClock=function(m,dt){if(!MP.run||!m.du)return _c(m,dt);const t=clk12()-m.T0,D=m.du;let a=0,ph='bye',pt=0,cy=D.length;for(let i=0;i<D.length;i++){if(t<a+D[i]){ph='calm';pt=t-a;cy=i;break;}a+=D[i];if(i===D.length-1){pt=t-a;break;}if(t<a+3.05){ph='tick';pt=t-a;cy=i;break;}a+=3.05;if(t<a+2.5){ph='look';pt=t-a;cy=i;break;}a+=2.5;}
+  const on=roomAtP()===m.n&&!MP.ghost,was=m.ph+m.cy;m.cy=cy;if(m.ph+cy!==was||m.ph!==ph){const p=m.ph;m.ph=ph;if(ph==='tick')m.ticks=0;if(on){if(ph==='look'){m.mv=0;m.lx=P.x;m.ly=P.y;SND.gong();shake=Math.max(shake,3);}else if(p==='look'||ph==='bye')SND.chime2();}}m.t=Math.max(0,pt);
+  if(ph==='tick'){m.eye=Math.max(0,m.eye-dt*3);const TT=[0,.85,1.5,2,2.4,2.7];while(m.ticks<TT.length&&pt>=TT[m.ticks]){m.ticks++;if(on)SND.tickL(m.ticks);}}
+  else if(ph==='look'){m.eye=Math.min(1,m.eye+dt*6);if(on&&pt>.35&&!P.hidden)m.mv+=Math.hypot(P.x-m.lx,P.y-m.ly)*(sneakOn()?.03:1);m.lx=P.x;m.ly=P.y;if(m.mv>5&&m.bit!==cy){m.bit=cy;SND.deny();jumpscare('clock');hurt(25,'clock',{sh:7});}}
+  else{m.eye=Math.max(0,m.eye-dt*3);if(ph==='bye'&&pt>1)m.dead=true;}};}
+/* Шушук один на команду: за кем он пришёл, решает организатор */
+let st12=5,sr12=0;
+function shush12(){const L=crew12().filter(q=>{const R=MP.all[q.n];return R&&!q.hid&&q.n>=tn12()-1;}),D=L.filter(q=>MP.all[q.n].dark),A=D.length?D:L,q=A[Math.floor(Math.random()*A.length)];if(!q)return false;st12=9+Math.random()*7;if(q.me)shushSpawn(false);else mpTx({e:'sh12'},true,q.pid);return true;}
+MP.ev.sh12=()=>{if(run12()&&!MP.ghost&&!P.hidden&&state==='play'&&!CX.script&&!MON.list.some(m=>m.k==='shush'))shushSpawn(false);};
+{const _t=shushTick;shushTick=function(dt){if(!MP.run)return _t(dt);if(!mpHost()||!run12()||chz12())return;const n=tn12(),R=MP.all[n];if(sr12!==n){sr12=n;st12=4+Math.random()*4;}if(!R||!R.dark||monBusy()||!roomHasWardrobe(R)){st12=Math.max(st12,3);return;}st12-=dt;if(st12>0)return;st12=6+Math.random()*7;if(Math.random()<.7)shush12();};}
+
+/* ---------- вещь достаётся одному: кто первый у организатора ---------- */
+const own12=new Map();let got12=new Map();
+const inv12=()=>{const o={};for(const s of[...inv.hot,...inv.bag])if(s)o[s.id]=(o[s.id]||0)+1;return o;};
+function claim12(key,fn){if(!MP.run||MP.st!=='run')return fn();const a=inv12(),r=fn(),b=inv12(),g=[];for(const k in b)for(let i=a[k]||0;i<b[k];i++)g.push(k);got12.set(key,g);if(got12.size>60)got12.delete(got12.keys().next().value);if(mpHost())judge12(key,MP.me);else mpTx({e:'cl',k:key});return r;}
+function judge12(key,pid){const w=own12.get(key);if(!w){own12.set(key,pid);return;}if(w===pid)return;const o={e:'no12',k:key,w};if(pid===MP.me)MP.ev.no12(o);else mpTx(o,true,pid);}
+MP.ev.cl=(d,R)=>{if(mpHost())judge12(d.k,R.pid);};
+MP.ev.no12=d=>{const g=got12.get(d.k);got12.delete(d.k);if(!g||!g.length)return;let n=0;for(const id of g)if(cxTake(id))n++;if(n)toast(((MP.R.get(d.w)||{}).name||'Друг')+' взял это раньше',2000);};
+{const fk=f=>f&&f.room&&f.mi!=null?'f'+f.room.n+'.'+f.mi:null,wrap=(f,fn)=>{const k=run12()&&fk(f);return k?claim12(k,fn):fn();};
+ const _s=searchFurn;searchFurn=function(f){return wrap(f,()=>_s(f));};const _o=openChest;openChest=function(c){return wrap(c,()=>_o(c));};
+ const _d=doAction;doAction=function(){if(!run12()||state!=='play')return _d();const o=target();if(o&&o.t==='item'&&o.it.mi!=null)return claim12('i'+o.it.mi,_d);return _d();};}
+/* рюкзак погибшего: у каждой вещи свой номер, двое не вытащат одну и ту же */
+{const _b=mpBodyOn;mpBodyOn=function(d,pid){const r=_b(d,pid),b=mpBodyOf(pid);if(b)b.items.forEach((s,i)=>{b.items[i]=Object.assign({},s,{u:pid+'.'+d.n+'.'+i});});return r;};
+ const _t=mpAc.take96;mpAc.take96=v=>{const b=mpBodyOf(MP.lootP),s=b&&b.items[+v];if(!s||!s.u)return _t(v);const u=s.u;MP.tkU=u;try{return claim12('k'+u,()=>_t(v));}finally{MP.tkU=null;}};
+ const _e=MP.ev.tk;MP.ev.tk=(d,R)=>{const b=mpBodyOf(d.p);if(!R&&MP.tkU)d.u=MP.tkU;if(b&&d.u){const i=b.items.findIndex(s=>s.u===d.u);if(i<0){if(R&&MP.ui==='loot'&&MP.lootP===d.p)mpLoot(d.p);return;}b.items.unshift(b.items.splice(i,1)[0]);d=Object.assign({},d,{id:b.items[0].id});}return _e(d,R);};
+}
+/* что несут друзья: ключ, лом, крестик */
+let kb12=-1,kt12=0;MP.ev.kb=(d,R)=>{R.kb=d.v;};
+MP.ticks.push(dt=>{if(MP.st!=='run')return;const v=(hasItem('key')?1:0)|(hasItem('crowbar')?2:0)|(hasItem('mpx')?4:0);if(v!==kb12||(kt12-=dt)<=0){kb12=v;kt12=5;mpTx({e:'kb',v});}});
+const has12=b=>(!MP.ghost&&!!((kb12<0?0:kb12)&b))||mpAlive().some(R=>(R.kb||0)&b);
+/* запасной ключ у двери: один на команду и только если ни у кого его нет */
+{const _g=softGuard;let w=0;softGuard=function(dt){if(!MP.run)return _g(dt);if(!run12()||!mpHost())return;const n=tn12(),R=MP.all[n],d=R&&R.exitDoor,b=d&&(d.st==='super'?1:d.st==='locked'?2:0);if(!b||has12(b)||R.off==null){w=0;return;}w+=dt;if(w<4)return;const c=RUN.cur,x=P.x,y=P.y;RUN.cur=n;const g=MP.ghost;try{_g(2);}finally{RUN.cur=c;}};}
+
+/* ---------- крестик и зеркало: небольшой шанс в новой комнате, не раньше чем через две после гибели ---------- */
+mpBodyOn=(_b=>function(d,pid){const a=mpAid;mpAid=()=>{};try{return _b(d,pid);}finally{mpAid=a;}})(mpBodyOn);
+MP.luck=[0,0];
+function luck12(n){if(!mpHost()||MP.cfg.aid===0)return;const L=mpPend();if(!L.length){MP.luck=[0,0];return;}const D=n-Math.min(...L.map(b=>b.n));if(D<2)return;const box=MP.all.some((R,k)=>R&&k>=n-1&&R.furn.some(f=>f.mpx&&!f.searched&&!f.opened));
+ if(!box&&!has12(4)&&!L.every(b=>MP.altars.some(a=>a.pid===b.pid&&a.on!=null))){if(Math.random()<.14+.04*MP.luck[0]){const f=mpNook(n);if(f){MP.luck[0]=0;const q=[[n,f.mi]];mpTx({e:'crx',L:q});MP.ev.crx({L:q});}}else MP.luck[0]++;}
+ let miss=0;for(const b of L){if(b.n>n-2||MP.altars.some(a=>a.pid===b.pid&&(a.on!=null||a.n>=n-1)))continue;if(Math.random()<.12+.04*MP.luck[1]){if(mpAltarOne(b.pid,n))MP.luck[1]=0;}else miss=1;}if(miss)MP.luck[1]++;}
+function mpAltarOne(pid,n){const R=MP.all[n],s=R&&mpNiche(R);if(!s)return false;const o={e:'alt',id:pid+n,pid,n,x:s[0],y:s[1]};mpTx(o);MP.ev.alt(o);return true;}
+
+/* ---------- админка ведёт всю команду, а не одного ---------- */
+{const _j=jump11;jump11=function(n,say){if(!run12())return _j(n,say);const R=MP.all[n]||n>MP.len&&(mpGrow(n),MP.all[n]);if(!R)return false;mpTx({e:'jmp',n});return jmp12(_j,n,say);};
+ const jmp12=(f,n,say)=>{MP.gate=0;gw12=null;gt12=0;MP.big12=null;const r=f(n,say);if(r){MP.top=n;const Q=MP.all[n];if(!MP.ghost){if(Q.type==='biglib'&&!Q.lc)LCUT.pend=Q;if(Q.gala)bqEnterMp(Q);}if(!MP.ghost){P.x+=mpIdx()*15;freeNear(P.x,P.y);cam.x=P.x;}RUN.best=Math.max(RUN.best||0,n);}return r;};
+ MP.ev.jmp=(d,R)=>{if(MP.end||MP.going)return;if(CX.pocket||CX.sew)return;if(RD.on&&typeof stop8==='function')stop8(1);if(!run12())return;if(d.n>MP.len)mpGrow(d.n);jmp12(_j,d.n,0);if(d.c==='post'){chReset();CH.st='post';}else if(d.c==='idle')chReset();toast(R.name+' ведёт всех: '+(CX.on?'Комплекс ':'комната ')+pad3(d.n),2000);};
+ const tell=(c,f)=>function(){const r=f.apply(this,arguments);if(run12())mpTx({e:'jc',c});return r;};adminToWindow=tell('post',adminToWindow);adminToChase=tell('idle',adminToChase);MP.ev.jc=d=>{if(!run12())return;chReset();if(d.c==='post')CH.st='post';};}
+
+/* новый поход — всё с чистого листа */
+{const _b=startRunMp;startRunMp=function(){own12.clear();got12.clear();MP.gate=0;MP.big12=null;MP.luck=[0,0];gw12=null;gt12=0;pk12=0;kb12=-1;return _b();};}
+
+/* ================= 113. ГОСТИНАЯ НА ТЕЛЕФОНЕ: тапы, выход, кресла, кегельбан, гости из лифта ================= */
+/* Тап по ключам открывал ключницу, а тот же палец «проваливался» на кнопку под ним и сразу попадал в лавку.
+   Щелчок принимаем, только если палец лёг уже на открытый экран. */
+{let dn=null,tm=0;const OV='#ui2,#mpUi,#emo2,#mp99,#restCard,#loot2';addEventListener('pointerdown',e=>{dn=e.target;tm=performance.now();},true);
+ addEventListener('click',e=>{if(!e.isTrusted||!e.detail||!e.target.closest)return;const o=e.target.closest(OV);if(o&&dn&&performance.now()-tm<1500&&!o.contains(dn)&&!(dn.contains&&dn.contains(e.target))){e.stopImmediatePropagation();e.preventDefault();}},true);}
+
+/* ---------- выход: в игре с друзьями кнопки «В меню» и «Выйти» не показывались вовсе ---------- */
+{const on=()=>MP.st!=='off'&&state!=='menu';
+ const _p=restPage;restPage=function(c){_p(c);if(!on())return;const e=$('restExit'),lb=MP.st==='lobby';e.hidden=false;if(!c){e.textContent=lb?'Покинуть гостиную':'Покинуть поход';$('restBack').textContent='Продолжить';}else{e.textContent='Выйти';$('restBack').textContent='Остаться';$('restTitle').textContent=XIT.on?'Выйти из отеля?':'Покинуть поход?';$('restWarning').textContent=MP.crew.length>1?'Друзья пойдут дальше без тебя. Вернуться в этот поход уже не получится.':'Поход на этом закончится.';}layoutRest();};
+ const _l=restLeave;restLeave=function(){if(!on()||rest.hidden)return _l();if($('restWarning').hidden&&MP.st!=='lobby'){restPage(true);return;}const x=XIT.on;XIT.on=false;closeRest();bye13();if(x&&parent!==window)parent.postMessage({type:'andra-exit-ok'},'*');};
+ /* из гостиной на сайт выходим сразу: терять нечего */
+ const _o=outLeave;outLeave=function(){if(OUT.site&&MP.st==='lobby'){if(!rest.hidden)closeRest();bye13();parent.postMessage({type:'andra-exit-ok'},'*');return;}return _o();};}
+function bye13(){musStop();if(CODE)closeCode();toggleInv(false);try{toggleAdm(false);}catch(e){}for(const id of['note','toast','hname','tut'])$(id).classList.remove('on');clearTimeout(preT);camF=null;shake=0;P.boost=P.swing=0;P.hidden=null;P.moving=false;if(CX.script)cxStop();if(RD.on)stop8(1);CH.lock=false;CH.cam=null;MON.list=[];mpQuit();}
+
+/* ---------- из кресла, с дивана и откуда угодно можно встать, просто пойдя ---------- */
+const in13=()=>{let x=0,y=0;if(keys['arrowleft']||keys['a']||keys['ф'])x--;if(keys['arrowright']||keys['d']||keys['в'])x++;if(keys['arrowup']||keys['w']||keys['ц'])y--;if(keys['arrowdown']||keys['s']||keys['ы'])y++;if(joy.id!==null){x+=joy.dx;y+=joy.dy;}return[x,y];};
+function up13(dx,dy){const a0=Math.atan2(dy,dx),far=MP.st==='lobby'?78:40;for(let r=8;r<=far;r+=5)for(const s of[0,.4,-.4,.8,-.8,1.25,-1.25,1.7,-1.7,2.3,-2.3,3.14]){if(r<30&&Math.abs(s)>1.3)continue;const x=P.x+Math.cos(a0+s)*r,y=P.y+Math.sin(a0+s)*r;if(!blocked(x,y,P.r)){P.x=x;P.y=y;return true;}}return freeNear(P.x,P.y);}
+let bl13=0;CX.ticks.push(dt=>{if(mode!=='run'||state!=='play'||P.hidden||CH.lock||CX.script||MP.ghost||CX.sew)return;const[x,y]=in13();if(Math.hypot(x,y)<.2||!blocked(P.x,P.y,P.r)){bl13=0;return;}/* в гостиной встаём сразу, в комнатах только если правда застрял */if(MP.st!=='lobby'&&(chRunning()||(bl13+=dt)<.3))return;bl13=0;up13(x,y);if(MP.emo&&MP.emo.k==='sit')MP.emo=null;});
+CX.act.push(()=>MP.st==='lobby'&&!P.moving&&sat8()?[{ic:'hand',lb:'Встать',x:P.x,y:P.y,fn:()=>{MP.emo=null;up13(0,1);}}]:null);
+
+/* ---------- кегельбан: мяч катится по дорожке до кеглей и с неё не вылетает ---------- */
+MP.bowl=1;
+const lane13=()=>{const R=CX.pocket&&CX.pocket.R;return R&&R.cx8?{cy:(R.oy+3+LN8.y)*T,x0:(R.off+LN8.x0)*T,x1:(R.off+LN8.x1)*T,sx:(R.off+LN8.x1-1.15)*T}:null;};
+function bowl13(){const B=MPB,L=lane13();if(!B||!L||B.roll||PS8.t||B.ret>0)return;const v=P.boost>0||MP.fast?470:380,k=Math.max(-1,Math.min(1,(B.y-P.y)/14));B.roll=.001;B.cd=.4;B.k8=MP.me;B.y=L.cy+Math.max(-10,Math.min(10,B.y-L.cy));B.vx=-v;B.vy=k*13;B.z=B.vz=0;P.face='left';mpEmo&&0;P.swing=1;noise(.1,.2,260,0,.9);mpTx({e:'ball',b:{x:Math.round(B.x),y:Math.round(B.y),z:0,vx:B.vx,vy:Math.round(B.vy),vz:0,roll:.001,k8:0,ret:0}});}
+MP.ticks.push(dt=>{const B=MPB,L=lane13();if(!B||!L||MP.st!=='lobby')return;B.z=0;B.vz=0;
+ /* кегли стоят, мяч у черты: толкнуть его можно, подойдя справа */if(!B.roll&&!(B.ret>0)){const d=Math.hypot(P.x-B.x,P.y-B.y);if(Math.abs(B.x-L.sx)>3||Math.abs(B.y-L.cy)>3){B.x+=(L.sx-B.x)*Math.min(1,dt*6);B.y+=(L.cy-B.y)*Math.min(1,dt*6);}B.vx=B.vy=0;if(d<19&&P.moving&&P.face==='left'&&P.x>B.x)bowl13();return;}
+ if(B.roll){B.roll+=dt;/* трение едва заметное: до кеглей мяч доезжает всегда */const f=Math.exp(dt*.2);B.vx*=f;B.vy*=f;if(Math.abs(B.y-L.cy)>15){B.y=L.cy+Math.sign(B.y-L.cy)*15;B.vy*=-.35;}if(B.x<L.x0+14){B.x=L.x0+14;B.vx=B.vy=0;}
+  if(!PS8.t&&B.x<L.x0+20){PS8.t=.001;}if(B.roll>1&&!PS8.t&&Math.abs(B.vx)<30||B.roll>7){B.roll=0;B.ret=1.2;}if(PS8.t>3.2)B.roll=0;}});
+{const _b=MP.ev.ball;MP.ev.ball=(d,R)=>{_b(d,R);if(MPB){MPB.k8=R?R.pid:0;MPB.cd=.4;MPB.ret=0;}};}
+CX.act.push(()=>{const B=MPB,L=lane13();if(MP.st!=='lobby'||!B||!L||B.roll||B.ret>0||PS8.t||Math.hypot(P.x-B.x,P.y-B.y)>T*1.1)return null;return[{ic:'hand',lb:'Бросить мяч',x:B.x+6,y:B.y,fn:bowl13}];});
+
+/* ---------- друг входит и выходит на глазах у всех: лифт приезжает, двери расходятся ---------- */
+const VS13=[],LP13=new Map();
+const lift13=()=>M&&M.wall&&M.wall.find(q=>q.k==='mlift');
+CX.ticks.push(dt=>{if(MP.st!=='lobby'){if(VS13.length)VS13.length=0;return;}for(const R of MP.R.values())if(R.x>-1e5)LP13.set(R.pid,{x:R.x,y:R.y,ch:R.ch,look:R.look,pid:R.pid});
+ const q=VS13[0];if(!q||PR.on||RD.on)return;const w=lift13();if(!w){VS13.shift();return;}const R=MP.R.get(q.pid),a=q.a||(q.a={p:q.pid,ch:q.ch,look:q.look,x:w.x,y:w.y+T-5,in:1,face:'down',al:1,gh:0,path:[],ph:0,mv:0,dp:0,sp:104,i:0});const o=q.t;q.t+=dt;const at=v=>o<v&&q.t>=v,E=(a,b)=>Math.max(0,Math.min(1,(q.t-a)/(b-a))),ez=u=>u*u*(3-2*u);
+ if(R&&!q.out){R.act='gst';a.ch=R.ch||a.ch;a.look=R.look||a.look;}
+ const go=()=>{const p=a.path[0];let m=0;if(p){const dx=p[0]-a.x,dy=p[1]-a.y,d=Math.hypot(dx,dy),s=a.sp*dt;if(d<=s){a.x=p[0];a.y=p[1];a.path.shift();if(p[2])p[2]();m=a.path.length?1:0;}else{a.x+=dx/d*s;a.y+=dy/d*s;a.ph+=s/(a.ch==='iz'?33:40)*Math.PI;m=1;a.face=Math.abs(dx)>Math.abs(dy)*1.15?(dx>0?'right':'left'):dy>0?'down':'up';}}a.mv+=(m-a.mv)*Math.min(1,dt*12);if(!m){const n=Math.round(a.ph/Math.PI)*Math.PI;a.ph+=(n-a.ph)*Math.min(1,dt*9);}};go();
+ if(!q.out){if(!o){w.A=[a];w.op=0;w.lift8=1;}w.cab=(1-ez(E(0,.8)))*(LH8+18);w.dial=.9+.1*E(0,.8);if(at(.8)){w.lift8=0;noise(.1,.2,180,0,.8);SND.chime&&SND.chime(.6);}if(at(1)){noise(.2,.12,520,0,1);}w.op=ez(E(1,1.42));
+  if(at(1.45)){const X=R&&R.x>-1e5&&Math.hypot(R.x-w.x,R.y-w.y)<T*5?[R.x,R.y]:[w.x,w.y+T*2.5];a.path=[[w.x,w.y+T*1.1,()=>{a.in=0;w.A=[];}],X];q.X=X;}
+  if(q.t>1.6&&!a.path.length||q.t>5){if(!q.e){q.e=q.t;if(R)R.act=null;a.gone=1;}const u=ez(Math.max(0,Math.min(1,(q.t-q.e)/.45)));w.op=1-u;if(u>=1){w.A=null;w.dial=null;w.op=0;VS13.shift();}}}
+ else{if(!o){a.in=0;a.x=q.x;a.y=q.y;a.path=[[w.x,w.y+T*1.9],[w.x,w.y+T*1.12,()=>{a.in=1;w.A=[a];}],[w.x,w.y+T-5]];a.sp=Math.max(120,Math.hypot(q.x-w.x,q.y-w.y)/1.3);noise(.2,.1,520,0,1);}if(!q.e)w.op=ez(E(.2,.7));if(q.t>.8&&!a.path.length||q.t>5){if(!q.e){q.e=q.t;a.face='down';}const v=q.t-q.e;w.op=1-ez(Math.max(0,Math.min(1,v/.4)));if(v>.45){w.lift8=1;const u=Math.min(1,(v-.45)/.9);w.cab=u*u*(LH8+18);if(u>=1){w.A=null;w.lift8=0;w.cab=0;VS13.shift();}}}}});
+CX.ents.push((L,t)=>{const q=VS13[0],a=q&&q.a;if(!a||a.in||a.gone||PR.on||MP.st!=='lobby')return;L.push({y:a.y+.02,lx:a.x,ly:a.y,f:dk=>{const g=g0;g.save();g.translate(a.x,a.y);softShadow(g,0,0,12,4.5,.5);put8(g,a,0,0,t,Math.min(.95,(dk||0)*.8));const id=a.look&&a.look.pet;if(id&&prefs.mpPets!==false)petDraw(g,id,a.face==='left'?20:-20,3,.92,{t,mv:a.mv,ph:a.ph,dir:a.face==='left'?-1:1,dk:0,sad:0});g.restore();}});});
+{const _c=MP.onCrew;MP.onCrew=function(){const was=MP.st==='lobby'&&MP.lastCrew?MP.lastCrew.map(c=>c.pid):null,r=_c.apply(this,arguments);if(was&&MP.st==='lobby'&&!MP.going&&MP.state!=='run'){const now=MP.crew.map(c=>c.pid);for(const c of MP.crew)if(!was.includes(c.pid)&&c.uid!==MP.uid&&!VS13.some(q=>q.pid===c.pid)){const R=MP.R.get(c.pid);VS13.push({pid:c.pid,ch:R&&R.ch||c.ch||'iz',look:R&&R.look||c.look||{},t:0});if(R)R.act='gst';}
+   for(const p of was)if(!now.includes(p)&&p!==MP.me){const l=LP13.get(p);LP13.delete(p);for(let i=VS13.length-1;i>=0;i--)if(VS13[i].pid===p&&!VS13[i].t)VS13.splice(i,1);if(l)VS13.push({pid:p,ch:l.ch,look:l.look||{},x:l.x,y:l.y,out:1,t:0});}if(VS13.length>3)VS13.splice(1,VS13.length-3);}return r;};}
+/* если сценку прервали (поехали в отель), никто не остаётся невидимым */
+CX.ticks.push(()=>{for(const R of MP.R.values())if(R.act==='gst'&&(MP.st!=='lobby'||!VS13.some(q=>q.pid===R.pid)))R.act=null;});
+
+/* ================= 114. СЦЕНКИ ВДВОЁМ И ВТРОЁМ =================
+   В заставках основной игры раньше каждый видел одного себя. Теперь вся команда сбегается вместе и играет сценку:
+   кто-то закрывает собой, кто-то прячется за спину, а колесо люка крутят в четыре руки. */
+const EN14={on:0,A:[],t:0,mood:'',u:0,o:{}};
+const ord14=L=>{L.sort((a,b)=>a.p<b.p?-1:1);if(L.length===3){const k=L.findIndex(a=>a.ch==='iz');if(k>=0&&L.filter(a=>a.ch==='iz').length===1)L.splice(1,0,L.splice(k,1)[0]);}else if(L.length===2){/* Андра всегда ближе к опасности */const s=EN14.o.face==='left'?0:1;const k=L.findIndex(a=>a.ch==='andra');if(k>=0&&L.filter(a=>a.ch==='andra').length===1&&k!==s)L.reverse();}return L;};
+const slot14=(n,i,g)=>n===1?[0,0]:n===2?[(i?1:-1)*(g||15),i?1:0]:[(i-1)*(g?g*1.5:26),i===1?7:0];
+function act14(mood,x,y,o){if(MP.st!=='run'||MP.ghost||state==='dead')return false;stop14();EN14.o=o=o||{};const L=[{p:MP.me,ch:MP.ch,look:MP.look,x:P.x,y:P.y,me:1}];const n0=mpNow();for(const R of MP.R.values()){if(R.ghost||R.gone||R.bg||n0-R.seen>6000)continue;const far=R.x<-1e5||Math.hypot(R.x-x,R.y-y)>T*9;L.push({p:R.pid,ch:R.ch,look:R.look,x:far?null:R.x,y:far?null:R.y,R});}
+ ord14(L);EN14.A=L.map((a,i)=>{const s=slot14(L.length,i,o.gap);a.i=i;a.n=L.length;a.tx=x+s[0];a.ty=y+s[1];if(a.x==null||!o.run&&Math.hypot(a.x-a.tx,a.y-a.ty)>T*7){a.x=a.tx+(i-1)*30;a.y=a.ty+26;}a.face='down';a.mv=0;a.ph=0;a.al=1;a.v=Math.max(135,Math.hypot(a.x-a.tx,a.y-a.ty)/.55);if(a.R)a.R.act='en14';return a;});
+ EN14.on=1;EN14.mood=mood;EN14.t=EN14.u=EN14.fr=0;EN14.gx=(M&&M.gx0||0)*T;EN14.gy=(M&&M.gy0||0)*T;MP.hide=1;MP.emo=null;const m=EN14.A.find(a=>a.me);if(m&&o.move!==0&&!blocked(m.tx,m.ty,P.r)){P.x=m.tx;P.y=m.ty;}P.moving=false;return true;}
+const mood14=(m,o)=>{if(!EN14.on||EN14.mood===m)return;EN14.mood=m;EN14.u=0;if(o)Object.assign(EN14.o,o);};
+function stop14(keep){if(!EN14.on)return;EN14.on=0;if((M&&M.gx0||0)*T!==EN14.gx||(M&&M.gy0||0)*T!==EN14.gy)keep=1;for(const a of EN14.A){if(a.R&&a.R.act==='en14')a.R.act=null;if(a.me&&!keep&&EN14.o.move!==0&&!CX.sew&&!blocked(a.x,a.y,P.r)){P.x=a.x;P.y=a.y;}}EN14.A=[];if(!PR.on&&!MP.pair)MP.hide=0;}
+CX.ticks.push(dt=>{const E=EN14;if(!E.on)return;/* окно комнат сдвинулось — сдвигаем и сценку, иначе после неё герои оказались бы за стеной */const g0x=(M&&M.gx0||0)*T,g0y=(M&&M.gy0||0)*T;if(g0x!==E.gx||g0y!==E.gy){for(const a of E.A){a.x-=g0x-E.gx;a.tx-=g0x-E.gx;a.y-=g0y-E.gy;a.ty-=g0y-E.gy;}E.gx=g0x;E.gy=g0y;}E.t+=dt;E.u+=dt;/* управление вернули — сценка кончилась */E.fr=CH.lock||CX.script?0:(E.fr||0)+dt;if(E.fr>.12||MP.st!=='run'||MP.ghost||MP.dying||state==='dead'||PR.on||E.t>(E.o.max||11)||E.o.end&&E.o.end()){stop14(PR.on);return;}
+ if(E.o.mid&&CH.cam&&E.t<5.6)CH.cam.x+=(E.o.mid-CH.cam.x)*Math.min(1,dt*3);
+ if(E.o.at){const q=E.o.at();for(const a of E.A){const s=slot14(a.n,a.i,E.o.gap);a.tx=q[0]+s[0];a.ty=q[1]+s[1];}}
+ for(const a of E.A){const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),s=a.v*dt;let m=0;if(d>1.5){m=1;if(d<=s){a.x=a.tx;a.y=a.ty;}else{a.x+=dx/d*s;a.y+=dy/d*s;}a.ph+=Math.min(s,d)/(a.ch==='iz'?33:40)*Math.PI;a.face=Math.abs(dx)>Math.abs(dy)*1.15?(dx>0?'right':'left'):dy>0?'down':'up';}a.mv+=(m-a.mv)*Math.min(1,dt*12);a.go=m;}});
+/* поза: кто где стоит и что делает */
+function pose14(a,mood,u,t){const iz=a.ch==='iz',n=a.n,s=n===1?0:n===2?(a.i?1:-1):a.i-1,o=EN14.o,L=o.face==='left'?-1:o.face==='right'?1:0,tr=Math.sin(t*31+a.i*2)*.5+Math.sin(t*47+a.i)*.5,k=mpE01(u,0,.25),H=(A,I)=>iz?I:A;let dir=0,rot=0,dy=0,A={},back=0;
+ if(mood==='fear'){/* крайний со стороны опасности закрывает собой, остальные за ним */const hero=n===1||(n===2?(L<=0?a.i===0:a.i===1):s!==0);
+  if(n===3&&s===0){dir=0;A=H({arm:[4,-4+tr*.4],armL:[-4,-4-tr*.4],lid:Math.sin(u*2.1)>.72?.2:.95,emo:'surp',duck:5*k},{pL:[-5,-21+tr*.5],pR:[5,-21-tr*.5],lid:Math.sin(u*2.1)>.72?0:.95,wide:1,puff:1,sit:.35*k,ear:-.35+tr*.12});}
+  else if(hero&&n>1){dir=n===3?(L||-s):L||s;A=H({arm:n===3?[-7*s*dir,6]:[11,1+tr*.4],armL:[-10,7],openR:true,emo:'surp',htilt:tr*.025,sp:.1},{pR:[14,-20+tr*.6],pL:[-12,-14],wide:1,puff:1,ear:tr*.18,flap:Math.sin(t*34)*.16});rot=-.05*(L||s)*k;}
+  else if(n>1){dir=-s;A=H({arm:[10,3],armL:[8,6],lid:u%3<2.3?.95:.1,emo:'soft',duck:4*k,htilt:.09+tr*.02},{pR:[13,-17],pL:[8,-15],lid:u%3<2.3?.95:0,wide:1,puff:.8,sit:.2*k,ear:-.4+tr*.1});rot=.06*s*k;}
+  else A=H({arm:[6,-1],armL:[-6,-1],emo:'surp',htilt:tr*.03},{pL:[-6,-20],pR:[6,-20],wide:1,puff:1,ear:tr*.2});}
+ else if(mood==='hush'){const lead=n===1||a.i===(n===3?1:0);dir=lead?0:iz?(n===2?-s:s?-s:0):0;A=lead?H({arm:[8,-6],armL:[-9,6],emo:'calm',htilt:.04*Math.sin(u*2)},{pR:[2.4,-22],pL:[-10,-12],lid:.25,ear:.12*Math.sin(u*3)}):H({arm:[11,-5],armL:[-11,-5],openR:true,openL:true,emo:'surp',htilt:-.05+tr*.01},{pL:[-4,-21],pR:[4,-21],wide:1,ear:tr*.08});}
+ else if(mood==='hands'){const up=k*(1-mpE01(u,o.ok||99,(o.ok||99)+.4)),r=1-up;dir=0;A=H({arm:[9+up*7,11-up*17+tr*.4*up],armL:[-9-up*7,11-up*17-tr*.4*up],openR:true,openL:true,emo:up>.4?'surp':'happy',lid:up<.3&&u%2<.6?.9:0},{pL:[-10-up*3,-11-up*16+tr*.5*up],pR:[10+up*3,-11-up*16-tr*.5*up],wide:up,joy:r>.7?1:0,puff:up*.7,ear:tr*.1*up});dy=r>.6?-Math.abs(Math.sin(u*7+a.i))*3:0;}
+ else if(mood==='wheel'){if(n===3&&s===0){/* третий прикрывает спины */dir=Math.sin(u*1.9)>0?1:-1;A=H({arm:[11,-1],armL:[7,2],emo:'calm'},{pR:[13,-17],pL:[9,-14],ear:.2*Math.sin(u*4)});}else{const r=u*6.2+(s>0?Math.PI:0);dir=n===1?0:-s;back=n===1?1:0;A=H({arm:[12+4*Math.cos(r),-3+6*Math.sin(r)],armL:[10+4*Math.cos(r+Math.PI),-3+6*Math.sin(r+Math.PI)],emo:'angry',htilt:.05*Math.sin(r)},{pR:[14+4*Math.cos(r),-20+5*Math.sin(r)],pL:[10+4*Math.cos(r+3.1),-20+5*Math.sin(r+3.1)],puff:.5,ear:.15*Math.sin(r)});rot=-.05*s+.03*Math.sin(r);}}
+ else if(mood==='brace'){const c=k;dir=s?-s:0;A=H({arm:[12,-3*c],armL:[-12,-3*c],lid:.9,duck:7*c,emo:'surp',htilt:tr*.03},{pL:[-6,-29],pR:[6,-29],sit:.55*c,lid:.9,puff:1,ear:-.5});rot=n>1?-.05*s*c:0;}
+ else if(mood==='push'){const p=.5+.5*Math.sin(u*9+a.i*1.7);dir=L||-1;A=H({arm:[15+p,0],armL:[14-p,5],openR:true,emo:'angry',lid:p>.8?.6:0,sp:.35},{pR:[17+p,-19],pL:[15-p,-13],puff:.8,lid:p>.8?.8:0,ear:-.3});rot=dir*(.1+.025*p);dy=-p*.8;}
+ else if(mood==='joy'){const f=n===2?mpE01(u,0,.35)-mpE01(u,.95,1.3):0,j=Math.abs(Math.sin(u*6.4+(n===3?a.i*1.05:0)));if(f>.01){dir=-s;A=H({arm:[13,12-f*23],openR:true,emo:'happy'},{pR:[15,-10-f*19],joy:1,open:.4});dy=-7*Math.sin(Math.min(1,u/.8)*Math.PI);}else{dir=n===3&&s?-s:0;A=H({arm:[15,-7+j*3],armL:[-15,-7+j*3],openR:true,openL:true,emo:'happy',htilt:.06*Math.sin(u*6)},{pL:[-12,-26],pR:[12,-26],joy:1,open:.5,ear:.2*Math.sin(u*12),flap:Math.sin(t*24)*.2});dy=-j*8;}}
+ else{/* выдох: переглянулись и опустили руки */dir=n===1?0:n===3&&!s?0:-s;const w=Math.sin(u*2.4+a.i);A=H({arm:[8,11],armL:[-8,11],emo:'happy',lid:u%2.4<.5?.9:0,duck:1.5+w},{joy:1,lid:u%2.4<.5?.9:0,pL:[-9,-11],pR:[9,-11],ear:.1*w});}
+ if(!iz&&dir<0){if(A.arm)A.arm=[-A.arm[0],A.arm[1]];if(A.armL)A.armL=[-A.armL[0],A.armL[1]];}return{A,dir,rot,dy,back};}
+function draw14(g,a,t){const q=a.go?null:pose14(a,EN14.mood,EN14.u,t),go=a.go||a.mv>.35;if(go)doll8(g,{ch:a.ch,look:a.look,face:a.face,ph:a.ph,mv:Math.max(.6,a.mv),i:a.i,p:a.p},t);else{g.save();g.translate(0,q.dy);if(q.rot)g.rotate(q.rot);mpDoll(g,a.ch,a.look,0,0,1,{t:t+a.i*1.7,dir:q.dir,back:q.back,A:q.A});g.restore();}}
+const one14=(g,a,t,dk)=>{softShadow(g,a.x,a.y,11.5,4.3,.45);mpCache(a,g,a.x,a.y,72,104,26,24,dk||0,z=>draw14(z,a,t));};
+CX.ents.push((L,t)=>{if(!EN14.on||CX.sew)return;for(const a of EN14.A)L.push({y:a.y+.02,lx:a.x,ly:a.y-2,f:dk=>one14(g0,a,t,(dk||0)*.75)});});
+{const _s=mpSewEnts;mpSewEnts=function(L,g,t){_s(L,g,t);if(EN14.on)for(const a of EN14.A)L.push([a.y+.02,()=>one14(g,a,t,0)]);};}
+/* если кого-то ударило или он заговорил с меню — сценка не мешает */
+{const _h=hurt;hurt=function(n,src,o){const r=_h(n,src,o);if(r&&EN14.on&&EN14.mood!=='push')stop14();return r;};}
+
+/* ---------- где играют ---------- */
+/* смотрим за самой заставкой, а не за тем, кто её начал: так сценка одинаково идёт у всех */
+const live14=()=>MP.st==='run'&&!MP.ghost;
+let w14={};
+CX.ticks.push(()=>{if(MP.st!=='run'){w14={};return;}const o=w14,S=CX.sew,H=bqRoom(),n={ch:CH.st,lib:LCUT.on?1:0,bi:H&&H.gala.intro>=0?1:0,sc:S&&S.ph==='cut'&&CX.script?1:0,se:S&&S.mpEnd&&CX.script?1:0};w14=n;if(!live14()||MP.dying)return;const mid=R=>(R.oy+(R.y0+R.y1+1)/2)*T+6,R=RUN.rooms[RUN.cur];
+ /* Морок проламывает стену: прижались друг к другу, потом бегут */if(n.ch==='cut'&&o.ch!=='cut'&&R&&R.off!=null)act14('fear',(R.off+1+R.iw*.5)*T-34,mid(R),{face:'left',run:1,max:30,end:()=>CH.st!=='cut'});
+ if(n.ch==='smash'&&o.ch!=='smash'&&R&&R.off!=null){const w=R.wall.find(x=>x.win9),x=w?w.x+T*1.5:P.x;act14('fear',x,mid(R),{face:'left',run:1,max:24,end:()=>CH.st!=='smash'});}
+ /* Королева спускается: тише… а потом всем страшно */if(n.lib&&!o.lib&&LCUT.R){const e=roomEntryPos(LCUT.R);act14('hush',e[0]+44,e[1]+4,{face:'right',run:1,max:14,end:()=>!LCUT.on});}
+ if(n.lib&&EN14.on)mood14(LCUT.t>=3.35&&LCUT.t<6.6?'fear':'hush');
+ /* Звонарь падает из темноты */if(n.bi&&!o.bi)act14('fear',bqX(H,2.5),bqY(H,9.5),{face:'right',run:1,max:12,end:()=>!(H.gala.intro>=0)});
+ /* канализация: обвал пережидают в обнимку, ворота держат плечом к плечу */if(n.sc&&!o.sc)act14('brace',1580,swC(1580),{face:'left',run:1,move:0,max:20,end:()=>!CX.script||S.ph!=='cut'});
+ if(n.se&&!o.se)act14('push',S.gate.x+96,swC(S.gate.x),{face:'left',gap:17,run:1,move:0,max:24,end:()=>!CX.sew||!CX.script});});
+/* Комплекс проверяет гостей: руки вверх */
+{let hold=0;const _a=cxAutoScene;cxAutoScene=function(R){if(!live14()||hold)return _a(R);if(R.as14)return;R.as14=1;if(!MP.rx)mpTx({e:'as14',n:R.n});const go=()=>{hold=1;try{_a(R);}finally{hold=0;}if(!CX.script)return;const e=roomEntryPos(R);act14('hands',e[0]+T*1.5,e[1]+6,{gap:20,run:1,ok:5.4,max:16,mid:(()=>{const q=R.tr&&R.tr[0];return q?(q.x+R.off*T)*.45+(e[0]+T*1.5)*.55:0;})(),end:()=>!CX.script});};go();};
+ MP.ev.as14=d=>{const R=MP.all&&MP.all[d.n];if(!R||R.as14||!run12()||MP.ghost||state!=='play'||CX.script)return;R.said=1;if(RUN.cur!==R.n)put12(R.n);MP.rx=1;try{cxAutoScene(R);}finally{MP.rx=0;}};}
+/* люк бункера: колесо крутят вместе */
+{const hatch=w=>{const R=bqRoom();if(R)R.gala.dead=true;act14('wheel',w.x,w.y+T*1.36,{gap:27,run:1,max:9,end:()=>!CX.script});};
+ const _o=cxBunkOpen;cxBunkOpen=function(w){const r=_o.apply(this,arguments);if(live14()&&CX.script)hatch(w);return r;};
+ const _e=MP.ev.bo;MP.ev.bo=(d,Q)=>{_e(d,Q);if(!live14()||state!=='play'||CX.script)return;const R=bqRoom(),w=M&&M.wall.find(q=>q.k==='cxbunk');if(!R||!w)return;P.hidden=null;cxPlay(function*(){cxCam(w.x,w.y+T,4);yield .4;for(let i=0;i<30;i++){w.rot=(w.rot||0)+.22;if(i%6===0)noise(.05,.12,900,0,2);yield .02;}noise(.5,.2,240,0,.8);shake=Math.max(shake,5);SND.gate();const t0=tNow;yield()=>MP.going||PR.on||tNow-t0>9;},{done(){CX.script=null;CH.lock=false;CH.cam=null;document.body.classList.remove('cine');}});hatch(w);};}
+/* мастер-ключ: один поднимает, остальные радуются */
+{const joy=(x,y)=>act14('joy',x,y,{gap:19,run:1,max:8,end:()=>!CX.script});
+ const _k=bunkKey;bunkKey=function(f){const r=_k.apply(this,arguments);if(live14()&&CX.script){const[ox,oy]=mpGlob();joy(f.x+f.w/2,f.y+f.h+T*.75);mpTx({e:'ky14',x:Math.round(f.x+f.w/2+ox),y:Math.round(f.y+f.h+T*.75+oy)});}return r;};
+ MP.ev.ky14=(d,Q)=>{const[ox,oy]=mpGlob(),x=d.x-ox,y=d.y-oy;if(!live14()||!CX.pocket||CX.script||state!=='play'||MP.pair||Math.hypot(P.x-x,P.y-y)>T*11)return;P.hidden=null;toast(Q.name+' поднимает мастер-ключ!',2200);cxPlay(function*(){cxCam(x,y-T*.7,5);yield 2.7;},{done(){CX.script=null;CH.lock=false;CH.cam=null;document.body.classList.remove('cine');}});joy(x,y);};}
+/* крупный план страха: лица всех, кто в сценке */
+const face14=()=>EN14.on&&EN14.A.length>1?EN14.A.map(a=>a.ch):[cxWho()];
+
+/* ================= 115. ДНЕВНОЙ ЛИМИТ ИГРЫ С ДРУЗЬЯМИ =================
+   Сервер сайта бесплатный и не бесконечный. Он сам считает, сколько потратил мультиплеер за день и за месяц.
+   Всех предупреждают заранее, потом три минуты обратного отсчёта, и комнаты отдыхают до полуночи по Москве. */
+MP.quota=null;let qs15='ok';
+const tm15=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>47?Math.ceil(s/86400)+' дн.':h?h+' ч '+m+' мин':m?m+' мин':'минуту';},left15=()=>MP.quota&&MP.quota.sec!=null?Math.max(0,MP.quota.sec-(performance.now()-MP.quota.at)/1000):0,open15=()=>MP.quota&&MP.quota.open!=null?Math.max(0,MP.quota.open-(performance.now()-MP.quota.at)/1000):0,pc15=()=>Math.max(1,Math.round((1-Math.min(1,MP.quota&&MP.quota.p||0))*100));
+addEventListener('message',e=>{if(!mpFrame||e.source!==window.parent)return;const d=e.data;if(!d||d.type!=='coop'||d.ev!=='quota'||!d.q)return;quota15(d.q);});
+function quota15(q){MP.quota=Object.assign({},q,{at:performance.now()});const s=q.st||'ok',R=['ok','warn','last','closing','closed'],up=R.indexOf(s)>R.indexOf(qs15);qs15=s;rmSig2='';if(MP.ui2==='rooms')mpRoomsDraw();if(!up||MP.st==='off')return;
+ if(s==='warn')toast('Игры с друзьями осталось мало: '+pc15()+'% '+(q.mon?'месячного':'дневного')+' лимита',5200);
+ else if(s==='last')toast('Лимит дня почти кончился, осталось '+pc15()+'%. Скоро комнаты закроются'+(q.mon?'':' до завтра'),6000);
+ else if(s==='closing'){toast((q.mon?'Лимит месяца':'Лимит дня')+' закончился. Через '+Math.max(1,Math.round(left15()/60))+' мин комнаты закроются, доигрывайте!',6500);SND.chime&&SND.chime(.8);}}
+/* отсчёт виден всем, пока комнаты не закрылись */
+{const s=document.createElement('style');s.textContent=`#lim15{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:8px;padding:5px 13px 5px 9px;border-radius:9px;background:linear-gradient(#3b1a10,#200b06);box-shadow:inset 0 0 0 1.4px #c8693a,0 3px 9px rgba(0,0,0,.6);color:#ffdcb0;font:700 13px Georgia,serif;white-space:nowrap;pointer-events:none}#lim15.on{display:flex}#lim15 b{font:700 15px Inter,Arial,sans-serif;color:#fff;font-variant-numeric:tabular-nums}#lim15.soft{background:linear-gradient(#33220f,#1c1107);box-shadow:inset 0 0 0 1.3px #a87a35,0 3px 9px rgba(0,0,0,.5);top:auto;bottom:6px;font-size:11.5px;padding:3px 10px}
+.lm15{margin:-8px auto 13px;max-width:92%;text-align:center;font:600 13.5px/1.35 Georgia,serif;color:#ffcf9a}.lm15.q{color:#c9ad7f;font-size:12px;margin:9px auto 0}`;document.head.appendChild(s);const d=document.createElement('div');d.id='lim15';$('stage').appendChild(d);}
+setInterval(()=>{const e=$('lim15'),s=MP.st!=='off'&&MP.quota?qs15:'ok',c=s==='closing'?'on':s==='last'?'on soft':'';if(e.className!==c)e.className=c;if(!c)return;const l=left15(),h=s==='closing'?'Комнаты закроются через <b>'+Math.floor(l/60)+':'+String(Math.floor(l%60)).padStart(2,'0')+'</b>':'Лимит дня: осталось '+pc15()+'%';if(e._h!==h){e._h=h;e.innerHTML=h;}
+ /* ровно в ноль спрашиваем сервер, не дожидаясь обычной сверки */if(s==='closing'&&l<=0&&performance.now()-(MP.q15||0)>4000){MP.q15=performance.now();mpPost({op:'pulse'});}},400);
+const msg15=()=>'Лимит игры с друзьями '+(MP.quota&&MP.quota.mon?'на этот месяц':'на сегодня')+' закончился. '+(open15()>60?'Комнаты снова откроются через '+tm15(open15())+'.':'Комнаты скоро откроются снова.')+' Обычный отель работает как всегда.';
+{const _l=MP.onLeft;MP.onLeft=why=>{const r=_l(why);if(why==='limit')mpMsg(msg15());return r;};
+ const _r=mpRoomsDraw;mpRoomsDraw=function(){_r();const q=MP.quota;if(!q||MP.ui2!=='rooms'||U2.querySelector('.lm15'))return;const s=q.st,off=s==='closed'||s==='closing';if(off)for(const b of U2.querySelectorAll('[data-a=join]')){b.disabled=true;b.textContent='Закрыто';}
+  const t=off?(q.mon?'Лимит месяца':'Лимит дня')+' закончился. Комнаты откроются через '+tm15(open15())+'.':s==='warn'||s==='last'?(q.mon?'В этом месяце':'Сегодня')+' осталось '+pc15()+'% игры с друзьями. Потом комнаты закроются '+(q.mon?'до начала следующего месяца.':'до полуночи по Москве.'):'';if(t){const d=document.createElement('div');d.className='lm15';d.textContent=t;U2.querySelector('.rm2').before(d);}
+  else if(admReal){const d=document.createElement('div');d.className='lm15 q';d.textContent='Лимит дня: потрачено '+(100*(q.p||0)).toFixed(q.p<.1?1:0)+'%';U2.querySelector('.mn2').after(d);}};}
 
 })();
 </script>

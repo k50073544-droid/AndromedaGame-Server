@@ -9,7 +9,8 @@ function start(o){
   const tell=(ev,d)=>{if(!dead)o.send(Object.assign({type:'coop',ev},d||{}));};
   const rpc=async(fn,a)=>{let tm;try{const r=await Promise.race([sb.rpc('hotel_mp_'+fn,a||{}),new Promise((_,j)=>{tm=setTimeout(()=>j(new Error('timeout')),12000);})]);clearTimeout(tm);if(r&&!r.error&&r.data)return r.data;return{ok:false,message:'net',detail:String(r&&r.error&&r.error.message||'')};}catch(e){clearTimeout(tm);return{ok:false,message:'net'};}};
   /* ---------- сигналинг и запасной канал ---------- */
-  const cast=(to,k,d)=>{if(!ch||!chOk)return false;try{ch.send({type:'broadcast',event:'c',payload:{f:pid,t:to,k,d}});return true;}catch(e){return false;}};
+  /* сколько прошло через сервер сайта: у него есть дневной и месячный предел */const US={m:0,b:0};
+  const cast=(to,k,d)=>{if(!ch||!chOk)return false;try{ch.send({type:'broadcast',event:'c',payload:{f:pid,t:to,k,d}});const n=Math.max(1,peers.size);US.m+=1+n;US.b+=n*(160+(d&&d.d?d.d.length:d?JSON.stringify(d).length:0));return true;}catch(e){return false;}};
   function openCh(s){closeCh();sid=s;ch=sb.channel('hotel-coop-'+s,{config:{broadcast:{self:false,ack:false}}});const me=ch;
     ch.on('broadcast',{event:'c'},m=>{if(ch===me)onCast(m&&m.payload);});
     ch.subscribe(st=>{if(ch!==me)return;if(st==='SUBSCRIBED'){chOk=true;cast('*','hi',0);}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')chOk=false;});}
@@ -51,6 +52,8 @@ function start(o){
     if(rel){if(Q)raw(Q,'>'+P.id+'|'+pid+'|1|'+d,1);else cast(P.id,'d',{o:pid,d});return;}
     if(Q&&n-P.t>2500){raw(Q,'>'+P.id+'|'+pid+'|0|'+d,0);return;}
     if(n-P.t>5000&&n-P.ot>(V.eco?520:220)){P.ot=n;cast(P.id,'d',{o:pid,d});}}
+  /* положение игрока тем, до кого нет прямой дороги, уходит одним сообщением на всех */
+  function all(d,rel){const n=Date.now(),L=[...peers.values()];if(!rel&&L.length>1&&L.every(P=>!P.open&&n-P.t>5000)){if(n-L[0].ot>(V.eco?520:220)){for(const P of L)P.ot=n;cast('*','d',{o:pid,d});}return;}for(const P of L)sendTo(P,d,rel);}
   /* ---------- голос ----------
      Отдельное соединение на каждую пару: если звук оборвётся, игра этого не заметит. Договариваемся по уже открытому прямому каналу, сервер сайта в этом не участвует. */
   const V={mode:0,eco:0,vol:.8,mute:new Set(),mic:null,asking:0,talk:0,ctx:null,head:0,rt:0,gain:{},lvl:{},err:'',tm:0};
@@ -90,22 +93,22 @@ function start(o){
   /* раз в 2,5 с смотрим, кому ещё надо дозвониться */
   const care=setInterval(()=>{if(!room||!sid)return;for(const P of peers.values()){if(P.open)continue;const age=Date.now()-P.t;if(P.init&&age>(P.n<4?9000:25000))offer(P);else if(!P.init&&age>12000&&P.pc){wipe(P);P.t=Date.now();}}},2500);
   /* ---------- комната ---------- */
-  function apply(r){if(!r||!r.rooms)return;tell('rooms',{rooms:r.rooms});if(!room)return;const R=r.rooms.find(q=>q.id===room);
+  function apply(r){if(r&&r.quota)tell('quota',{q:r.quota});if(!r||!r.rooms)return;tell('rooms',{rooms:r.rooms});if(!room)return;const R=r.rooms.find(q=>q.id===room);
     if(!R||R.mine==null){const was=ask?'denied':'out';quit();tell('left',{why:was});return;}
-    if(R.mine==='ask'){ask=1;return;}ask=0;if(R.sid&&R.sid!==sid)openCh(R.sid);ensure(R.crew||[]);tell('crew',{room,crew:R.crew,host:R.host,private:R.private,cfg:R.cfg,asks:R.asks,state:R.state,me:pid,uid});}
+    if(R.mine==='ask'){ask=1;return;}ask=0;run=R.state==='run'?1:0;if(R.sid&&R.sid!==sid)openCh(R.sid);ensure(R.crew||[]);tell('crew',{room,crew:R.crew,host:R.host,private:R.private,cfg:R.cfg,asks:R.asks,state:R.state,me:pid,uid});}
   function quit(){room=0;ask=0;clearInterval(beat);beat=0;closeCh();V.mode=0;vStop();}
-  async function pulse(){if(!room)return;const r=await rpc('beat',{p_room:room,p_ch:o.charNow||null});if(!room)return;if(r.ok)apply(r);else if(r.message==='out'||r.message==='closed'){const a=ask;quit();tell('left',{why:r.message==='closed'?'closed':a?'denied':'out'});}else tell('net',{bad:true});}
+  let bn=0,run=0;async function pulse(tick){if(!room)return;/* в походе состав почти не меняется: сверяемся вдвое реже */if(tick===1&&run&&(bn^=1))return;const um=US.m,ub=US.b;const r=await rpc('beat',{p_room:room,p_ch:o.charNow||null,p_m:um,p_b:ub});if(r.ok){US.m-=um;US.b-=ub;}if(!room)return;if(r.message==='limit'){tell('quota',{q:r.quota||{st:'closed'}});quit();tell('left',{why:'limit'});return;}if(r.ok)apply(r);else if(r.message==='out'||r.message==='closed'){const a=ask;quit();tell('left',{why:r.message==='closed'?'closed':a?'denied':'out'});}else tell('net',{bad:true});}
   let poll=0;
   async function on(d){if(dead)return;const id=d.id;const back=(r,x)=>tell('re',Object.assign({id,op:d.op},r,x||{}));
-    if(d.op==='tx'){if(d.r)d.d='!'+(++num)+'|'+d.d;if(d.to){const P=peers.get(d.to);if(P)sendTo(P,d.d,d.r);}else for(const P of peers.values())sendTo(P,d.d,d.r);return;}
+    if(d.op==='tx'){if(d.r)d.d='!'+(++num)+'|'+d.d;if(d.to){const P=peers.get(d.to);if(P)sendTo(P,d.d,d.r);}else all(d.d,d.r);return;}
     /* рисунки вещей: отдельный файл, чтобы обычный отель не тяжелел */
     if(d.op==='art'){try{const r=await fetch('media/hotel-coop-art.bin?v=1');if(r.ok)tell('art',{buf:await r.arrayBuffer()});}catch(e){}return;}
     if(d.op==='voice'){vMode(d);return;}
     if(d.op==='ptt'){V.talk=d.on?1:0;clearTimeout(V.rt);if(d.on){vCtx();if(!V.mic&&V.mode)vMic();}else V.rt=setTimeout(vRel,20000);if(V.mic)V.mic.enabled=!!V.talk;vTell();return;}
     if(d.op==='vpos'){V.gain=d.g||{};vApply();return;}
-    if(d.op==='hello'){const r=await rpc('hello');if(r.ok)uid=r.uid;back(r,{pid});return;}
-    if(d.op==='watch'){clearInterval(poll);poll=0;if(d.on){const f=async()=>{const r=await rpc('list');if(poll&&!room)apply(r);};poll=setInterval(f,3500);f();}return;}
-    if(d.op==='join'){if(!window.RTCPeerConnection){back({ok:false,message:'nortc'});return;}const r=await rpc('join',{p_room:d.room,p_pid:pid,p_private:!!d.private});back(r);if(r.ok){room=d.room;ask=r.status==='ask'?1:0;clearInterval(beat);beat=setInterval(pulse,ask?3000:4500);apply(r);}return;}
+    if(d.op==='hello'){const r=await rpc('hello');if(r.ok)uid=r.uid;if(r.quota)tell('quota',{q:r.quota});back(r,{pid});return;}
+    if(d.op==='watch'){clearInterval(poll);poll=0;if(d.on){const f=async()=>{const r=await rpc('list');if(poll&&!room)apply(r);};poll=setInterval(f,5000);f();}return;}
+    if(d.op==='join'){if(!window.RTCPeerConnection){back({ok:false,message:'nortc'});return;}const r=await rpc('join',{p_room:d.room,p_pid:pid,p_private:!!d.private});if(r.quota)tell('quota',{q:r.quota});back(r);if(r.ok){room=d.room;ask=r.status==='ask'?1:0;clearInterval(beat);beat=setInterval(()=>pulse(ask?0:1),ask?3000:4500);apply(r);}return;}
     if(d.op==='pulse'){pulse();return;}
     if(d.op==='char'){o.charNow=d.ch;pulse();return;}
     if(d.op==='leave'){const r=await rpc('leave');quit();back(r);tell('left',{why:'self'});return;}
