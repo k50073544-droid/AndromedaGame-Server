@@ -4576,6 +4576,15 @@ const onMsg=async(e)=>{
     if(typeof e.data.run==='string')await sb.rpc('doors_master',{p_run:e.data.run});
     return;
   }
+  /* особые условия забега: сервер сам считает по табличкам, насколько больше или меньше награда */
+  if(e.data?.type==='andra-doors-mods'&&g.code?.type==='doors2d'){
+    const mods=Array.isArray(e.data.mods)?e.data.mods.filter(m=>typeof m==='string'&&m.length<4).slice(0,40):[];
+    if(typeof e.data.run==='string'&&mods.length)for(let i=0;i<3;i++){
+      const{data:r,error:er}=await sb.rpc('doors_run_mods',{p_run:e.data.run,p_mods:mods});
+      if(!er||r)break;await new Promise(q=>setTimeout(q,900));
+    }
+    return;
+  }
   if(e.data?.type==='andra-doors-start'&&g.code?.type==='doors2d'){
     const ticket=e.data.ticket;
     if(!hotelStart||hotelStart.ticket!==ticket){
