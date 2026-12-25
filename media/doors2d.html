@@ -7117,7 +7117,7 @@ function monSpawn(k,R,o){o=o||{};R=R||RUN.rooms[RUN.cur];if(!R)return false;
   if(k==='rush'||k==='ambush'){
     const hs=hideDist();if(hs==null&&!o.force)return false;
     const warn=Math.max(3.8,Math.min(7.5,2.9+(hs==null?320:hs)/100));
-    MON.list.push({k,big:true,ph:'wait',t:0,delay:o.now?0.2:0.8+Math.random()*2.2,warn,passes:k==='ambush'?4+Math.floor(Math.random()*5):1,pass:0,x:-1e9,y:0,dir:1,spd:k==='ambush'?600:660,hit:false});}
+    MON.list.push({k,big:true,g125:1,ph:'wait',t:0,delay:o.now?0.2:0.8+Math.random()*2.2,warn,passes:k==='ambush'?4+Math.floor(Math.random()*5):1,pass:0,x:-1e9,y:0,dir:1,spd:k==='ambush'?600:660,hit:false});}
   else if(k==='clock'){
     let cl=null,bd=1e9;M.furn.forEach(f=>{if(f.k!=='clock'||!f.room||f.room.n!==R.n)return;const d=Math.abs(f.x-P.x);if(d<bd){bd=d;cl=f;}});
     if(!cl)return false;MON.list.push({k,big:true,f:cl,room:R.n,ph:'calm',t:0,dur:1.2,cyc:0,maxC:2+Math.floor(Math.random()*2),mv:0,lx:P.x,ly:P.y,eye:0});}
@@ -27031,7 +27031,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 19:20'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 20:09'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -31070,6 +31070,77 @@ CX.ticks.push(()=>{const v=tasMine()&&!P.hidden?1:0;if(v!==TASB.on){TASB.on=v;re
  const _s=tasStep;tasStep=function(key,x,y,on,dt,o){const p=TAS.get(key);if(!p||!p.bed||!on)return _s(key,x,y,on,dt,o);const f=CX.pocket&&M&&M.furn.find(f=>f.k==='h_tas');p.bt+=dt;if(!f||p.bt>16||o&&(o.hid||o.body)||Math.hypot(x-p.x,y-p.y)>T*9){p.bed=0;return _s(key,x,y,on,dt,o);}
   if(p.bed===1){p.t+=dt;p.go=0;for(const q of p.fx)q.t+=dt;const ok=tasGo(p,f.x+f.w/2,f.y+f.h-1,150,dt);p.mv+=(1-p.mv)*Math.min(1,dt*10);p.run+=(1-p.run)*Math.min(1,dt*7);if(ok){p.bed=2;p.mv=0;p.run=0;p.dir=x>p.x?1:-1;p.tr=[[x,y]];tasDo(p,'sleep',{c:1});}return;}
   _s(key,p.x,p.y,on,dt,Object.assign({},o,{moving:false}));if(!p.act)p.bed=0;};}
+
+
+/* ================= 125. ДО ШКАФА ВСЕГДА МОЖНО ДОБЕЖАТЬ =================
+   1) при постройке комнаты шкаф ставится в нескольких секундах бега от входа и от дороги к выходу;
+   2) свет начинает мигать, только когда до свободного укрытия есть время добежать. Путь считается ногами: с обходом стен и мебели. */
+const HF125=T/2,U125=HF125/2,LIM125=T*8.5,FAR125=T*11;
+/* сетка в полклетки: 1 — здесь не встать */
+function grid125(w,h,solid,furn){const GW=w*2+1,GH=h*2+1,B=new Uint8Array(GW*GH),S=new Uint8Array((w+2)*(h+2)).fill(1),r=11.5;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)S[(y+1)*(w+2)+x+1]=solid(x,y)?1:0;
+  for(let j=0;j<GH;j++){const y0=((j-1)>>1)+1,y1=(j>>1)+1;for(let i=0;i<GW;i++){const x0=((i-1)>>1)+1,x1=(i>>1)+1;if(S[y0*(w+2)+x0]||S[y0*(w+2)+x1]||S[y1*(w+2)+x0]||S[y1*(w+2)+x1])B[j*GW+i]=1;}}
+  for(const f of furn){const i0=Math.max(0,Math.ceil((f.x-r)/HF125)),i1=Math.min(GW-1,Math.floor((f.x+f.w+r)/HF125)),j0=Math.max(0,Math.ceil((f.y-r)/HF125)),j1=Math.min(GH-1,Math.floor((f.y+f.h+r)/HF125));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(hitsRect(i*HF125,j*HF125,r,f))B[j*GW+i]=1;}
+  return{GW,GH,B,far:0};}
+/* расстояния по полу от точек src; дальше max не ищем. fine — точная проверка узла (Комплекс: ямы, решётки) */
+function field125(G,src,max,fine){const{GW,GH,B}=G,D=new Uint16Array(GW*GH).fill(65535),Q=[[]],lim=Math.ceil(max/U125);let n=0;
+  for(const p of src){const id=p[1]*GW+p[0];if(D[id]!==0){D[id]=0;Q[0].push(id);n++;}}
+  for(let d=0;d<Q.length&&d<=lim;d++){const L=Q[d];if(!L)continue;for(let q=0;q<L.length;q++){const id=L[q];if(D[id]!==d)continue;const i=id%GW,j=(id-i)/GW;
+    const go=(k,c)=>{if(D[k]<=d+c)return;if(fine&&!fine(k))return;D[k]=d+c;(Q[d+c]||(Q[d+c]=[])).push(k);};
+    const l=i>0&&!B[id-1],r=i<GW-1&&!B[id+1],u=j>0&&!B[id-GW],b=j<GH-1&&!B[id+GW];if(l)go(id-1,2);if(r)go(id+1,2);if(u)go(id-GW,2);if(b)go(id+GW,2);
+    if(l&&u&&!B[id-GW-1])go(id-GW-1,3);if(r&&u&&!B[id-GW+1])go(id-GW+1,3);if(l&&b&&!B[id+GW-1])go(id+GW-1,3);if(r&&b&&!B[id+GW+1])go(id+GW+1,3);}Q[d]=null;}
+  return n?D:null;}
+/* узлы рядом с точкой, куда можно встать */
+function near125(G,x,y,rad){const L=[],i0=Math.max(0,Math.ceil((x-rad)/HF125)),i1=Math.min(G.GW-1,Math.floor((x+rad)/HF125)),j0=Math.max(0,Math.ceil((y-rad)/HF125)),j1=Math.min(G.GH-1,Math.floor((y+rad)/HF125));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(!G.B[j*G.GW+i]&&Math.hypot(i*HF125-x,j*HF125-y)<=rad)L.push([i,j]);return L;}
+/* у шкафа встают перед дверцами, к кровати подходят с трёх сторон */
+function stand125(G,f){if(f.k==='wardrobe'){const x=f.x+f.w/2,y=f.y+f.h+14,L=near125(G,x,y,26);return L.length?L:near125(G,x,y,36);}
+const L=[];for(const p of[[f.x+f.w/2,f.y+f.h+14],[f.x-13,f.y+f.h*.9],[f.x+f.w+13,f.y+f.h*.9]])L.push(...near125(G,p[0],p[1],20));return L;}
+function dist125(G,D,x,y){let b=Infinity;if(!D)return b;for(const p of near125(G,x,y,30)){const d=D[p[1]*G.GW+p[0]];if(d<65535)b=Math.min(b,d*U125+Math.hypot(p[0]*HF125-x,p[1]*HF125-y));}return b;}
+
+/* ---------- 1. где стоят шкафы ---------- */
+function room125(R,side){const E=R.ent||{side:'W',x:0,y:R.eY};let mX=R.bw+2,mY=E.y+2;for(const r of R.rects){mX=Math.max(mX,r[2]+2);mY=Math.max(mY,r[3]+2);}for(const d of R.doors){mX=Math.max(mX,d.lx+2);mY=Math.max(mY,(d.ly==null?d.y:d.ly)+2);}
+  const w=mX+1,h=mY+1,S=new Uint8Array(w*h),on=(x,y,v)=>{if(x>=0&&y>=0&&x<w&&y<h)S[y*w+x]=v;};for(const r of R.rects)for(let y=r[1];y<=r[3];y++)for(let x=r[0];x<=r[2];x++)on(x,y,1);if(R.solid)for(const p of R.solid)on(p[0],p[1],0);if(side)for(const k of side){const p=k.split(',');on(+p[0],+p[1],0);}
+  on(E.x,E.y,1);const X=R.xX!=null?R.xX:R.bw,Y=R.xDY!=null?R.xDY:R.xY;if(Y!=null)on(X,Y,1);const sd=k=>side&&side.has(k);for(const d of R.doors){const y=d.ly==null?d.y:d.ly;if(!sd(d.lx+','+(y+1))&&!sd(d.lx+','+(y-1))&&!sd(d.lx+1+','+y)&&!sd(d.lx-1+','+y))on(d.lx,y,1);}
+  return{G:grid125(w,h,(x,y)=>!S[y*w+x],R.furn),e:[E.x*2+1,E.y*2+1],x:Y!=null?[X*2+1,Y*2+1]:null};}
+/* худшее место на дороге от входа к выходу: где до укрытия дальше всего */
+function worst125(R,side){const Z=room125(R,side),G=Z.G,GW=G.GW,ins=f=>{const k=Math.floor((f.x+f.w/2)/T)+','+Math.floor((f.y+f.h/2)/T);return side&&side.has(k);};
+  const H=R.furn.filter(f=>(f.k==='wardrobe'||f.k==='bed')&&!ins(f)),src=[];for(const f of H)src.push(...stand125(G,f));const D=field125(G,src,1e5),A=field125(G,[Z.e],1e5),at=p=>D?D[p[1]*GW+p[0]]*U125:1e6;
+  const o={G,D,ent:at(Z.e),max:at(Z.e),p:Z.e,len:0,n:H.length};if(!Z.x||!A)return o;let id=Z.x[1]*GW+Z.x[0];if(A[id]===65535)return o;o.len=A[id]*U125;
+  for(let s=0;s<4000&&A[id]>0;s++){const d=D?D[id]*U125:1e6;if(d>o.max+1){o.max=d;o.p=[id%GW,Math.floor(id/GW)];}let b=id;for(const q of[-1,1,-GW,GW,-GW-1,-GW+1,GW-1,GW+1])if(A[id+q]<A[b])b=id+q;if(b===id)break;id=b;}return o;}
+{const _x=extraHide;extraHide=function(C){_x(C);const R=C.R;if(R.n<2||CX.on||CX.pocket||CX.sew||CHASE_T[R.type]||R.type==='lobby'||R.final||R.gala||R.type==='biglib')return;
+  try{/* открытая подсобка тоже годится, запертая нет */const sd=new Set([...C.side].filter(k=>{const p=k.split(','),s=sideOf(R,{x:+p[0]*T,y:+p[1]*T,w:T,h:T});return !s||s.st!=='free'||s.secret;}));let W=worst125(R,sd),n5=0;const w0=[W.ent,W.max];for(let k=0;k<4;k++){if(W.ent<=LIM125&&W.max<=T*10.5)break;const p=W.ent>LIM125?[(R.ent?R.ent.x:0)*2+1,(R.ent?R.ent.y:R.eY)*2+1]:W.p,D=field125(W.G,[p],LIM125*1.5);if(!D)break;
+    const L=[];for(const q of faceList(C)){const x=q[0]+.2,y=q[1]+1,X=q[0]+1;if(q[0]<1||q[0]>R.iw-1||C.side.has(q[0]+','+y)||C.side.has(q[0]+1+','+y))continue;if(R.doors.some(d=>d.o==='n'&&Math.abs(d.lx-q[0]-.5)<1.8&&Math.abs((d.ly==null?d.y:d.ly)-q[1])<2))continue;if(R.wall.some(w=>w.dyn&&Math.abs(w.lx/T-X)<1.7&&Math.abs(w.y/T-q[1])<1.5))continue;if(R.alt&&Math.abs(R.alt[0]/T-X)<1.7&&Math.abs(R.alt[1]/T-1.5-q[1])<1.5)continue;
+      const d=dist125(W.G,D,X*T,(y+.6)*T+14);if(d<LIM125*1.35)L.push([x,y,Math.abs(d-T*3.5)]);}
+    L.sort((a,b)=>a[2]-b[2]||a[0]-b[0]||a[1]-b[1]);let ok=null;for(const mg of[.1,.03]){for(let i=0,z=0;i<L.length&&z<9&&!ok;i++){if(!cFits(C,L[i][0],L[i][1],1.6,.6,mg))continue;z++;ok=cPut(C,'wardrobe',L[i][0],L[i][1],1.6,.6,{mg});}if(ok)break;}
+    /* свободной стены нет: место уступает кадка, ящик или полка, в самом крайнем случае пустой комод */
+    if(!ok)for(const lv of[0,1,2]){const YLD=lv?[...DEC116,'clock','shelf','barrel','crate','sofa','sofab','table','rtable','chairb','bookcase','cabinet']:DEC116;for(let i=0,z=0;i<L.length&&z<9&&!ok;i++){const[x,y]=L[i],V=R.furn.filter(f=>f.x/T<x+1.65&&(f.x+f.w)/T>x-.05&&f.y/T<y+.65&&(f.y+f.h)/T>y-.05);if(!V.length||V.some(f=>f.k==='wardrobe'||f.k==='bed'||f.secret||f.lever||(f.loot&&f.loot.length||f.need)&&(lv<2||!f.search)||f.lamp&&!lv||f.k==='clock'&&R.type==='clockroom'||(f.search?lv<2:!YLD.includes(f.k))||lv===2&&f.search&&!['dresser','night','filecab','shelf','locker'].includes(f.k)))continue;
+      /* находки из убранного комода перекладываем в соседний пустой */const mv=V.filter(f=>f.loot&&f.loot.length||f.need),to=mv.length?R.furn.filter(f=>f.search&&!V.includes(f)&&!f.need&&!(f.loot&&f.loot.length)&&!f.secret&&!sideOf(R,f)):[];if(to.length<mv.length+1&&mv.length)continue;const was=R.furn.slice();R.furn=R.furn.filter(f=>!V.includes(f));z++;if(!cFits(C,x,y,1.6,.6,.03)||!(ok=cPut(C,'wardrobe',x,y,1.6,.6,{mg:.03})))R.furn=was;else mv.forEach((f,i)=>{const q=to[i];q.loot=f.loot;q.need=f.need;f.loot=[];});}if(ok)break;}
+    if(!ok)break;n5++;W=worst125(R,sd);}R.d125=[w0[0]|0,w0[1]|0,W.ent|0,W.max|0,n5,W.len|0];}catch(e){console.error(e);}};}
+
+/* ---------- 2. когда приходит монстр ---------- */
+const HD125={M:null,key:'',G:null,L:[],F:[],t:0};
+/* скорость бега сейчас: вода и раны замедляют */
+const speed125=()=>118*(CX.on?Math.max(.35,cxDrag()||1):1)*(P.slow>1?.75:1);
+function hides125(ks){const L=[];for(const f of M.furn){if(f.k!=='wardrobe'&&f.k!=='bed'||f.jackNow||f.burn||!f.room||!ks.includes(f.room.n))continue;L.push(f);}return L;}
+function build125(ks,max){const key=ks.join()+'|'+M.furn.length+'|'+M.doors.map(d=>d.st[0]+(d.hidden?1:0)).join('')+'|'+max;if(HD125.M===M&&HD125.key===key&&tNow-HD125.t<6)return HD125;
+  const free=d=>d.st==='broken'||(d.st==='free'||d.st==='unlocked')&&!d.hidden,G=grid125(M.w,M.h,(x,y)=>{const c=M.g[y][x];if(c==='.')return false;if(c==='D'){const d=doorAt(x,y);return!(d&&free(d));}return true;},M.furn);
+  /* в Комплексе ямы, пар и решётки знает только сама игра: двери на время проверки открываем */
+  let fine=null;const sw=[];if(CX.on){const mem=new Uint8Array(G.GW*G.GH);for(const d of M.doors)if(d.st==='free'||d.st==='unlocked'){sw.push([d,d.sw]);d.sw=1;}fine=k=>{if(!mem[k]){const i=k%G.GW;mem[k]=blocked(i*HF125,(k-i)/G.GW*HF125,P.r)?2:1;}return mem[k]===1;};}
+  try{const L=hides125(ks);HD125.M=M;HD125.key=key;HD125.t=tNow;HD125.G=G;HD125.L=L;if(MP.run)HD125.F=L.map(f=>field125(G,stand125(G,f),max,fine));else{const s=[];for(const f of L)s.push(...stand125(G,f));HD125.F=[s.length?field125(G,s,max,fine):null];}}finally{for(const[d,v]of sw)d.sw=v;}
+  return HD125;}
+/* сколько бежать самому дальнему из команды; каждому своё место: шкаф на двоих, кровать на одного */
+function need125(max){if(!M||!M.rooms)return Infinity;const n=MP.run&&run12()?tn12():RUN.cur,Z=build125([n-1,n],max);if(!Z.L.length)return Infinity;
+  if(!MP.run)return P.hidden?0:dist125(Z.G,Z.F[0],P.x,P.y);
+  const cap=Z.L.map(f=>f.k==='bed'?1:2),W=[];for(const q of crew12()){if(q.hid){let b=-1,bd=T*2.2;Z.L.forEach((f,i)=>{const d=Math.hypot(f.x+f.w/2-q.x,f.y+f.h-q.y);if(d<bd){bd=d;b=i;}});if(b>=0)cap[b]--;continue;}W.push(Z.F.map(D=>dist125(Z.G,D,q.x,q.y)));}if(!W.length)return 0;
+  let best=Infinity;const go=(i,m)=>{if(m>=best)return;if(i===W.length){best=m;return;}for(let k=0;k<cap.length;k++)if(cap[k]>0&&W[i][k]<best){cap[k]--;go(i+1,Math.max(m,W[i][k]));cap[k]++;}};go(0,0);return best;}
+{const _s=monSpawn;monSpawn=function(k,R,o){const n=MON.list.length,r=_s(k,R,o);if(r&&o&&o.force&&(k==='rush'||k==='ambush')&&MON.list.length>n){const m=MON.list[MON.list.length-1];if(m.g125)m.fc=1;}return r;};
+ const _u=upRush;upRush=function(m,dt){if(m.ph!=='wait'||!m.g125||tut||mode!=='run')return _u(m,dt);
+  if(MP.run&&m.id&&!mpHost()){/* сигнал даёт организатор */if(!m.go5){m.t=Math.min(m.t+dt,m.delay-.02);return;}m.t=m.delay;return _u(m,dt);}
+  if(m.t+dt<m.delay)return _u(m,dt);m.w5=(m.w5||0)+dt;if((m.c5=(m.c5||0)-dt)>0)return;m.c5=.2;
+  const V=speed125(),d=need125(m.fc?T*40:FAR125+T),far=Math.min(FAR125,V*4.6);
+  if(!(d<=far)&&!(m.fc&&(d<1e5||m.w5>1.2))){/* ждём, пока игрок окажется недалеко от укрытия */if(m.w5>34){m.dead=true;MON.since=Math.max(MON.since,3);MON.lastK[m.k]=null;}return;}
+  m.d5=d;m.warn=Math.max(MP.run?4.6+MP.R.size*.5:4.4,Math.min(m.fc?16:9.4,3.2+(d<1e5?d:320)*1.06/V));m.t=m.delay;_u(m,dt);if(MP.run&&m.id)mpTx({e:'mw',id:m.id,w:+m.warn.toFixed(2)});};
+ MP.ev.mw=(d,R)=>{const m=MON.list.find(q=>q.id===d.id);if(!m||m.ph!=='wait')return;m.warn=Math.max(3,d.w-Math.min(.3,(R&&R.lag||60)/2000));m.go5=1;};}
 
 })();
 </script>
