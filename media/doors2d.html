@@ -27025,7 +27025,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 09:39'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'25.12 09:44'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -29442,7 +29442,7 @@ const crew5=()=>[MP.me,...mpAlive().map(R=>R.pid)].filter(p=>p!==MP.me||!MP.ghos
 const sofa5=()=>{const R=cxCor();return R&&R.furn.find(q=>q.cxh);},behind5=f=>Math.abs(P.x-f.x-f.w/2)<f.w/2+3&&P.y<f.y+3&&P.y>f.y-T*1.3&&SNK.k>.5&&!P.moving&&!MP.ghost;
 /* считаем тех, кто за диваном */
 MP.ev.hd=(d,R)=>{R.hd=d.v;R.hdT=tNow;};
-MP.ticks.push(dt=>{if(!cor5()){MP.hd5=0;return;}const q=CX.q;if(q)q.wait=-1e9;/* одиночный отсчёт молчит */if(!q||q.cut||CX.script){if(MP.hd5){MP.hd5=0;}MP.k5=0;return;}const f=sofa5(),me=f&&state==='play'&&behind5(f)?1:0;MP.h5=me?(MP.h5||0)+dt:0;const v=MP.h5>1?1:0;if(v!==MP.hd5||v&&(MP.hs5=(MP.hs5||0)-dt)<=0){MP.hd5=v;MP.hs5=1.5;mpTx({e:'hd',v});}
+MP.ticks.push(dt=>{if(!cor5()){MP.hd5=0;return;}const q=CX.q;if(q)q.wait=-1e9;/* одиночный отсчёт молчит */if(!q||q.cut||CX.script){if(MP.hd5){MP.hd5=0;}MP.k5=0;return;}const f=sofa5(),me=f&&state==='play'&&behind5(f)?1:0;MP.h5=me?(MP.h5||0)+dt:0;const v=MP.h5>1?1:0;if(me)mpAm=9;/* в засаде не болтают */if(v!==MP.hd5||v&&(MP.hs5=(MP.hs5||0)-dt)<=0){MP.hd5=v;MP.hs5=1.5;mpTx({e:'hd',v});}
  const near=mpAlive().filter(R=>Math.abs(R.n-2)<=1),hid=near.filter(R=>R.hd&&tNow-R.hdT<4&&R.n===2),all=(MP.ghost||v||RUN.cur>3?1:0)&&hid.length===near.length&&(v||hid.length);MP.l5=near.filter(R=>!hid.includes(R)).map(R=>R.pid).concat(!v&&!MP.ghost&&RUN.cur<=3?[MP.me]:[]);MP.c5=hid.length+(v?1:0);MP.n5=near.length+(!MP.ghost&&RUN.cur<=3?1:0);
  const o=MP.k5||0;MP.k5=all?o+dt:Math.max(0,o-dt*2);if(v){if(o<1.4&&MP.k5>=1.4)SND.creak(corDoor(1));if(o<3.4&&MP.k5>=3.4)nz18(.5,.05,'bandpass',900,2,0,{att:.2});}
  if(!v&&hid.length&&!MP.say5&&!MP.ghost){MP.say5=1;toast(hid[0].name+' прячется за диваном и ждёт остальных',2800);}if(MP.k5>=5&&mpHost()){const p=[...near.map(R=>R.pid),MP.me].sort(),H=p.map(x=>x===MP.me?cxWho():MP.R.get(x).ch);mpTx({e:'cor5',h:H});corGo5(H);}});
