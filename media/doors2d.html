@@ -23905,6 +23905,7 @@ const HDI=[
 function hRoom(n){const w=10,h=5,st=['hand','hshi','hizv'][n-1],R=cxRoom('h_room',w,h,st,st),f=(k,x,y,a,b,o)=>cxPut(R,k,x,y,a,b,o),v=n-1;
   R.exX=2.5;cxOn(R,'hdoor',2.5,{num:'00'+n});for(let x=1.5;x<w+1;x++)if(Math.abs(x-2.5)>.6)cxOn(R,'hgar',x,{v});
   if(n===1){f('h_rocket',1.15,.1,.7,.45);cxOn(R,'hdia',3.45,{v:0,c:'#4a2296'});f('h_pc',3.75,0,1.9,.6);cxOn(R,'hwin',6.35,{v:0});f('h_scope',6.2,.4,.6,.45);f('h_gal',7.15,0,1.25,.55);f('h_crown',8.6,0,.75,.5);f('h_cape',9.6,0,1.3,.45);
+    f('h_starplush',9.8,4.22,.77,.41);
     f('h_abed',8.1,2.35,2.7,1.35);f('h_orr',4.7,2.55,1,.65);f('h_syr',1.15,2.35,1.35,.7);f('h_tent',1.35,4.3,1,.55);f('chairb',4.45,.95,.6,.5,{});f('chest',6.4,4.35,.95,.55);f('flamp',5.5,4.45,.5,.4);
     R.decor.unshift({k:'hconst',lx:3.4*T,x:0,y:7.35*T,sd:3,n:0},{k:'hconst',lx:8.6*T,x:0,y:7.45*T,sd:5,n:1},{k:'hconst',lx:7.2*T,x:0,y:4.75*T,sd:8,n:2});R.decor.push({k:'hrug',lx:5.2*T,x:0,y:6.1*T,v:0,sd:3,q:.86});}
   else if(n===2){f('h_canp',1.15,.1,.85,.4);cxOn(R,'hdia',3.4,{v:1,c:'#8a2a6a'});f('h_fridge',3.7,0,1.05,.5);cxOn(R,'hneon',5.85);f('h_tv',5,0,1.75,.55);f('h_gls',7,0,.85,.45);cxOn(R,'hpic',8.25,{v:0});f('h_candy',8.75,0,1.15,.5);f('h_timo',10.05,0,.85,.5);cxOn(R,'hpic',1.5,{v:1});
@@ -30771,6 +30772,53 @@ function mothPos(f,s){const[X,Y]=mothSeat(f),u=Math.max(0,Math.min(1,s/MFD)),v=M
 CX.over.push((g,t)=>{if(!CX.pocket||!M)return;for(const f of M.furn){if(f.k!=='h_moth'||!mothFly(f))continue;const s=tNow-f.fly,p=mothPos(f,s),q=mothPos(f,s-.05),d=f.dk14||0;
   /* золотая пыльца осыпается со следа */g.save();g.globalCompositeOperation='lighter';for(let i=1;i<20;i++){const a=i*.055,o=s-a;if(o<.12)break;const c=mothPos(f,o),z=(Math.floor(o*18)*37)%11/11-.5,al=(1-i/20)*c[2];if(al<.03)continue;const X=c[0]+z*15,Y=c[1]-9+a*24+z*7;glowAt(g,X,Y,4.6,i%3?'255,214,120':'255,150,200',.5*al);g.fillStyle='rgba(255,240,190,'+al+')';g.fillRect(X-.6,Y-.6,1.2,1.2);}g.restore();
   const fl=1+(.14-.5*Math.abs(Math.sin(s*15)))*Math.min(1,p[2]*2.5);mothPaint(g,p[0],p[1],Math.max(-.3,Math.min(.3,(p[0]-q[0])*.045)),1,fl,d,t,s>1.4&&s<1.56,Math.min(1,p[2]*1.6));}});
+// Звёздочка под кроватью Андры. Зона действия остаётся у края игрушки.
+CXF.h_starplush={
+  b:[12,12,52,10],
+  s(g,f,w){
+    g.save();
+    g.translate(w/2,-8);
+    const oval=(x,y,a,b,c,r=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,Math.PI*2);g.fill()};
+    const path=(p,c)=>{g.fillStyle=c;g.fill(new Path2D(p))};
+    const velvet=(...colors)=>{
+      const v=g.createLinearGradient(-5,-19,7,19);
+      colors.forEach((c,i)=>v.addColorStop(i/(colors.length-1),c));return v;
+    };
+    oval(1,6,24,14,'#11091e66',-.19);
+    oval(0,5,20,12,'#15081688',-.19);
+    g.scale(1,.86);g.rotate(-.63);
+    // Вшитая бирка и мягкий кант.
+    path('M7 10L18 16L15 21L6 15Z','#ddbb89');
+    path('M11 14L16 17L15 18L10 15Z','#985235');
+    const rim=new Path2D('M-3 -21 Q0 -25 3 -21 L9 -15 L20 -12 Q23 -11 21 -7 L18 0 L21 8 Q23 12 19 13 L9 15 L3 22 Q0 25 -3 22 L-9 15 L-19 13 Q-23 12 -21 8 L-18 0 L-21 -8 Q-23 -12 -19 -13 L-9 -15Z');
+    g.lineJoin='round';g.translate(1,3);
+    g.lineWidth=2;g.strokeStyle='#32141a';g.stroke(rim);g.fillStyle='#883319';g.fill(rim);
+    g.translate(-1,-3);g.strokeStyle='#9f3b16';g.stroke(rim);
+    g.fillStyle=velvet('#ffce72','#c76a28','#f7a43c','#ffda65');g.fill(rim);
+    g.save();g.scale(.92,.92);g.setLineDash([1.3,1.15]);g.lineWidth=.68;g.strokeStyle='#ffebae';g.stroke(rim);g.restore();
+    oval(0,.5,14.4,14.4,'#883913');
+    oval(0,0,13,13,velvet('#e99639','#af571e','#f5a53a'));
+    oval(-5.4,-7.2,2.4,1.45,'#ffe381',-.64);
+    for(const side of [-1,1]){
+      g.save();g.scale(side,1);
+      path('M1 -3L5 -4L1.5 0Z','#f4ac48');
+      path('M8 0L13 -3L11 1L13 3L10 4L9 7L6 6Z','#fff68a');
+      path('M1 4L9.5 -1.5 Q10 7 5 7 Q2 7 1 4','#ffb033');
+      oval(4.3,3.8,.82,1.42,'#fff78b');
+      path('M.5 4L10 -2L9.7 -.7L1 4.8Z','#793011');
+      g.restore();
+    }
+    path('M-4 8Q0 9 4 7.6Q1 11 -4 8','#773412');
+    g.restore();
+  },
+  act:f=>({ic:'hand',lb:'Плюшевая звезда',x:f.x+4,y:f.y+f.h,fn(){
+    const a=cxWho()==='andra'?P:CX.actors.find(a=>a.kind==='andra');
+    const line='Эта звёздочка появилась тут совсем внезапно. Она мне тогда очень помогла.';
+    if(a)cxSay(a,mothWr(line),5.6);
+    else toast('Андра: «'+line+'»',5600);
+  }})
+};
+
 Object.assign(CXF,{h_moth:{b:[8,8,T*.6,4],s(g,f,w,dep,D){/* бархатный пуф с кистями */const H=T*.24;g.fillStyle='#14060e';g.beginPath();g.ellipse(w/2,-4,w/2+3,7,0,0,7);g.fill();rrp(g,-2.6,-H-D*.4,w+5.2,H+D*.4-1,9);g.fill();const q=g.createLinearGradient(0,-H,0,0);q.addColorStop(0,'#c23a78');q.addColorStop(1,'#5a1238');g.fillStyle=q;rrp(g,-1,-H-D*.3,w+2,H+D*.3-3,8);g.fill();g.strokeStyle='rgba(20,4,12,.45)';g.lineWidth=1;for(let i=1;i<6;i++){g.beginPath();g.moveTo(w*i/6,-H+2);g.lineTo(w*i/6+(i-3)*.8,-5);g.stroke();}g.fillStyle='#e2b85e';g.fillRect(-.5,-7,w+1,1.8);for(let i=0;i<9;i++)g.fillRect(1+i*(w-4)/8,-5.4,1.5,4);
       const t=g.createRadialGradient(w*.4,-H-D*.6,2,w/2,-H-D*.4,w*.6);t.addColorStop(0,'#ec6aa2');t.addColorStop(1,'#a82a62');g.fillStyle='#14060e';g.beginPath();g.ellipse(w/2,-H-D*.4,w/2+3,D*.72+2,0,0,7);g.fill();g.fillStyle=t;g.beginPath();g.ellipse(w/2,-H-D*.4,w/2+1.2,D*.72,0,0,7);g.fill();g.strokeStyle='rgba(255,220,236,.4)';g.lineWidth=1;g.beginPath();g.ellipse(w/2,-H-D*.4,w/2-3,D*.5,0,0,7);g.stroke();},
     a(g,f,t,x,yb){const d=f.dk14=DK118||0,[X,Y]=mothSeat(f),up=mothFly(f),u=tNow-(f.fly==null?-9:f.fly)-MFD,e=u>0&&u<1.4?Math.exp(-u*3.4):0,h=up?mothPos(f,tNow-f.fly)[2]:0;g.fillStyle='rgba(20,2,12,'+(.4-.24*h)+')';g.beginPath();g.ellipse(X,Y+1,10-3*h,3-h,0,0,7);g.fill();
