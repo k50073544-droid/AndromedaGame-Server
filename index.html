@@ -4006,30 +4006,30 @@ async function gameIconReset(gameId){
   const{error}=await sb.rpc('game_icon_set',{p_game:gameId,p_url:null});if(error){showToast('❌ '+error.message);return;}
   showToast('Иконка убрана');gameIconRefresh();
 }
-/* иконки игр, у которых своя картинка лежит в media; загруженная через «Иконка» важнее */
-const GAME_ICONS={'f33cbf8d-0575-40ba-8b30-083ffbba3a4a':'/media/pvi-icon.webp'};
 async function loadCosmosStore(tab){
   tab=tab||'all';
   const panel=document.getElementById(tab==='gold'?'store-panel-gold':'store-panel-all');
-  let q=sb.from('games').select('id,title,description,thumbnail_url,league,gold_star_reward,status,game_rating_stats(rating_count,avg_stars)').in('status',currentProfile?.role==='admin'?['approved','pending']:['approved']);
+  let q=sb.from('games').select('id,title,description,thumbnail_url,league,gold_star_reward,type:code->>type,restrictRole:code->>restrictRole,game_rating_stats(rating_count,avg_stars)').eq('status','approved');
   if(tab==='gold')q=q.eq('league','gold');
   const{data,error}=await q;
   if(error||!data||!data.length){panel.innerHTML='<div class="store-empty">'+(tab==='gold'?'Пока нет игр с золотым билетом':'Пока нет доступных игр')+'</div>';return;}
   const installedIds=await getInstalledGameIds();
   const isAdmin=currentProfile?.role==='admin';
-  data.sort((a,b)=>(b.status==='pending')-(a.status==='pending'));
+  /* игра в разработке: видят все, зайти может только нужная роль. Доступом к отелю управляет GACC */
+  const dev=g=>!!g.restrictRole&&g.type!=='doors2d';
+  data.sort((a,b)=>dev(b)-dev(a));
   panel.innerHTML=data.map(g=>{
     const rating=g.game_rating_stats?.[0];
     const ratingText=rating&&rating.rating_count>0?'★ '+rating.avg_stars+' ('+rating.rating_count+')':'Нет оценок';
     const isInstalled=installedIds.includes(g.id);
-    const pic=g.thumbnail_url||GAME_ICONS[g.id],icon=pic?'<img class="store-icon" src="'+pic+'">':'<div class="store-icon">🎮</div>';
-    const goldTag=g.status==='pending'?'<span class="store-gold-tag">🛠 только админы</span>':g.league==='gold'?'<span class="store-gold-tag">✨ '+g.gold_star_reward+'</span>':'';
+    const icon=g.thumbnail_url?'<img class="store-icon" src="'+g.thumbnail_url+'">':'<div class="store-icon">🎮</div>';
+    const goldTag=dev(g)?'<span class="store-gold-tag">🛠 только админы</span>':g.league==='gold'?'<span class="store-gold-tag">✨ '+g.gold_star_reward+'</span>':'';
     return '<div class="store-row" data-gid="'+g.id+'">'+icon+
       '<div class="store-info"><div class="store-title">'+escHtml(g.title)+goldTag+'</div>'+
       '<div class="store-desc">'+escHtml(g.description||'')+'</div>'+
       '<div class="store-rating">'+ratingText+'<span class="online-badge" data-game="'+g.id+'" style="margin-left:8px"></span></div>'+
       '<div class="store-actions">'+
-        '<button class="store-act-btn" onclick="openInstalledGame(\''+g.id+'\')">▶️ Играть</button>'+
+        '<button class="store-act-btn" onclick="openInstalledGame(\''+g.id+'\')">'+(dev(g)&&currentProfile?.role!==g.restrictRole?'🔒 Закрыто':'▶️ Играть')+'</button>'+
         '<button class="store-act-btn" onclick="toggleInstallGame(\''+g.id+'\',this)">'+(isInstalled?'🗑️ Удалить':'📥 Скачать')+'</button>'+
         '<button class="store-act-btn" onclick="openRateWidget(\''+g.id+'\')">⭐ Оценить</button>'+
         (gameIconCan()?'<button class="store-act-btn" onclick="gameIconPick(\''+g.id+'\')">🖼 Иконка</button>'+(g.thumbnail_url?'<button class="store-act-btn" title="Убрать иконку" onclick="gameIconReset(\''+g.id+'\')">✕</button>':''):'')+
@@ -4104,7 +4104,7 @@ async function loadInstalledGames(){
     const g=r.games;if(!g)return'';
     const rating=g.game_rating_stats?.[0];
     const ratingText=rating&&rating.rating_count>0?'★ '+rating.avg_stars:'';
-    const pic=g.thumbnail_url||GAME_ICONS[g.id],icon=pic?'<img class="tig-icon" src="'+pic+'">':'<div class="tig-icon">🎮</div>';
+    const icon=g.thumbnail_url?'<img class="tig-icon" src="'+g.thumbnail_url+'">':'<div class="tig-icon">🎮</div>';
     return '<div class="tig-row" data-gid="'+g.id+'" onclick="openInstalledGame(\''+g.id+'\')">'+icon+'<span class="tig-name">'+escHtml(g.title)+'</span><span class="online-badge" data-game="'+g.id+'"></span><span class="tig-rating">'+ratingText+'</span></div>';
   }).join('');
   applyOnlineBadges();
