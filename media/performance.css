@@ -15,11 +15,14 @@ html[data-quality="eco"] :is(#nyt-layer,#nyt-box) :is(.nb-snow,.nb-dots,.nyt-fl)
 #quality {display:grid;gap:7px;line-height:1.35;font-size:12px}
 #quality strong{font-weight:650;color:#d9eeff}
 #quality p{color:#bacbea;min-height:3em;font-size:11.5px}
-#settings-popup #quality div{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;background:#050d25b8;border-radius:13px;border:1px solid #aacfff24}
+#settings-popup #quality div{display:grid;grid-template-columns:repeat(4,auto);gap:3px;padding:4px;background:#050d25b8;border-radius:13px;border:1px solid #aacfff24}
 html body #settings-popup #quality button {
-  min-width:0;padding:9px 1px;font:700 11px/1.2 system-ui;color:#b9c9e6;cursor:pointer;background:none;
+  min-width:0;padding:9px 2px;font:700 10.5px/1.2 system-ui;color:#b9c9e6;cursor:pointer;background:none;
   border:1px solid transparent;border-radius:10px;box-shadow:none
 }
 html body #settings-popup #quality button[aria-pressed=true] {
   background:linear-gradient(155deg,#9ef6ff,#68b5ff);border-color:#c4f7ff;color:#081339;box-shadow:0 2px 9px #20b9ff40
 }
+
+html body #settings-popup #quality button[data-mode=auto]{grid-column:1/-1;padding:7px 1px}
+html body #settings-popup #quality button[data-mode=ultra][aria-pressed=true]{background:linear-gradient(135deg,#7dd3fc,#a78bfa 55%,#f0abfc);border-color:#f5d0fe;box-shadow:0 2px 12px #a78bfa70}

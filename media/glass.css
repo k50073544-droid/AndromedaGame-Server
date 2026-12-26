@@ -1,0 +1,62 @@
+/* ===== окна вырастают из кнопки (glass.js → LIQ) ===== */
+.lg-gone{opacity:0!important;transition:opacity calc(.08s*var(--ak,1))!important}
+.lg-fly{will-change:transform,clip-path;pointer-events:none}
+.lg-mi>*{animation:lgKid calc(.2s*var(--ak,1)) ease-out calc(.07s*var(--ak,1)) both!important}
+.lg-mo>*{animation:lgKidO calc(.11s*var(--ak,1)) ease-in both!important}
+@keyframes lgKidO{from{opacity:1}to{opacity:0}}
+:is(#news-post-modal,#lv-sheet,#lk-menu,#nyt-sheet,#item-float-panel).lg-closing{display:flex!important;pointer-events:none!important}
+html:not(.fx-off) :is(.lk-msheet,.nyt-card,.npm-inner,.lv-card){animation:none}
+/* затемнение за окном проявляется и гаснет вместе с окном */
+html:not(.fx-off) :is(.modal-overlay,#games-tablet-overlay,#news-post-modal,#lv-sheet,#nyt-sheet){transition:background-color calc(.22s*var(--ak,1)) ease-out}
+@starting-style{html:not(.fx-off) :is(.modal-overlay,#news-post-modal,#lv-sheet,#nyt-sheet){background-color:transparent!important}}
+:is(.modal-overlay,#games-tablet-overlay,#news-post-modal,#lv-sheet,#nyt-sheet).lg-closing{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(.lg-on):not(.god-theme) #games-tablet-overlay{background:#030714}
+html[data-quality=high]:not(.lg-on):not(.god-theme) #games-tablet-overlay{background:rgba(2,5,16,.78)}
+#games-tablet-overlay:not(.on){pointer-events:none}
+html:not(.fx-off) #games-tablet-overlay.on .tablet-shell{transition:width .3s,height .3s}
+@media (prefers-reduced-motion:reduce){.lg-mi>*,.lg-mo>*{animation:none!important}}
+
+/* ===== жидкое стекло (glass.js → GLASS): преломление --lg-ref, блик кромки --lg-rim ===== */
+html.lg-on:not(.god-theme):not(#_) .lgx-w{
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 22%,rgba(255,255,255,0) 45%),rgba(20,24,42,calc(var(--lg-wa)*.94))!important;
+  border:1px solid transparent!important;border-image:var(--lg-rim) var(--lg-rs)/var(--lg-rw) stretch!important;
+  box-shadow:0 24px 60px -14px rgba(0,0,12,.62),0 2px 10px rgba(0,0,12,.22)!important;transition:background-color calc(.18s*var(--ak,1))}
+html.lg-on:not(.god-theme):not(#_) .lgx-w.lgx-r:not(.lg-fly){-webkit-backdrop-filter:var(--lg-ref)!important;backdrop-filter:var(--lg-ref)!important}
+html.lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,#news-panel,#admin-panel,.npm-inner,.lv-card,.lk-msheet).lg-fly{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(22,26,48,calc(var(--lg-wa) + .38))!important}
+html[data-quality=high].lg-on:not(.rf-lite):not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,#news-panel,#admin-panel).lg-fly,
+html[data-ultra].lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,#news-panel,#admin-panel).lg-fly{
+  -webkit-backdrop-filter:blur(9px) saturate(170%)!important;backdrop-filter:blur(9px) saturate(170%)!important;background-color:rgba(20,24,42,calc(var(--lg-wa)*.94))!important}
+/* кнопки — прозрачные капли */
+html.lg-on:not(.god-theme):not(#_) .lgx-b:not(.lk-orb)::before,html.lg-on:not(.god-theme):not(#_) .lgx-b.lk-orb{
+  box-sizing:border-box;border:1px solid transparent!important;border-image:var(--lg-rim) var(--lg-rs)/var(--lg-rw) stretch!important;
+  background:radial-gradient(120% 80% at 50% 118%,rgba(255,255,255,.2),rgba(255,255,255,0) 62%),linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 46%),rgba(26,34,66,calc(var(--lg-ca)*.9));
+  box-shadow:0 8px 20px -7px rgba(0,0,14,.6),0 1px 3px rgba(0,0,14,.3)}
+html.lg-on:not(.god-theme):not(#_) .hd-add.lgx-b::before{background-color:rgba(124,77,235,calc(var(--lg-ca) + .1))}
+html.lg-on:not(.god-theme):not(#_) .lgx-b.lk-orb{background-color:rgba(88,92,236,calc(var(--lg-ca) + .06))}
+html.lg-on:not(.god-theme):not(#_) .lgx-b.lgx-r:not(.lk-orb)::before,html.lg-on:not(.god-theme):not(#_) .lgx-b.lgx-r.lk-orb{-webkit-backdrop-filter:var(--lg-ref)!important;backdrop-filter:var(--lg-ref)!important}
+html.lg-on:not(.god-theme):not(#_) .hd-pad.lgx-b::before{inset:0}
+/* блик-пятно: мягче, чтобы стекло не выглядело пластиковым шариком */
+html.lg-on:not(.god-theme):not(#_) .lgx-b:not(#topbar-right)::after{left:16%;top:6%;width:42%;height:22%;opacity:.5}
+html.lg-on:not(.god-theme):not(#_) #topbar-right.lgx-b::after{opacity:.35}
+/* капля, которая перетекает между вкладками: линза поверх надписей */
+.fx-tabi.g.lgx-d{-webkit-backdrop-filter:var(--lg-ref);backdrop-filter:var(--lg-ref);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 50%,rgba(255,255,255,.1));
+  border:1px solid transparent;border-image:var(--lg-rim) var(--lg-rs)/var(--lg-rw) stretch;box-shadow:0 6px 16px rgba(0,0,20,.38)}
+/* «Низкие»: ни размытия, ни преломления — только блик и плотная подложка */
+html[data-quality=eco].lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,#news-panel,#admin-panel,.npm-inner,.lk-msheet,#toast,#news-notify){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(20,24,42,calc(var(--lg-wa)*.4 + .58))!important}
+html[data-quality=eco].lg-on:not(.god-theme):not(#_) :is(#bottom-left .hd-orb,.hd-pad,#news-tab-btn.hd-news,#topbar-right)::before,html[data-quality=eco].lg-on:not(.god-theme):not(#_) #comm-btn .lk-orb{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(26,34,66,.62)}
+
+/* ===== огонёк в профиле ===== */
+.pf-streak{display:none;align-items:center;justify-content:center;gap:9px;margin:2px auto 12px;padding:5px 15px 5px 9px;border-radius:999px;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.34);color:#fff;font:700 13px/1.2 system-ui,sans-serif;width:max-content;max-width:100%;box-sizing:border-box}
+.pf-streak.on{display:flex}
+.pf-streak.off{background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.25);color:var(--text-dim,#94a3b8)}
+.pf-streak .sk-fw{--r:22px;flex:0 0 auto}
+.pf-streak .sk-flame{width:25px;height:31px}
+.pf-streak b{font-size:17px;font-weight:800}
+.pf-streak small{display:block;font-weight:500;font-size:11px;opacity:.72;margin-top:1px}
+html.god-theme .pf-streak{background:#000;border-color:rgba(255,255,255,.4)}
+#profile-modal .modal.cz-has-bg .pf-streak{background:rgba(5,8,20,.62);border-color:rgba(251,146,60,.5)}
+/* «Ультра»: пока открыто окно, снег идёт за ним, а не поверх текста */
+html.lg-win #snow-flakes{z-index:120!important}

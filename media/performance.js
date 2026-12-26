@@ -6,13 +6,14 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const prefs=byId('quality'),video=byId('bg-video');
   const descriptions={
-    eco:'Без фонового видео, снега и движения планет. Упрощённое открытие подарков.',
-    balanced:'Лёгкий снег без сугробов, меньше свечения и размытия. Орбиты и видео включены.',
-    high:'Полная графика. Снег и сугробы можно настроить ниже.'
+    eco:'Для слабых устройств: без видео, снега, движения планет и размытия.',
+    balanced:'Лёгкий снег без сугробов, меньше свечения. Орбиты и видео включены.',
+    high:'Полная графика. Пока открыто окно, фон замирает — так плавнее.',
+    ultra:'Всё на максимум: космос, планеты и снег не замирают под окнами. Для мощных устройств.'
   };
   let mode='auto',suspended=false;
   try {mode=localStorage.getItem('cosmos_quality')||mode;}catch{}
-  if(!['auto','high','balanced','eco'].includes(mode))mode='auto';
+  if(!['auto','ultra','high','balanced','eco'].includes(mode))mode='auto';
 
   function updateVideo(){
     if(!video)return;
@@ -26,11 +27,13 @@
   function apply(){
     const low=reduced.matches || navigator.connection?.saveData ||
       (navigator.deviceMemory||8)<=2 || (navigator.hardwareConcurrency||8)<=2;
-    const q=mode==='auto'?(low?'eco':'balanced'):mode;
-    const changed=root.dataset.quality!==q;
-    root.dataset.quality=q;
+    /* «Ультра» = «Высокие» + живой фон под окнами */
+    const ul=mode==='ultra',q=mode==='auto'?(low?'eco':'balanced'):ul?'high':mode;
+    const changed=root.dataset.quality!==q||root.hasAttribute('data-ultra')!==ul;
+    root.dataset.quality=q;root.toggleAttribute('data-ultra',ul);
+    try{perfTick();}catch{}
     for(const b of prefs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
-    prefs.querySelector('p').textContent=(mode==='auto'?(low?'Эко. ':'Баланс. '):'')+descriptions[q];
+    prefs.querySelector('p').textContent=(mode==='auto'?(low?'Сейчас: низкие. ':'Сейчас: баланс. '):'')+descriptions[ul?'ultra':q];
     updateVideo();
     if(changed)window.dispatchEvent(new Event('qualitychange'));
   }
