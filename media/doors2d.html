@@ -27035,7 +27035,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 00:55'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 09:12'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -31286,8 +31286,9 @@ ICON_DEF.eye18={sil(g){g.beginPath();rr(g,14,20,68,58,5);g.fill();g.beginPath();
 /* ================= 127. ОСОБЫЕ УСЛОВИЯ: модификаторы забега =================
    На стойке стоит вешалка с табличками. Каждая табличка меняет забег и награду. Те же таблички есть в правилах похода. */
 const MD127={
- d1:['dark',5,'Темнее обычного','Тёмных комнат заметно больше'],
- d2:['dark',15,'Свет отключён','Все комнаты тёмные'],
+ d1:['dark',5,'Темнее обычного','Тёмных комнат больше'],
+ d5:['dark',10,'Перебои со светом','Тёмных комнат намного больше'],
+ d2:['dark',15,'Свет отключён','Светлых комнат нет'],
  d3:['dark',10,'Огарок','Свеча светит слабее'],
  d4:['dark',10,'Лампы лопаются','Свет в комнате гаснет через несколько секунд'],
  g1:['mon',5,'Людный отель','Монстры приходят чаще'],
@@ -31317,8 +31318,9 @@ const MD127={
  e4:['easy',-30,'Сытный завтрак','150 здоровья вместо 100'],
  e5:['easy',-40,'Девять жизней','Ещё два возрождения']};
 const CMB127=[['k1',10,'Вслепую',['d2','x1']],['k2',10,'Танец в шкафу',['g2','x4']],['k3',10,'Двойная смена',['x2','x3']],['k4',10,'Без передышки',['x5','x6']],['k5',10,'Последний вздох',['h1','h3','x7']],['k6',25,'Кошмар',['x1','x2','x3','x4','x5','x6','x7']]];
-const NO127=[['d2','d1'],['d2','d4'],['e3','d1'],['e3','d2'],['e3','d4'],['g1','g2'],['e2','g1'],['e2','g2'],['h1','e1'],['h2','e4'],['x7','e5']];
-const CAT127=[['dark','Тьма'],['mon','Гости'],['hp','Здоровье'],['hard','Хардкор'],['easy','Поблажки']];
+const NO127=[['d2','d1'],['d5','d1'],['d5','d2'],['e3','d5'],['d2','d4'],['e3','d1'],['e3','d2'],['e3','d4'],['g1','g2'],['e2','g1'],['e2','g2'],['h1','e1'],['h2','e4'],['x7','e5']];
+/* список сверху вниз. Скобка слева объединяет похожие усложнения: lv — ступени одного и того же, вместе не берутся */
+const GR127=[{k:['rn']},{k:['d1','d5','d2'],lv:1},{k:['d3','d4']},{k:['g1','g2'],lv:1},{k:['g5','x1','x2']},{k:['g6','x4','x3']},{k:['g9','g4','x5']},{k:['g8','g7']},{k:['h3','h2','x7']},{k:['h5','h4','h1']},{k:['x6']},{c:1,h:'Хардкор: связки',s:'Таблички, которые вместе ещё злее. Полная связка добавляет к награде сверху'},{k:['e3','e2','e1','e4','e5'],h:'Поблажки',s:'Играть легче, но и награда меньше'}];
 const pct127=S=>{let p=0;for(const k of S)if(MD127[k])p+=MD127[k][1];for(const c of CMB127)if(c[3].every(k=>S.has(k)))p+=c[1];return Math.max(-90,Math.min(200,p));};
 const ps127=p=>(p>0?'+':p<0?'−':'')+Math.abs(p)+'%';
 function put127(S,k){if(!MD127[k])return;for(const[a,b]of NO127){if(a===k)S.delete(b);if(b===k)S.delete(a);}S.add(k);}
@@ -31344,7 +31346,7 @@ let X2N127=0;
 const lit127=R=>!!R&&!R.gala&&!R.final&&!['biglib','antelib','lobby','final','treasure','invite','cxcor'].includes(R.type)&&!CHASE_T[R.type]&&!chaseZone(R.n)&&!CX.on&&!CX.pocket;
 const HEAL127=['bandage','plaster','heal'],idOf=e=>typeof e==='string'?e:e&&e.id;
 {const _g=genRoom;genRoom=function(n,ent){const R=_g(n,ent);if(!R||mode!=='run'||!on127().size)return R;try{
-  if(n>1&&lit127(R)){const pw=R.exitDoor&&R.exitDoor.st==='power'||R.powerRoom;if(md('e3')){if(R.dark&&!pw){R.dark=false;R._blk=0;}}else if(!R.dark&&(md('d2')||md('d1')&&n>2&&Math.random()<.45)){R.dark=true;R._blk=1;candleFor(R);}}
+  if(n>1&&lit127(R)){const pw=R.exitDoor&&R.exitDoor.st==='power'||R.powerRoom;if(md('e3')){if(R.dark&&!pw){R.dark=false;R._blk=0;}}else if(!R.dark&&(md('d2')||md('d5')&&n>1&&Math.random()<.78||md('d1')&&n>2&&Math.random()<.45)){R.dark=true;R._blk=1;candleFor(R);}}
   if(md('h1')){for(const f of R.furn)if(f.loot&&f.loot.length)f.loot=f.loot.filter(e=>!HEAL127.includes(idOf(e)));if(R.items)R.items=R.items.filter(i=>!HEAL127.includes(i.id));}
   if(md('e1')){const L=R.furn.filter(f=>f.search&&Array.isArray(f.loot)&&f.loot.every(e=>/star/.test(idOf(e)||''))&&!f.secret&&!f.need);for(let i=0;i<2&&L.length;i++)if(Math.random()<.7)L.splice(Math.floor(Math.random()*L.length),1)[0].loot.push('bandage');}
   if(md('g8')&&n>=5)for(const c of R.furn)if(c.k==='chest'&&!c.rich&&!c.locked&&!c.mimic&&Math.random()<.6)c.mimic=true;
@@ -31415,8 +31417,8 @@ MW_IT_DRAW.mods=function(g,st,t){const n=SEL127.size,a=MW.stat?0:Math.sin(t*1.6)
   for(let i=0;i<11;i++){const u=(t*(.26+.05*(i%3))+i*.37)%1,s=i*2.399,x=Math.sin(s)*22+Math.sin(t*1.6+s)*5,y=-10-u*42,a=Math.sin(u*Math.PI);g.globalAlpha=a*.95;g.fillStyle=i%3?'#ff6a4a':'#ffd27a';g.beginPath();g.arc(x,y,.7+1.1*(1-u),0,7);g.fill();if(i%4===0){g.globalAlpha=a*.55;g.restore();g.save();g.globalAlpha=a*.6;swirl127(g,x+4,y-3,6,'#ff8a6a',2.2);g.restore();g.save();g.globalCompositeOperation='lighter';}}g.restore();};
  const _t=mwTap;mwTap=function(h,x,y){if(h&&h.type==='item'&&h.id==='mods'&&!MW.go&&!MKEY.on){if(DM.on){try{dmNo();}catch(e){}return;}MW.it.mods.a=.001;mwSnd('click');gameLater(()=>open127('menu'),160);return;}return _t(h,x,y);};}
 
-/* ================= ДОСКА С БИРКАМИ ================= */
-const S127={on:0,tab:'dark',mp:0,ro:0};
+/* ================= СПИСОК С БИРКАМИ ================= */
+const S127={on:0,mp:0,ro:0,hid:false};
 {const st=document.createElement('style');st.textContent=`
 #m127{position:absolute;inset:0;z-index:76;display:none;font-family:Georgia,"Times New Roman",serif;color:#f3dcae;user-select:none;-webkit-user-select:none;background:radial-gradient(ellipse at 50% 0,rgba(255,196,110,.2),transparent 60%),linear-gradient(180deg,rgba(10,3,2,.25),rgba(10,3,2,.72)),repeating-linear-gradient(90deg,rgba(0,0,0,.34) 0 2px,rgba(255,200,140,.05) 2px 3px,transparent 3px 118px),linear-gradient(180deg,#4a2312,#2a1108)}
 #m127.on{display:flex;flex-direction:column}
@@ -31426,48 +31428,61 @@ const S127={on:0,tab:'dark',mp:0,ro:0};
 #m127 .pl svg{width:22px;height:22px}
 #m127 .gr{flex:1}
 #m127 .rw{display:flex;align-items:baseline;gap:7px;font-style:italic;font-size:13px;color:#d9b98a;white-space:nowrap}#m127 .rw b{font-style:normal;font-size:25px;color:#ffd77a;min-width:62px;text-align:right;text-shadow:0 0 14px rgba(255,120,60,.55)}#m127 .rw.mi b{color:#8fd6a0;text-shadow:none}#m127 .rw.ze b{color:#b89a70;text-shadow:none}
-#m127 .xx{width:40px;height:40px;flex:none;border:0;border-radius:50%;font:700 17px Georgia,serif;color:#2a1604;background:radial-gradient(circle at 35% 30%,#fff3c4,#d8a446 55%,#7a4e18);box-shadow:0 0 0 1.5px #2a1206,0 3px 7px #000a;cursor:pointer}
-#m127 .tb{display:flex;gap:6px;padding:6px 14px 9px;flex:none;overflow-x:auto;scrollbar-width:none}#m127 .tb::-webkit-scrollbar{display:none}
-#m127 .tb button{flex:1 0 auto;position:relative;border:0;border-radius:4px;padding:9px 13px;font:700 14.5px Georgia,serif;color:#e8cf9c;background:linear-gradient(180deg,#5c3018,#3a1a0b);box-shadow:0 0 0 1px #1a0804,inset 0 1px 0 rgba(255,220,160,.25);cursor:pointer}
-#m127 .tb button.on{color:#2a1604;background:linear-gradient(180deg,#fff0b8,#dcae58 45%,#a8742a)}
-#m127 .tb button[data-t=hard]{color:#ffb09a;background:linear-gradient(180deg,#7a1620,#44090f)}#m127 .tb button[data-t=hard].on{color:#fff0d0;background:linear-gradient(180deg,#d8323e,#8a121e);box-shadow:0 0 0 1px #1a0804,0 0 14px rgba(255,50,50,.45)}
-#m127 .tb i{position:absolute;top:-4px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#c4202c;color:#fff;font:700 11px/18px Georgia,serif;text-align:center;box-shadow:0 0 0 1.5px #2a0c06}
-#m127 .sc{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:none;padding:4px 14px 22px}
-#m127 .gd{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px 14px;max-width:1180px;margin:0 auto}
-#m127 .tg{position:relative;display:flex;align-items:center;gap:10px;min-height:66px;width:100%;border:0;background:none;padding:9px 12px 9px 40px;text-align:left;font-family:inherit;color:#3a1c0c;cursor:pointer;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6));transition:transform .16s}
-#m127 .tg:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20px 50%,transparent 6px,#8a5a26 6.5px,#e8c070 8px,#8a5a26 10px,transparent 10.5px),linear-gradient(160deg,#f3e2b8,#dcc08a 60%,#c9a868);clip-path:polygon(15px 0,100% 0,100% 100%,15px 100%,0 calc(100% - 15px),0 15px);-webkit-mask:radial-gradient(circle at 20px 50%,transparent 5.5px,#000 6px);mask:radial-gradient(circle at 20px 50%,transparent 5.5px,#000 6px)}
-#m127 .tg:after{content:"";position:absolute;left:-3px;top:calc(50% - 26px);width:26px;height:27px;border-left:2px solid #efe0bd;border-bottom:2px solid #efe0bd;border-radius:0 0 0 22px;opacity:.75;pointer-events:none;transform:rotate(-9deg)}
-#m127 .tg>*{position:relative}
-#m127 .tg span{flex:1;min-width:0}#m127 .tg b{display:block;font-size:15.5px;line-height:1.15}#m127 .tg small{display:block;font-size:12.8px;line-height:1.25;margin-top:3px;color:#6a4526}
-#m127 .tg em{font:700 17px Georgia,serif;color:#8a1c22;white-space:nowrap}
-#m127 .tg.on{transform:rotate(-.7deg) translateY(-1px);color:#ffeccb;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6)) drop-shadow(0 0 9px rgba(255,60,50,.4))}
-#m127 .tg.on:before{background:radial-gradient(circle at 20px 50%,transparent 6px,#8a5a26 6.5px,#ffe08a 8px,#8a5a26 10px,transparent 10.5px),linear-gradient(160deg,#c42a36,#8e1420 60%,#640c16)}
-#m127 .tg.on small{color:#f3c0a8}#m127 .tg.on em{color:#ffd77a}
-#m127 .tg.ea em{color:#2d6a43}#m127 .tg.ea.on:before{background:radial-gradient(circle at 20px 50%,transparent 6px,#8a5a26 6.5px,#ffe08a 8px,#8a5a26 10px,transparent 10.5px),linear-gradient(160deg,#3f8a5c,#256043 60%,#17402c)}#m127 .tg.ea.on{filter:drop-shadow(0 3px 3px rgba(0,0,0,.6)) drop-shadow(0 0 9px rgba(90,230,150,.3))}#m127 .tg.ea.on small{color:#c8e8d2}#m127 .tg.ea.on em{color:#d8ffe0}
-#m127 .kn{max-width:1180px;margin:0 auto 13px}#m127 .kn h4{margin:0 0 7px;font-size:14px;font-style:italic;font-weight:400;color:#d9b98a}
-#m127 .kn div{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}#m127 .kn button{display:flex;align-items:center;gap:9px;border:0;border-radius:8px;min-height:44px;padding:5px 12px 5px 10px;text-align:left;font:700 13.5px Georgia,serif;color:#f0c8a8;background:rgba(20,4,4,.6);box-shadow:inset 0 0 0 1.5px #8e2a2a;cursor:pointer}#m127 .kn button svg{width:21px;height:21px;flex:none}#m127 .kn button span{flex:1;min-width:0}#m127 .kn button small{display:block;font-weight:400;font-size:12px;line-height:1.2;color:#cf9f86;margin-top:1px}#m127 .kn button.on small{color:#ffd9b8}#m127 .kn button.on{color:#fff3d8;background:linear-gradient(180deg,#c42a36,#7a101a);box-shadow:inset 0 0 0 1.5px #ffb06a,0 0 12px rgba(255,60,50,.4)}#m127 .kn button em{font-style:normal;color:#ffd77a}
-#m127 .ft{display:flex;gap:10px;align-items:center;padding:8px 14px 12px;flex:none;background:linear-gradient(180deg,transparent,rgba(0,0,0,.45))}
-#m127 .ft button{border:0;border-radius:5px;height:42px;padding:0 20px;font:700 15px Georgia,serif;cursor:pointer;color:#e8cf9c;background:linear-gradient(180deg,#5c3018,#3a1a0b);box-shadow:0 0 0 1px #1a0804,inset 0 1px 0 rgba(255,220,160,.25)}#m127 .ft button.go{color:#2a1604;background:linear-gradient(180deg,#fff0b8,#dcae58 45%,#a8742a)}#m127 .ft button:disabled{opacity:.4}#m127 .ft span{flex:1;font-size:12.8px;font-style:italic;color:#c8a880;text-align:center}
-#m127.ro .tg,#m127.ro .kn button{cursor:default}
-@media(max-width:560px){#m127 .pl{font-size:13px;padding:6px 11px 6px 8px;letter-spacing:.6px}#m127 .rw i{display:none}#m127 .rw b{font-size:22px;min-width:0}#m127 .hd{gap:8px;padding:9px 10px 8px}#m127 .tb{padding:4px 10px 9px}#m127 .tb button{padding:9px 10px;font-size:13.5px}#m127 .ft span{display:none}#m127 .ft button{flex:1}#m127 .sc{padding:4px 12px 16px}}
-@media(max-height:420px){#m127 .hd{padding:6px 12px 5px}#m127 .xx{width:34px;height:34px}#m127 .tb{padding-bottom:7px}#m127 .tb button{padding:6px 13px}#m127 .ft{padding:5px 14px 7px}#m127 .ft button{height:34px}#m127 .tg{min-height:56px;padding-top:6px;padding-bottom:6px}}
+#m127 .xx{width:44px;height:44px;flex:none;border:0;border-radius:50%;font:700 17px Georgia,serif;color:#2a1604;background:radial-gradient(circle at 35% 30%,#fff3c4,#d8a446 55%,#7a4e18);box-shadow:0 0 0 1.5px #2a1206,0 3px 7px #000a;cursor:pointer}
+#m127 .bd{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:720px;margin:0 auto;padding:0 12px}
+#m127 .in{flex:none;text-align:center;font-size:14px;line-height:1.3;font-style:italic;color:#e2c79a;margin:0 0 8px}
+#m127 .br{display:flex;gap:7px;flex:none;margin-bottom:8px}
+#m127 .br button{flex:1;height:46px;border:0;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#ffb39a;background:linear-gradient(180deg,#3a0f10,#1f0708);box-shadow:inset 0 0 0 2px #a86a5c;cursor:pointer}
+#m127 .br button.w{flex:1.7;color:#4a120e;background:linear-gradient(180deg,#ffc7ae,#e08a70);box-shadow:inset 0 0 0 2px #ffe0cc}
+#m127 .br button.on{color:#ffe9c8;background:linear-gradient(180deg,#8a2a26,#551212)}
+#m127 .br button:disabled{opacity:.38;cursor:default}#m127 .br svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#m127 .sc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:none;border-radius:8px;border:2px solid #c98a78;background:linear-gradient(180deg,#210a0c,#16060a);box-shadow:0 0 0 2px #1a0605,inset 0 0 26px #000c;padding:9px 12px 14px 9px;scrollbar-width:thin;scrollbar-color:#b08a72 #2a0f10}
+#m127 .sc::-webkit-scrollbar{width:9px}#m127 .sc::-webkit-scrollbar-thumb{background:#a8846c;border-radius:5px}#m127 .sc::-webkit-scrollbar-track{background:#2a0f10}
+#m127 .g{position:relative;padding:8px 0 8px 22px}#m127 .g+.g{border-top:2px solid rgba(214,160,140,.38)}
+#m127 .g h4{margin:3px 0 1px -14px;font-size:15.5px;letter-spacing:.5px;color:#ffb39a}#m127 .g h4+p{margin:0 0 7px -14px;font-size:12.8px;font-style:italic;color:#c79c86}
+/* скобка: вертикаль от середины первой строки до середины последней и зубец у каждой */
+#m127 .rr{position:relative}#m127 .rr:before{content:"";position:absolute;left:-14px;top:50%;width:10px;height:0;border-top:2px solid #b98a78}#m127 .rr:after{content:"";position:absolute;left:-14px;top:-5px;bottom:-5px;width:0;border-left:2px solid #b98a78}#m127 .rr:first-child:after{top:50%}#m127 .rr:last-child:after{bottom:50%}#m127 .g.one .rr:before,#m127 .g.one .rr:after{display:none}#m127 .g.one{padding-left:8px}
+#m127 .rr+.rr{margin-top:6px}
+#m127 .tg{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;border-radius:9px;padding:6px 7px 6px 13px;text-align:left;font-family:inherit;color:var(--c);background:linear-gradient(90deg,rgba(var(--b),.30),rgba(var(--b),.10));cursor:pointer;transition:background .15s,box-shadow .15s}
+#m127 .tg span{flex:1;min-width:0}#m127 .tg b{display:block;font-size:17px;line-height:1.15;font-weight:700}#m127 .tg small{display:block;font-size:13px;line-height:1.22;margin-top:2px;color:#cdb0a0}
+#m127 .tg em{flex:none;display:flex;align-items:center;gap:5px;min-width:86px;height:32px;padding:0 11px 0 7px;border-radius:16px;font:700 16px Georgia,serif;font-variant-numeric:tabular-nums;justify-content:space-between;color:#ffe9cf;background:#5d3a2c;box-shadow:inset 0 0 0 1.5px rgba(255,210,170,.22)}#m127 .tg em svg{width:19px;height:19px;flex:none}
+#m127 .tg.ea em{background:#234a35}#m127 .tg.on{color:#fff6e2;background:linear-gradient(90deg,rgba(var(--b),.95),rgba(var(--b),.55));box-shadow:inset 0 0 0 2px var(--c),0 0 12px rgba(var(--b),.55)}#m127 .tg.on small{color:#ffe2cc}#m127 .tg.on em{color:#3a1408;background:linear-gradient(180deg,#ffe9a8,#e6ac4c)}#m127 .tg.no{opacity:.5}
+#m127 .tg svg.k{width:24px;height:24px;flex:none}
+#m127.hd1 .tg small,#m127.hd1 .g h4+p{display:none}#m127.hd1 .tg{min-height:44px}
+#m127 .ft{display:flex;gap:10px;align-items:center;padding:9px 0 12px;flex:none}
+#m127 .ft button{border:0;border-radius:5px;height:46px;padding:0 34px;font:700 16px Georgia,serif;cursor:pointer;color:#2a1604;background:linear-gradient(180deg,#fff0b8,#dcae58 45%,#a8742a);box-shadow:0 0 0 1px #1a0804,inset 0 1px 0 rgba(255,220,160,.25)}#m127 .ft span{flex:1;font-size:13px;font-style:italic;color:#d8b890}
+#m127.ro .tg{cursor:default}#m127.ro .br button:not([data-x=eye]){display:none}
+/* низкий экран телефона: кнопки слева, список справа во всю высоту */
+#m127.wd .hd{padding:7px 14px 5px}#m127.wd .bd{display:grid;grid-template-columns:minmax(210px,27%) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:14px;max-width:1080px}#m127.wd .in{text-align:left;margin:2px 0 10px}#m127.wd .br{flex-wrap:wrap;align-content:flex-start}#m127.wd .br button{flex:1 0 40%;height:46px}#m127.wd .sc{grid-column:2;grid-row:1/5;margin-bottom:10px}#m127.wd .ft{grid-column:1;grid-row:4;flex-direction:column;align-items:stretch;gap:7px;padding:4px 0 10px}#m127.wd .ft span{flex:none}
+@media(max-width:560px){#m127 .pl{font-size:13px;padding:6px 11px 6px 8px;letter-spacing:.6px}#m127 .rw i{display:none}#m127 .rw b{font-size:23px;min-width:0}#m127 .hd{gap:8px;padding:9px 10px 8px}}
 #sw127{position:absolute;z-index:7;width:42px;height:42px;padding:0;border:0;background:none;display:none;cursor:pointer;color:#ff7a62;touch-action:manipulation}#sw127.on{display:block}#sw127 svg{width:42px;height:42px;display:block;overflow:visible;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 5px rgba(255,60,50,.45))}#sw127 .bg{fill:rgba(26,6,6,.72);stroke:#5a1a16;stroke-width:1.5}#sw127 .rg{fill:none;stroke:#ffb27a;stroke-width:2.6;stroke-linecap:round;transform:rotate(-90deg);transform-origin:21px 21px}#sw127.hu .rg{stroke:#ff3a2e}#sw127 .sp{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;transform-origin:12px 12px;animation:sw127r 9s linear infinite}@keyframes sw127r{to{transform:rotate(-360deg)}}
 #sl127{position:absolute;z-index:8;display:none;max-width:270px;max-height:min(330px,calc(100% - 80px));overflow-y:auto;padding:10px 13px;border-radius:6px;background:linear-gradient(170deg,#f3e2b8,#d8bb84);color:#3a1c0c;font:14px/1.3 Georgia,serif;box-shadow:0 0 0 1.5px #5a3412,0 8px 22px #000c}#sl127.on{display:block}#sl127 h5{margin:0 0 6px;font-size:14.5px;display:flex;justify-content:space-between;gap:14px}#sl127 p{margin:0 0 5px}#sl127 p small{display:block;color:#7a5532;font-size:12px}
 body.inmenu #sw127,body.inmenu #sl127,body.cine #sw127,body.cine #sl127,body.scare #sw127,body.fallen #sw127,body.lobby #sw127{display:none!important}`;document.head.append(st);}
 const svg127=(w,c)=>'<svg viewBox="0 0 24 24"><path d="'+SW127+'" fill="none" stroke="'+(c||'currentColor')+'" stroke-width="'+(w||2.6)+'" stroke-linecap="round"/></svg>';
-const E127=document.createElement('div');E127.id='m127';E127.innerHTML='<div class="hd"><div class="pl">'+svg127(3,'#8a1420')+'<span>ОСОБЫЕ УСЛОВИЯ</span></div><div class="gr"></div><div class="rw"><i></i><b></b></div><button class="xx" data-x="shut" aria-label="Закрыть">✕</button></div><div class="tb"></div><div class="sc"></div><div class="ft"><button data-x="bare">Снять все</button><span></span><button class="go" data-x="shut">Готово</button></div>';$('act').parentNode.append(E127);
+const E127=document.createElement('div');E127.id='m127';E127.innerHTML='<div class="hd"><div class="pl">'+svg127(3,'#8a1420')+'<span>ОСОБЫЕ УСЛОВИЯ</span></div><div class="gr"></div><div class="rw"><i></i><b></b></div><button class="xx" data-x="shut" aria-label="Закрыть">✕</button></div><div class="bd"><p class="in"></p><div class="br"><button data-x="bare" aria-label="Снять все"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></button><button class="w" data-x="prev" aria-label="Прошлый набор"><svg viewBox="0 0 24 24"><path d="M3 11l7-6.5v4c6 0 10 3 11 10-2.500-3.600-6-5-11-5v4z" fill="currentColor"/></svg></button><button class="w" data-x="next" aria-label="Следующий набор"><svg viewBox="0 0 24 24"><path d="M21 11l-7-6.5v4c-6 0-10 3-11 10 2.500-3.600 6-5 11-5v4z" fill="currentColor"/></svg></button><button data-x="eye" aria-label="Спрятать описания"><svg viewBox="0 0 24 24"><path d="M2 12c3-5 6.500-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 20L20 4"/></svg></button></div><div class="sc"></div><div class="ft"><span></span><button class="go" data-x="shut">Готово</button></div></div>';$('act').parentNode.append(E127);
 let mpT127=0;const sel127=()=>S127.mp?parse127(MP.cfg&&MP.cfg.md):SEL127;
 function set127(S){if(S127.mp){const c=mpCfg();c.md=[...S].join(',');MP.cfg=c;clearTimeout(mpT127);mpT127=setTimeout(()=>mpHostDo('cfg',{val:mpCfg()}),350);}else{const L=[...S];SEL127.clear();L.forEach(k=>SEL127.add(k));MW.itc=null;}}
-function open127(w){if(S127.on)return;S127.on=1;S127.mp=w==='mp'?1:0;S127.ro=S127.mp&&!(mpHost()&&MP.st!=='run')?1:0;S127.jt='';E127.classList.add('on');E127.classList.toggle('ro',!!S127.ro);E127.querySelector('.sc').scrollTop=0;draw127();noise(.12,.06,1400,0,1.2);}
+/* прошлые наборы: стрелки листают то, что стояло раньше, даже после очистки. Память живёт, пока открыт отель */
+const HS127={sp:[],mp:[],i:{sp:-1,mp:-1}},hk127=()=>S127.mp?'mp':'sp',key127=S=>[...S].sort().join(',');
+function past127(S){const k=hk127(),L=HS127[k];if(L.length&&key127(L[HS127.i[k]])===key127(S))return;L.splice(HS127.i[k]+1);L.push([...S]);if(L.length>40)L.shift();HS127.i[k]=L.length-1;}
+const size127=()=>{const w=E127.offsetWidth,h=E127.offsetHeight;E127.classList.toggle('wd',h<560&&w>600);};addEventListener('resize',()=>{if(S127.on)gameLater(size127,120);});
+function step127(d){const k=hk127(),L=HS127[k],i=HS127.i[k]+d;if(i<0||i>=L.length)return false;HS127.i[k]=i;set127(new Set(L[i]));return true;}
+function open127(w){if(S127.on)return;S127.on=1;S127.mp=w==='mp'?1:0;S127.ro=S127.mp&&!(mpHost()&&MP.st!=='run')?1:0;past127(sel127());E127.classList.add('on');E127.classList.toggle('ro',!!S127.ro);size127();draw127(1);E127.querySelector('.sc').scrollTop=0;noise(.12,.06,1400,0,1.2);}
 function shut127(){if(!S127.on)return;S127.on=0;E127.classList.remove('on');noise(.08,.05,900,0,1.2);if(S127.mp){if(MP.ui==='journal'||MP.ui2==='book')mpJournal();}else if(SEL127.size&&state==='menu')mwSnd('magic');}
-function draw127(){const S=sel127(),p=pct127(S),q=s=>E127.querySelector(s);q('.rw i').textContent=S127.mp?'монеты за задания':'звёзды';q('.rw b').textContent=ps127(p);q('.rw').className='rw'+(p<0?' mi':p?'':' ze');
- q('.tb').innerHTML=CAT127.map(([k,n])=>{const c=[...S].filter(x=>MD127[x][0]===k).length;return'<button data-t="'+k+'" class="'+(k===S127.tab?'on':'')+'">'+n+(c?'<i>'+c+'</i>':'')+'</button>';}).join('');
- const tags=Object.keys(MD127).filter(k=>MD127[k][0]===S127.tab).map(k=>{const m=MD127[k];return'<button class="tg'+(S.has(k)?' on':'')+(m[0]==='easy'?' ea':'')+'" data-k="'+k+'" aria-pressed="'+S.has(k)+'"><span><b>'+m[2]+'</b><small>'+m[3]+'</small></span><em>'+ps127(m[1])+'</em></button>';}).join(''),
- kn=S127.tab==='hard'?'<div class="kn"><h4>Связки: таблички, которые вместе ещё злее. Полная связка добавляет к награде сверху</h4><div>'+CMB127.map(c=>'<button data-c="'+c[0]+'" class="'+(c[3].every(k=>S.has(k))?'on':'')+'">'+svg127(3)+'<span>'+c[2]+'<small>'+(c[0]==='k6'?'все семь табличек Хардкора':c[3].map(k=>MD127[k][2]).join(' + '))+'</small></span><em>'+ps127(c[1])+'</em></button>').join('')+'</div></div>':'';
- q('.sc').innerHTML=kn+'<div class="gd">'+tags+'</div>';q('[data-x=bare]').disabled=!S.size||!!S127.ro;q('.ft span').textContent=S127.ro?'Таблички вешает организатор до начала похода':S.size?'Висит табличек: '+S.size+(p>=200?'. Больше +200% отель не платит':''):'Таблички меняют забег и награду';}
-E127.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b||performance.now()-(S127.mv||0)<90)return;ac();if(b.dataset.x==='shut'){shut127();return;}if(b.dataset.t){if(S127.tab!==b.dataset.t){S127.tab=b.dataset.t;E127.querySelector('.sc').scrollTop=0;draw127();noise(.05,.05,1700,0,1.5);}return;}if(S127.ro)return;const S=new Set(sel127());
- if(b.dataset.x==='bare')S.clear();else if(b.dataset.c){const c=CMB127.find(q=>q[0]===b.dataset.c);if(c[3].every(k=>S.has(k)))c[3].forEach(k=>S.delete(k));else c[3].forEach(k=>put127(S,k));}else{const k=b.dataset.k;if(S.has(k))S.delete(k);else put127(S,k);}
- const was=CMB127.filter(c=>c[3].every(k=>sel127().has(k))).length;set127(S);const now=CMB127.filter(c=>c[3].every(k=>S.has(k))).length;if(now>was)SND.gong&&SND.gong();else{Foley.click(b.classList.contains('on')?900:1500,.14);noise(.05,.07,1100,0,1.4);}draw127();});
+/* цвет строки: чем злее табличка, тем краснее */
+const col127=k=>{const m=MD127[k];return k==='rn'?['#e9b4f4','104,52,120']:m[0]==='easy'?['#a6e0b4','38,92,60']:m[1]>=15?['#ff6d5c','122,18,26']:m[1]>=10?['#ff9f7c','112,40,28']:['#f0c79c','96,58,36'];};
+const star127=c=>'<svg viewBox="0 0 20 20"><path d="M10 1l2.7 5.800 6.300.8-4.600 4.400 1.200 6.300L10 15.200l-5.600 3.100 1.200-6.300L1 7.600l6.300-.8z" fill="'+(c||'#ffc233')+'" stroke="#5a3206" stroke-width="1.300" stroke-linejoin="round"/></svg>';
+function row127(k,S){const m=MD127[k],c=col127(k),on=S.has(k);return'<div class="rr"><button class="tg'+(on?' on':'')+(m[0]==='easy'?' ea':'')+'" style="--c:'+c[0]+';--b:'+c[1]+'" data-k="'+k+'" aria-pressed="'+on+'"><span><b>'+m[2]+'</b><small>'+m[3]+'</small></span><em>'+star127(m[0]==='easy'?'#9fd8ae':0)+ps127(m[1])+'</em></button></div>';}
+function draw127(){const S=sel127(),p=pct127(S),q=s=>E127.querySelector(s),h=hk127();q('.rw i').textContent=S127.mp?'монеты за задания':'звёзды';q('.rw b').textContent=ps127(p);q('.rw').className='rw'+(p<0?' mi':p?'':' ze');
+ q('.in').textContent=S127.ro?'Таблички вешает организатор до начала похода.':'Усложни себе забег и получи больше '+(S127.mp?'монет':'звёзд')+'. Стрелка влево вернёт прошлый набор.';
+ const sc=q('.sc'),y=sc.scrollTop;sc.innerHTML=GR127.map(g=>{const H=g.h?'<h4>'+g.h+'</h4><p>'+g.s+'</p>':'';if(g.c)return'<div class="g">'+H+'<div>'+CMB127.map(c=>{const on=c[3].every(k=>S.has(k));return'<div class="rr"><button class="tg'+(on?' on':'')+'" style="--c:#ff5a4c;--b:122,14,24" data-c="'+c[0]+'" aria-pressed="'+on+'">'+svg127(2.8).replace('<svg','<svg class="k"')+'<span><b>'+c[2]+'</b><small>'+(c[0]==='k6'?'Все семь самых злых табличек сразу':c[3].map(k=>MD127[k][2]).join(' + '))+'</small></span><em>'+star127()+ps127(c[1])+'</em></button></div>';}).join('')+'</div></div>';
+  return'<div class="g'+(g.k.length<2?' one':'')+'">'+H+'<div>'+g.k.map(k=>row127(k,S)).join('')+'</div></div>';}).join('');sc.scrollTop=y;
+ q('[data-x=bare]').disabled=!S.size;q('[data-x=prev]').disabled=HS127.i[h]<1;q('[data-x=next]').disabled=HS127.i[h]>=HS127[h].length-1;const e=q('[data-x=eye]');e.classList.toggle('on',!!S127.hid);e.querySelector('.sl').style.display=S127.hid?'':'none';E127.classList.toggle('hd1',!!S127.hid);
+ q('.ft span').textContent=S.size?'Выбрано: '+S.size+(p>=200?'. Больше +200% отель не платит':''):'Пока обычный забег';}
+E127.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b||b.disabled||performance.now()-(S127.mv||0)<90)return;ac();const x=b.dataset.x;if(x==='shut'){shut127();return;}if(x==='eye'){S127.hid=!S127.hid;draw127();noise(.05,.05,1700,0,1.5);return;}if(S127.ro)return;
+ if(x==='prev'||x==='next'){if(step127(x==='prev'?-1:1)){noise(.07,.07,1300,0,1.3);draw127();}return;}
+ const S=new Set(sel127());if(x==='bare')S.clear();else if(b.dataset.c){const c=CMB127.find(q=>q[0]===b.dataset.c);if(c[3].every(k=>S.has(k)))c[3].forEach(k=>S.delete(k));else c[3].forEach(k=>put127(S,k));}else if(b.dataset.k){const k=b.dataset.k;if(S.has(k))S.delete(k);else put127(S,k);}else return;
+ const was=CMB127.filter(c=>c[3].every(k=>sel127().has(k))).length;set127(S);past127(S);const now=CMB127.filter(c=>c[3].every(k=>S.has(k))).length;if(now>was)SND.gong&&SND.gong();else{Foley.click(b.classList.contains('on')?900:1500,.14);noise(.05,.07,1100,0,1.4);}draw127();});
 /* листать пальцем: экран телефона может быть повёрнут самой игрой, поэтому считаем в её координатах */
 {const sc=E127.querySelector('.sc');let d=null,v=0,raf=0;const Y=e=>toLocal(e.clientX,e.clientY)[1],go=()=>{raf=0;if(d||Math.abs(v)<.3)return;sc.scrollTop+=v;v*=.94;raf=requestAnimationFrame(go);};
  sc.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;d={y:Y(e),s:sc.scrollTop,id:e.pointerId,mv:0,l:Y(e)};v=0;});

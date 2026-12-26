@@ -4774,13 +4774,15 @@ const SAY={
 rods:['Новая удочка — новая жизнь. У меня девятая.','Удочки свежие, вчера из воды.','Я у тебя рыбу не таскал. Это брат.'],
 tackle:['Снасти мелкие, а толку на целого сома.','Мяту руками не трогать. Это личное.','Выбирай, я пока лапы погрею.'],
 bag:['Показывай улов. Честно взвешу. Почти.','Ого, пахнет как дома.','Рыбку на прилавок, звёзды в карман.']};
-const SAYM={stars:'Звёзд маловато. Приходи, как наловишь.',fish:'А рыбка где? Мне нужна именно та, что на бирке.',slot:'Этой удочке снасть цеплять некуда.',full:'Места на удочке больше нет, сними что-нибудь.',have:'Такая у тебя уже есть.',bad:'Мяу? Не понял. Давай ещё раз.',net:'Связь с берегом пропала. Попробуй ещё раз.'};
+const SAYM={stars:'Звёзд маловато. Приходи, как наловишь.',fish:'Рыбы маловато. Сколько и какой — на бирке, неси всю сразу.',slot:'Этой удочке снасть цеплять некуда.',full:'Места на удочке больше нет, сними что-нибудь.',have:'Такая у тебя уже есть.',bad:'Мяу? Не понял. Давай ещё раз.',net:'Связь с берегом пропала. Попробуй ещё раз.'};
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
 function sp(k){return speciesCatalog.find(function(s){return s.key===k;})||(GODF[k]?{key:k,name:GODF[k],color:'#f6f6f6',tier:'divine'}:{key:k,name:k,color:'#9ca3af',tier:'common'});}
 const GODF={god_judge:'Суд бога',god_mirror:'Зеркальная',god_abyss:'Око Бездны'};
 function owned(id){return id==='r0'||((GR&&GR.owned)||[]).indexOf(id)>=0;}
 function have(k){return (GR&&GR.bag&&GR.bag[k])||0;}
-function needFor(k){if(!GR)return'';const it=(GR.shop||[]).find(function(s){return !owned(s.id)&&s.fish&&s.fish[k]&&have(k)<=s.fish[k];});return it?((RODS[it.id]||TK[it.id]||{}).n||''):'';}
+function needFor(k){if(!GR)return'';const it=(GR.shop||[]).find(function(s){return !owned(s.id)&&s.fish&&s.fish[k]&&have(k)<s.fish[k];});return it?((RODS[it.id]||TK[it.id]||{}).n||'')+' ('+have(k)+'/'+it.fish[k]+')':'';}
+/* рыба, которую жалко продавать: она на бирке ещё не купленной вещи */
+function keepFor(k){if(!GR)return'';const it=(GR.shop||[]).find(function(s){return !owned(s.id)&&s.fish&&s.fish[k];});return it?((RODS[it.id]||TK[it.id]||{}).n||'')+' ('+Math.min(have(k),it.fish[k])+'/'+it.fish[k]+')':'';}
 function slots(){const it=GR&&(GR.shop||[]).find(function(s){return s.id===GR.rod;});return it?it.slots||0:0;}
 function num(n){return String(n||0).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
 function img(id){return '<div class="sh-ic"><img src="'+pic(id)+'" alt=""></div>';}
@@ -4808,10 +4810,10 @@ h+='<div class="sh-it'+(on?' on':'')+'">'+img(it.id)+'<div><div class="sh-n">'+R
 }else{
 h+='<button class="sh-auto" data-a="auto"><span class="sh-lv'+(GR.auto?' on':'')+'"></span><span><b>Продавать улов сразу</b>'+(GR.auto?'Рыба превращается в звёзды сама, как раньше.':'После каждой рыбы ты решаешь: продать или оставить.')+'</span></button>';
 const ks=Object.keys(GR.bag||{}).filter(function(k){return GR.bag[k]>0;}).sort(function(a,b){return (BK_ORDER[sp(b).tier]||9)-(BK_ORDER[sp(a).tier]||9)||bkNum(a)-bkNum(b);});
-if(!ks.length)h+='<div class="sh-em">Садок пуст.<br>Поймай рыбу и нажми «В садок»: за некоторые товары я беру не только звёзды, но и рыбу.</div>';
-if(ks.length){let n=0,sum=0,need=0;ks.forEach(function(k){n+=GR.bag[k];sum+=GR.bag[k]*((GR.bagPrices&&GR.bagPrices[k]!=null)?GR.bagPrices[k]:((GR.prices||{})[k]||0));if(needFor(k))need++;});
+if(!ks.length)h+='<div class="sh-em">Садок пуст.<br>Поймай рыбу и нажми «В садок»: за товары я беру не только звёзды, но и рыбу, от 3 до 20 штук. Копи нужную здесь.</div>';
+if(ks.length){let n=0,sum=0,need=0;ks.forEach(function(k){n+=GR.bag[k];sum+=GR.bag[k]*((GR.bagPrices&&GR.bagPrices[k]!=null)?GR.bagPrices[k]:((GR.prices||{})[k]||0));if(keepFor(k))need++;});
 h+='<div class="sh-all">'+(sure?'<p><b>Продать всё: '+n+' шт.?</b>'+(need?'<br>Среди них есть рыба, нужная для покупок в лавке.':'')+'</p>'+btn('allno','','Нет','w')+btn('allyes','','Да, +'+num(sum)):btn('all','','Продать всю рыбу · +'+num(sum)+' '+ST))+'</div>';}
-ks.forEach(function(k){const s=sp(k),n=GR.bag[k],p=(GR.bagPrices&&GR.bagPrices[k]!=null)?GR.bagPrices[k]:((GR.prices||{})[k]||0),nd=needFor(k);
+ks.forEach(function(k){const s=sp(k),n=GR.bag[k],p=(GR.bagPrices&&GR.bagPrices[k]!=null)?GR.bagPrices[k]:((GR.prices||{})[k]||0),nd=keepFor(k);
 h+='<div class="sh-fi"><div class="im">'+fimg(k)+'</div><div class="t"><b>'+bkEsc(s.name)+(n>1?' ×'+n:'')+'</b><small style="color:'+tierColor(s.tier)+'">'+(s.tier==='divine'?'Божественная':BK_TIERS[s.tier]||tierLabel(s.tier))+'</small>'+(nd?'<small class="nd">пригодится: '+nd+'</small>':'')+'</div>'+btn('sell',k,'+'+num(p)+' '+ST.replace('width="15" height="15"','width="13" height="13" style="vertical-align:-1px"'))+(n>1?btn('sellall',k,'Все','w'):'')+'</div>';});
 }
 b.innerHTML=h;b.scrollTop=y;

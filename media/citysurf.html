@@ -854,10 +854,14 @@ if(!skip)stars.push({x:l*LANE_W,z:z,y:base+y,v:1,got:false});}});
 arcs.forEach(([l,zp])=>{for(let i=0;i<10;i+=2){const dd=1.6+i*1.7,t=dd/vS,y=0.95+TRAMP_V*t-12*t*t,z=zp-0.8-dd;if(y<1.4||z<-CL+0.6)break;stars.push({x:l*LANE_W,z:z,y:y,v:1,got:false});}});
 return{k:k,mesh:upload(mb),shadow:upload(shd),obs:obs,pw:pwPlace(k,stars,obs,cats),stars:stars,sec:sec,cats:cats,peds:peds,egg:egg};
 }
-/* бонусы: в каждом отрезке из 7 кусков улицы (280 м) один пузырь; за три отрезка обязательно по разу выпадут ботинки, магнит и бомбочка */
-const PW_STEP=7,PW_T=['boots','magnet','bomb'];
-function pwKind(k){if(k<3)return null;const seg=Math.floor(k/PW_STEP),r=mulberry32(sd(seg*52361+97)),at=seg*PW_STEP+(seg?Math.floor(r()*PW_STEP):3+Math.floor(r()*3));if(at!==k)return null;
-const b=Math.floor(seg/3),q=mulberry32(sd(b*7703+41)),L=PW_T.slice();for(let i=2;i>0;i--){const j=Math.floor(q()*(i+1)),t=L[i];L[i]=L[j];L[j]=t;}return L[seg%3];}
+/* бонусы попадаются редко: в начале забега примерно один на километр, дальше понемногу чаще, но не чаще одного на 560 м (после 10 км не растёт).
+   Кусок улицы — 40 м. Виды идут по кругу в случайном порядке: пока не выпали все три, ни один не повторится */
+const PW_T=['boots','magnet','bomb'],PW_GAP0=25,PW_GAP1=14,PW_FAR=250;let PWS=[],PWS_SEED=null,PWR=null;
+function pwKind(k){const s=curSeed();if(PWS_SEED!==s){PWS_SEED=s;PWS=[];PWR=mulberry32((s^0x2F6E2B1)>>>0);}
+while(!PWS.length||PWS[PWS.length-1].k<k){const n=PWS.length,at=n?PWS[n-1].k:0,gap=PW_GAP0-(PW_GAP0-PW_GAP1)*Math.min(1,at/PW_FAR);
+let L;if(n%3===0){L=PW_T.slice();for(let i=2;i>0;i--){const j=Math.floor(PWR()*(i+1)),t=L[i];L[i]=L[j];L[j]=t;}}else L=PWS[n-1].bag;
+PWS.push({k:n?at+Math.max(8,Math.round(gap*(0.75+PWR()*0.5))):8+Math.floor(PWR()*9),kind:L[n%3],bag:L});}
+for(let i=PWS.length-1;i>=0&&PWS[i].k>=k;i--)if(PWS[i].k===k)return PWS[i].kind;return null;}
 function pwPlace(k,stars,obs,cats){const kind=pwKind(k);if(!kind)return null;const r=mulberry32(sd(k*911+7));
 /* пузырь встаёт на место звезды с земли: туда точно можно добежать */
 const L=stars.filter(s=>s.v===1&&s.y<1.3&&s.z<-3&&s.z>-CL+3);let p=null;
