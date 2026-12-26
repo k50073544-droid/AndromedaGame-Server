@@ -124,7 +124,7 @@
 .sh-fi .t small{display:block;font-size:12px;margin-top:1px}
 .sh-fi .nd{color:#ffd35c}
 .sh-em{text-align:center;font-size:14px;line-height:1.45;color:#e6d3ae;padding:26px 20px}
-#keepRow{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;display:none;flex-direction:column;gap:8px}
+#keepRow{position:absolute;left:50%;top:60%;width:min(290px,calc(100% - 24px));transform:translateX(-50%);z-index:4;display:none;flex-direction:column;gap:8px;animation:keepIn .28s cubic-bezier(.2,1.5,.5,1) both}@keyframes keepIn{from{opacity:0;transform:translate(-50%,-14px) scale(.86)}to{opacity:1;transform:translateX(-50%)}}
 #keepRow .r{display:flex;gap:8px}
 #keepRow button{flex:1;border:2px solid #2b2118;border-radius:12px;font-weight:900;font-size:14px;min-height:46px;padding:4px 6px;cursor:pointer;color:#3a2410;background:linear-gradient(180deg,#ffe08a,#ffb238);font-family:inherit}
 #keepRow #kpKeep{background:linear-gradient(180deg,#d8b588,#b08a5c)}
@@ -4494,6 +4494,7 @@ FISH_MODELS['fish_2']=function(x,y,s,color,dir,alpha){
                           function startReveal(){
                           catchSound(currentSpecies.tier);
                           revealFish={x:W/2,y:H*0.35,scale:0,shapeIdx:fishShapeIndex(currentPending.fishKey),color:currentSpecies.color,size:Math.max(16,(currentSpecies.size_px||18)*0.9),name:currentSpecies.name,tier:currentSpecies.tier,key:currentPending.fishKey};
+                          {/* на низком экране поднимаем рыбу, чтобы карточка и кнопки поместились */const b=revealBox(),need=b.y+b.h+12+50+10-H;if(need>0)revealFish.y=Math.max(revealFish.size*.6+6,revealFish.y-need);}
                           revealState='pop';revealStart=performance.now();
                           pendingClaimResult=null;
                           gameState='reveal';
@@ -4539,7 +4540,18 @@ function onClaimResult(d){clearTimeout(claimT);if(GR&&d&&d.success&&!d._seen){d.
                           }
                           }
                           }
+                          /* карточка улова: цена под редкостью видна сразу, кнопки стоят прямо под карточкой */
+                          function revealBox(){return{y:revealFish.y+revealFish.size+18,h:74+(revealFish.tier==='mythic'?22:0)};}
+                          let keepAt='';
+                          function placeKeep(){
+                          const row=document.getElementById('keepRow');if(row.style.display!=='flex'){keepAt='';return;}
+                          const b=revealBox(),key=W+'|'+H+'|'+b.y+'|'+b.h;if(key===keepAt)return;keepAt=key;
+                          const c=cv.getBoundingClientRect(),o=row.offsetParent.getBoundingClientRect(),k=c.height/H;
+                          row.style.left=(c.left-o.left+revealFish.x*c.width/W)+'px';
+                          row.style.top=Math.min(c.top-o.top+(b.y+b.h+12)*k,c.bottom-o.top-row.offsetHeight-8)+'px';
+                          }
                           function drawRevealLabel(){
+                          placeKeep();
                           function roundRect(x,y,w,h,r){
                           ctx.beginPath();
                           ctx.moveTo(x+r,y);
@@ -4551,8 +4563,8 @@ function onClaimResult(d){clearTimeout(claimT);if(GR&&d&&d.success&&!d._seen){d.
                           }
                           const mythic=revealFish.tier==='mythic';
                           const tc=mythic?shadeColor(revealFish.color,40):tierColor(revealFish.tier);
-                          const cx=revealFish.x,cardY=revealFish.y+revealFish.size+18;
-                          const cardW=mythic?230:190,cardH=(pendingClaimResult?72:56)+(mythic?22:0);
+                          const cx=revealFish.x,box=revealBox(),cardY=box.y;
+                          ctx.font='bold 15px sans-serif';const cardW=Math.min(W-14,Math.max(mythic?230:190,ctx.measureText(revealFish.name).width+30)),cardH=box.h;
                           const now=performance.now();
                           ctx.save();
                           if(mythic){
@@ -4601,7 +4613,8 @@ function onClaimResult(d){clearTimeout(claimT);if(GR&&d&&d.success&&!d._seen){d.
                           if(r.success===false){ctx.fillStyle='#ffb0a0';ctx.font='12px sans-serif';}ctx.fillText(r.success===false?(r.message||'Не получилось'):r.kept?('В садке'+(r.n>1?': '+r.n:'')):'+'+(r.amount||0)+' '+(r.currency==='gold'?'✨':'★'),cx,ny+64);
                           }else{
                           ctx.fillStyle='rgba(255,255,255,0.45)';ctx.font='12px sans-serif';
-                          if(document.getElementById('keepRow').style.display!=='flex')ctx.fillText('...',cx,ny+64);
+                          if(revealFish.price!=null){ctx.fillStyle='#ffd35c';ctx.font='bold 16px sans-serif';ctx.fillText('+'+revealFish.price+' '+(revealFish.cur==='gold'?'✨':'★'),cx,ny+64);}
+                          else ctx.fillText('...',cx,ny+64);
                           }
                           }
                           let debugFishKey=null;
@@ -4857,9 +4870,9 @@ const cc=$('shCat');(function f(){requestAnimationFrame(f);if(!open)return;const
 /* продать или оставить */
 window.keepAsk=function(){if(!GR||GR.auto)return false;
 const k=currentPending&&currentPending.fishKey,p=(GR.prices||{})[k],nd=needFor(k);
-$('kpSell').innerHTML='Продать'+(p!=null?'<small>+'+num(p)+' '+(GR.cur==='gold'?'золотых':'синих')+'</small>':'');
-$('kpKeep').innerHTML='В садок<small>'+(nd?'пригодится: '+nd:have(k)?'там уже '+have(k):'можно продать позже')+'</small>';
-$('keepRow').style.display='flex';return true;};
+$('kpSell').textContent='Продать';revealFish.price=p;revealFish.cur=GR.cur;
+$('kpKeep').innerHTML='В садок<small>'+(nd?'нужна: '+nd:have(k)?'там уже '+have(k):'можно продать позже')+'</small>';
+$('keepRow').style.display='flex';placeKeep();return true;};
 function choose(keep){if($('keepRow').style.display!=='flex')return;$('keepRow').style.display='none';claimNow(keep);}
 $('kpSell').addEventListener('click',function(e){e.stopPropagation();choose(false);});
 $('kpKeep').addEventListener('click',function(e){e.stopPropagation();choose(true);});
