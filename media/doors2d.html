@@ -27040,7 +27040,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 22:59'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 23:05'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -32593,10 +32593,10 @@ drawBookClue=function(g,x,y,t,dk){g.save();g.translate(x,y);
 {const _i=drawItem;drawItem=function(g,it,t){if(it.id!=='clue'||!it.book||!M||mode==='menu')return _i(g,it,t);let f=it.f136;if(!f||!M.furn.includes(f))f=it.f136=M.furn.find(q=>it.x>=q.x&&it.x<=q.x+q.w&&it.y>=q.y-1&&it.y<=q.y+q.h+1);if(!f)return _i(g,it,t);const dk=dkF120(f,it.x);if(dk>.96)return;const v=LOS15.ok?see120(f,it.x):1;if(v<.012)return;g.save();if(v<.3)g.globalAlpha*=v/.3;drawBookClue(g,it.x,it.y-(it.lift||T*.75)-4,t,dk);g.restore();};}
 
 
-/* ================= 137. ДЕНЬ РОЖДЕНИЯ ШИНИ: 27 и 28 декабря 2026 (по Риге) =================
+/* ================= 137. ДЕНЬ РОЖДЕНИЯ ШИНИ: 27–29 декабря 2026 (по Москве) =================
    Плакаты, гирлянды, шарики, банки «Зверя», подарки, торт и колпаки. Только украшения: сложность, награды и генерация комнат не меняются,
    поэтому всё считается от сида отдельно от игры, и у друзей в общем забеге украшения стоят одинаково. Банки, шарики и подарки у каждого свои. */
-const BD137={a:Date.UTC(2026,11,26,21),b:Date.UTC(2026,11,27,21),t:-1e9,on:false,P:[],n:0,pop:0,cans:0,seen:new Set(),spr:new Map(),pic:[],cake:{off:0,puff:0}};
+const BD137={a:Date.UTC(2026,11,26,21),b:Date.UTC(2026,11,29,21),t:-1e9,on:false,P:[],n:0,pop:0,cans:0,seen:new Set(),spr:new Map(),pic:[],cake:{off:0,puff:0}};
 function bdPrev(){try{return localStorage.getItem('hotel.bd137')==='1';}catch(e){return false;}}
 function bdOn(){const q=performance.now();if(q-BD137.t>1000||q<BD137.t){BD137.t=q;const n=Date.now();BD137.on=n>=BD137.a&&n<BD137.b||!!window.__BD||bdPrev();}return BD137.on;}
 /* колпак тем, у кого голова свободна; у Шини — корона именинницы */
