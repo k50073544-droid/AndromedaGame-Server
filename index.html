@@ -1964,13 +1964,15 @@ html.god-theme .ed-save{background:rgba(0,0,0,.96)}
 <div class="pd-chips" id="pd-chips"></div>
 <div class="pd-comment" id="pd-comment" style="display:none"></div>
 <div class="pd-no-comment" id="pd-no-comment">Комментарий не добавлен</div>
-<div style="text-align:center;margin-top:6px">
+<div class="pd-snd" id="pd-snd">
+<div style="text-align:center">
 <span class="pd-sound-badge" id="pd-sound-badge" style="display:none" onclick="playPlanetSound()">🔊 Нажми для звука</span>
 </div>
 <div class="pd-volume-row" id="pd-volume-row" style="display:none">
-<label>🔊</label>
+<label for="pd-volume-slider">Громкость</label>
 <input type="range" id="pd-volume-slider" min="0" max="1" step="0.05" value="0.7" oninput="setPlanetSoundVolume(this.value)">
 <span class="volume-val" id="pd-volume-val">70%</span>
+</div>
 </div>
 </div>
 </div>
@@ -3125,7 +3127,7 @@ function pdPlace(){
 async function pdWho(planet){
   const tok=++pdTok,uid=planet.user_id,p=usersCache.find(u=>u.id===uid)||{id:uid,username:planet.username},E=id=>document.getElementById(id);
   const go=()=>openProfileModal(uid);E('pd-username').onclick=go;E('pd-username').onkeydown=e=>{if(e.key==='Enter')go();};
-  E('pd-handle').textContent='@'+p.username;
+  E('pd-handle').textContent='@'+p.username;E('pd-snd').hidden=!planet.sound_url;
   const chips={lv:'<span class="pd-chip lv">★ Уровень '+(p.level||1)+'</span>',sk:'',ac:'',bo:p.boosty_level?'<span class="pd-chip bo">⭐ '+escHtml(p.boosty_level)+'</span>':''};
   const paint=()=>{E('pd-chips').innerHTML=chips.lv+chips.sk+chips.ac+chips.bo;};paint();
   if(window.LAVKA&&LAVKA.mini)LAVKA.mini(p,()=>tok===pdTok).then(pdPlace,()=>{});else{E('pd-owner-avatar').innerHTML=avatarHtml(p,'avatar-sm');E('pd-username-text').textContent=p.username;}
@@ -4081,7 +4083,7 @@ const onMsg=async(e)=>{
   }
   if(e.data?.type==='andra-doors-settings'&&g.code?.type==='doors2d'){
     const data=e.data.data;
-    if(typeof data==='string'&&data.length<=256){
+    if(typeof data==='string'&&data.length<=2000){
       try{localStorage.setItem('hotel.settings.v1',data);}catch(_){}
     }
     return;
@@ -15896,7 +15898,7 @@ window.freshProfileThrottled=function(){
 })();
 </script>
 <link rel="stylesheet" href="media/performance.css?v=3">
-<link rel="stylesheet" href="media/glass.css?v=3">
+<link rel="stylesheet" href="media/glass.css?v=4">
 <link rel="stylesheet" href="media/skins.css?v=2">
 <script src="media/glass.js?v=3" defer></script>
 <script src="media/tabs.js?v=2" defer></script>

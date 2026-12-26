@@ -84,3 +84,11 @@ html.lg-light.lg-on:not(.god-theme) #pd-card:not(.cz-has-bg) .pd-chip{color:#0a5
 html.god-theme .pd-chip,html.god-theme .pd-who{background:#000;border-color:rgba(255,255,255,.4);color:#fff}
 #item-float-panel{width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;justify-content:center}
 @media (max-width:700px){#item-float-panel{bottom:14px;padding:8px 10px;gap:6px}#item-float-panel.visible{flex-wrap:nowrap}#item-float-panel .btn{padding:8px 9px;font-size:11.5px;white-space:nowrap}#item-float-panel .ifp-title{display:none}}
+
+/* звук планеты: плашка приклеена к низу карточки, громкость видно всегда, даже если описание длинное */
+#pd-card>.pd-snd{position:sticky!important;bottom:-2px;z-index:4;padding:9px 12px 10px;border-radius:18px;background:rgba(9,12,28,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 -6px 18px rgba(0,0,8,.28)}
+#pd-card>.pd-snd[hidden]{display:none}
+#pd-card .pd-volume-row{margin-top:9px;padding-top:0;border-top:0}
+#pd-card .pd-volume-row label{font-size:12px;font-weight:600;color:#e2e8f0}
+#pd-card .pd-volume-row input[type=range]{min-width:0;height:28px}
+#pd-card .volume-val{color:#fff!important;font-weight:700;min-width:38px;text-align:right}
