@@ -4233,7 +4233,9 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     })():null;
     /* Plants VS Izvilina в разработке: внутри песочницы игра не видит вход, поэтому роль спрашиваем у сервера отсюда */
     const onPvi=async e=>{
-      if(e.source!==iframe.contentWindow&&e.source!==frameWin||e.data?.type!=='pvi-ask')return;
+      if(e.source!==iframe.contentWindow&&e.source!==frameWin)return;
+      if(e.data?.type==='pvi-stars-ask'){const p=currentUser?currentProfile:null;toGame({type:'pvi-stars',blue:p?p.xp||0:null,need:p?xpNeededForLevel(p.level||1):0,gold:(p||currentGuestData)?.gold_stars||0});return;}
+      if(e.data?.type!=='pvi-ask')return;
       let ok=null;try{const r=await sb.rpc('site_is_admin');if(!r.error)ok=r.data===true;}catch(_){}
       toGame({type:'pvi-pass',ok,user:!!currentUser});
     };
