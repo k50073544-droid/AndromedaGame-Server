@@ -15,9 +15,25 @@ const GLASS = (() => {
   const ua = navigator.userAgent, dpr = 2;
   let can = false;
   try { can = /Chrom(e|ium)\/\d+/.test(ua) && CSS.supports('backdrop-filter', 'url(#a)'); } catch (e) {}
-  const WIN = '.modal,.ml-box,.sk-box,#radio-win .rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lk-msheet,#admin-panel';
+  const theme = () => has('god-theme') ? 'd' : has('lg-on') ? has('lg-light') ? 'l' : 'g' : has('ny-on') ? 'n' : 'c';
+  /* цвета кромки: основа, свет сверху-слева, отражение снизу-справа, мягкое свечение внутри, тёмная линия толщины */
+  const PAL = {
+    g: { b: [255, 255, 255], ba: .2, h: [255, 255, 255], l: [226, 224, 255], ha: .85, la: .6, sf: .2, dk: .13 },
+    l: { b: [255, 255, 255], ba: .6, h: [255, 255, 255], l: [255, 255, 255], ha: .4, la: .4, sf: .34, dk: .1 },
+    c: { b: [96, 214, 245], ba: .42, h: [214, 252, 255], l: [205, 170, 255], ha: .75, la: .8, sf: .3, dk: .1 },
+    n: { b: [190, 224, 255], ba: .4, h: [255, 255, 255], l: [255, 214, 130], ha: .75, la: .8, sf: .3, dk: .08 },
+    d: { b: [255, 255, 255], ba: .3, h: [255, 255, 255], l: [214, 206, 255], ha: .95, la: .5, sf: .13, dk: 0 }
+  };
+  const WIN = '.modal,.ml-box,.sk-box,#radio-win .rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lk-msheet,#admin-panel,#news-panel';
   const BTN = '#bottom-left .hd-orb,.hd-pad,#comm-btn .lk-orb,#topbar-right';
-  let box = null, seq = 0;
+  let box = null, seq = 0, slow = false;
+  /* если телефон не успевает рисовать преломление, окна сами переходят на обычное размытие (на сутки) */
+  try { slow = Date.now() - (+localStorage.getItem('lg_slow') || 0) < 864e5; } catch (e) {}
+  let wn = 0, wl = 0, wb = [], bad = 0;
+  const watch = () => { if (slow || wn || ultra() || !has('lg-win') || document.hidden) return; wn = 30; wl = 0; wb = []; requestAnimationFrame(wt); };
+  const wt = t => { if (wl) wb.push(t - wl); wl = t; if (--wn > 0) { requestAnimationFrame(wt); return; } wn = 0; wb.sort((a, b) => a - b); const m = wb[wb.length >> 1]; bad = m > 25 ? bad + 1 : Math.max(0, bad - 1);
+    if (bad >= 3 && level()) { slow = true; try { localStorage.setItem('lg_slow', String(Date.now())); } catch (e) {} refresh(); } };
+  addEventListener('scroll', watch, { capture: true, passive: true }); addEventListener('pointermove', watch, { capture: true, passive: true });
   const maps = new Map(), rims = new Map(), filters = new Map();
 
   /* насколько стекло сдвигает картинку на расстоянии t от края (0 — край, 1 — где стекло уже плоское) */
@@ -52,10 +68,10 @@ const GLASS = (() => {
   }
 
   /* блик по кромке: свет сверху слева, отражение — в противоположном углу */
-  function rim(r, bz, small) {
-    const key = r + '_' + bz + (small ? 's' : ''); let o = rims.get(key); if (o) return o;
+  function rim(r, bz, small, th, big) {
+    const P = PAL[th || 'g'], key = r + '_' + bz + (small ? 's' : '') + (th || 'g') + (big ? 'L' : ''); let o = rims.get(key); if (o) return o;
     const q = Math.ceil(Math.max(r, small ? 8 : 20)) + 1, T = (q * 2 + 2) * dpr, c = canvas(T, T), g = c.getContext('2d'), im = g.createImageData(T, T), D = im.data;
-    const lx = -.55, ly = -.835, S = q * 2 + 2, soft = small ? bz * .5 : 13;
+    const lx = -.55, ly = -.835, S = q * 2 + 2, soft = big ? bz * 1.1 : small ? bz * .5 : 16, lw = big ? 1.7 : 1.15;
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
       const px = (x + .5) / dpr, py = (y + .5) / dpr;
       /* расстояние до края берём по настоящему скруглению */
@@ -63,13 +79,15 @@ const GLASS = (() => {
       const d = bx && by ? r - bl : Math.min(px, py, S - px, S - py); if (d < -.6) continue;
       let nx, ny; if (bx && by) { nx = bx / bl; ny = by / bl; } else { const m = Math.min(px, py, S - px, S - py); nx = m === px ? -1 : m === S - px ? 1 : 0; ny = nx ? 0 : m === py ? -1 : 1; }
       const dot = nx * lx + ny * ly, hi = Math.pow(Math.max(0, dot), 3), lo = Math.pow(Math.max(0, -dot), 3), dd = Math.max(0, d);
-      const line = Math.exp(-Math.pow(dd / 1.15, 2)), in2 = Math.exp(-Math.pow((dd - 2.6) / 1.1, 2));
-      let w = line * (.2 + .8 * hi + .55 * lo) + in2 * (.12 * hi + .1 * lo) + Math.exp(-dd / (soft * .38)) * (.05 + .2 * hi + .17 * lo);
+      const line = Math.exp(-Math.pow(dd / lw, 2)), in2 = Math.exp(-Math.pow((dd - 2.6) / 1.1, 2));
+      const gl = Math.exp(-dd / (soft * .38)) * (.05 + P.sf * hi + (big ? P.sf * 1.9 : P.sf * .85) * lo);
+      const wb = line * P.ba, wh = line * P.ha * hi + in2 * .12 * hi, wl = line * P.la * lo + in2 * .1 * lo, w = wb + wh + wl + gl;
       /* у толстого стекла за светлой линией идёт тонкая тёмная — видно, что у края есть толщина */
-      const dk = Math.exp(-Math.pow((dd - 4.2) / 1.7, 2)) * (.13 - .07 * (hi + lo));
+      const dk = Math.exp(-Math.pow((dd - 4.2) / 1.7, 2)) * P.dk * (1 - .55 * (hi + lo));
       const a = clamp(w + dk, 0, 1), i = (y * T + x) * 4, k = w / Math.max(.001, w + dk), cover = clamp(d + .5, 0, 1);
       const tint = Math.exp(-Math.pow((dd - 3) / 2, 2)) * .22, cx = nx * .8 - ny * .3;
-      D[i] = clamp(255 * k * (1 - tint * Math.max(0, -cx)), 0, 255); D[i + 1] = clamp(255 * k * (1 - tint * .35 * Math.max(0, cx)), 0, 255); D[i + 2] = 255 * Math.min(1, k + .06); D[i + 3] = 255 * a * cover;
+      const sh = hi / Math.max(.001, hi + lo), mix = n => { const g0 = P.h[n] * sh + P.l[n] * (1 - sh); return (P.b[n] * wb + g0 * (wh + wl) + (hi + lo > .02 ? g0 : P.b[n]) * gl) / Math.max(.001, w); };
+      D[i] = clamp(mix(0) * k * (1 - tint * Math.max(0, -cx)), 0, 255); D[i + 1] = clamp(mix(1) * k * (1 - tint * .35 * Math.max(0, cx)), 0, 255); D[i + 2] = mix(2) * Math.min(1, k + .06); D[i + 3] = 255 * a * cover;
     }
     g.putImageData(im, 0, 0); o = { u: 'url(' + c.toDataURL() + ')', s: q * dpr, w: q }; rims.set(key, o); return o;
   }
@@ -81,53 +99,52 @@ const GLASS = (() => {
     if (!box) { box = document.createElementNS(ns, 'svg'); box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'position:fixed;width:0;height:0;overflow:hidden;pointer-events:none'; document.body.appendChild(box); }
     id = 'lgf' + (++seq); const f = document.createElementNS(ns, 'filter');
     for (const [k, v] of Object.entries({ id, x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })) f.setAttribute(k, v);
-    const dis = (s, res) => '<feDisplacementMap in="b" in2="m" scale="' + s.toFixed(1) + '" xChannelSelector="R" yChannelSelector="G" result="' + res + '"/>';
+    const src = (blur >= 3 || !blur) ? 'SourceGraphic' : 'b', dis = (s, res) => '<feDisplacementMap in="' + src + '" in2="m" scale="' + s.toFixed(1) + '" xChannelSelector="R" yChannelSelector="G" result="' + res + '"/>';
     const ch = (i, res, m) => '<feColorMatrix in="' + i + '" values="' + m + '" result="' + res + '"/>';
     /* у окон середина матовая, а кромка — прозрачная линза: видно, как под ней изгибается космос */
-    const two = blur >= 3, fine = two ? 1 : blur;
+    const two = blur >= 3, fine = two ? 0 : blur; /* у окон — меньше проходов: резкая кромка берётся прямо из картинки */
     f.innerHTML = '<feImage href="' + map(w, h, r, bz) + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none" result="m"/>'
-      + (fine ? '<feGaussianBlur in="SourceGraphic" stdDeviation="' + fine + '" edgeMode="duplicate" result="b"/>' : '<feOffset in="SourceGraphic" result="b"/>')
+      + (fine ? '<feGaussianBlur in="SourceGraphic" stdDeviation="' + fine + '" edgeMode="duplicate" result="b"/>' : '')
       + (split ? dis(sc * 1.09, 'd1') + dis(sc, 'd2') + dis(sc * .91, 'd3') + ch('d1', 'c1', '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0') + ch('d2', 'c2', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0') + ch('d3', 'c3', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')
         + '<feBlend in="c1" in2="c2" mode="screen" result="e"/><feBlend in="e" in2="c3" mode="screen" result="d"/>' : dis(sc, 'd'))
-      + (two ? '<feGaussianBlur in="SourceGraphic" stdDeviation="' + blur + '" edgeMode="duplicate" result="fr"/>' + ch('m', 'k', '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0') + ch('d', 'dl', '1.18 0 0 0 .015 0 1.18 0 0 .015 0 0 1.18 0 .03 0 0 0 1 0')
-        + '<feComposite in="dl" in2="k" operator="in" result="ed"/><feMerge result="d"><feMergeNode in="fr"/><feMergeNode in="ed"/></feMerge>' : '')
+      + (two ? '<feGaussianBlur in="SourceGraphic" stdDeviation="' + blur + '" edgeMode="duplicate" result="fr"/>' + ch('m', 'k', '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0')
+        + '<feComposite in="d" in2="k" operator="in" result="ed"/><feMerge result="d"><feMergeNode in="fr"/><feMergeNode in="ed"/></feMerge>' : '')
       + '<feColorMatrix in="d" type="saturate" values="' + sat + '"/>';
     box.appendChild(f); filters.set(key, id);
     if (filters.size > 28) { const [k0, i0] = filters.entries().next().value; filters.delete(k0); const o = document.getElementById(i0); if (o) o.remove(); }
     return id;
   }
-  const level = () => { const q = quality(); return !can || q === 'eco' ? 0 : ultra() || (q === 'high' && !has('rf-lite')) ? 2 : 1; };
-  const clear = () => { const v = parseFloat(R.style.getPropertyValue('--lg-t')); return isFinite(v) ? v : .55; };
+  const level = () => { const q = quality(); return !can || q === 'eco' || (slow && !ultra()) ? 0 : ultra() || (q === 'high' && !has('rf-lite')) ? 2 : 1; };
+  const clear = () => { if (!glassOn()) return .3; const v = parseFloat(R.style.getPropertyValue('--lg-t')); return isFinite(v) ? v : .55; };
   function radius(el, w, h) { const v = getComputedStyle(el).borderTopLeftRadius; let n = parseFloat(v) || 0; if (/%/.test(v)) n = n / 100 * Math.min(w, h); return Math.round(Math.min(n, w / 2, h / 2)); }
 
   function apply(el, win) {
-    if (!glassOn() || !el.isConnected) return;
+    if (!el.isConnected) return; const th = theme();
     const w = el.offsetWidth, h = el.offsetHeight; if (w < 12 || h < 12) return;
     const r = radius(el, w, h), lv = level(), t = clear(), side = Math.min(w, h);
     const bz = Math.round(win ? Math.min(30, side * .3) : side * .42), blur = win ? Math.round(lerp(15, 3, t) * 2) / 2 : Math.round(lerp(3, .6, t) * 2) / 2;
-    const sig = [w, h, r, lv, blur].join('_'); if (el.__lgx === sig) return; el.__lgx = sig;
-    const o = rim(r, bz, !win), s = el.style;
+    const sig = [w, h, r, lv, blur, th].join('_'); if (el.__lgx === sig) return; el.__lgx = sig;
+    const o = rim(r, bz, !win, th), s = el.style;
     s.setProperty('--lg-rim', o.u); s.setProperty('--lg-rs', o.s); s.setProperty('--lg-rw', o.w + 'px');
     if (lv) s.setProperty('--lg-ref', 'url(#' + filter(w, h, r, bz, win ? 58 : Math.round(side * .62), blur, win ? 1.7 : 1.6, lv === 2) + ')'); else s.removeProperty('--lg-ref');
     el.classList.add(win ? 'lgx-w' : 'lgx-b'); el.classList.toggle('lgx-r', !!lv);
   }
   /* капля переключателя вкладок: линза, под которой надписи выгибаются */
-  function drop(n, w, h, r) {
-    if (!level()) return; w = Math.round(w); h = Math.round(h); if (w < 12 || h < 12) return;
-    const id = filter(w, h, Math.round(Math.min(parseFloat(r) || 0, w / 2, h / 2)), Math.round(h * .5), Math.round(h * .7), 0, 1.35, level() === 2), o = rim(Math.round(Math.min(parseFloat(r) || 0, h / 2)), Math.round(h * .5), true);
-    n.classList.add('lgx-d'); n.style.setProperty('--lg-ref', 'url(#' + id + ')'); n.style.setProperty('--lg-rim', o.u); n.style.setProperty('--lg-rs', o.s); n.style.setProperty('--lg-rw', o.w + 'px');
+  function drop(n, w, h, r, th) {
+    th = th === 'g' || !th ? theme() : th; const lv = level(); w = Math.round(w); h = Math.round(h); if (w < 12 || h < 12) return;
+    const rr = Math.round(Math.min(parseFloat(r) || 0, w / 2, h / 2)), id = lv && filter(w, h, rr, Math.round(h * .46), Math.round(h * .62), 0, 1.25, lv === 2), o = rim(rr, Math.round(h * .5), true, th, true);
+    n.classList.add('lgx-d'); if (id) n.style.setProperty('--lg-ref', 'url(#' + id + ')'); n.style.setProperty('--lg-rim', o.u); n.style.setProperty('--lg-rs', o.s); n.style.setProperty('--lg-rw', o.w + 'px');
   }
   const seen = new WeakSet(); let ro = null, pend = new Set(), tm = 0;
   const flush = () => { tm = 0; for (const el of pend) { if (el.classList.contains('lg-fly')) continue; apply(el, el.matches(WIN)); } pend.clear(); };
   const later = (el, ms) => { pend.add(el); clearTimeout(tm); tm = setTimeout(flush, ms || 140); };
   function scan() {
-    if (!glassOn()) return;
-    if (!ro) ro = new ResizeObserver(es => { for (const e of es) if (glassOn()) later(e.target); });
+    if (!ro) ro = new ResizeObserver(es => { for (const e of es) later(e.target); });
     document.querySelectorAll(WIN + ',' + BTN).forEach(el => { if (seen.has(el)) return; seen.add(el); ro.observe(el); });
   }
-  function refresh() { scan(); if (glassOn()) document.querySelectorAll(WIN + ',' + BTN).forEach(el => later(el, 60)); }
+  function refresh() { scan(); document.querySelectorAll(WIN + ',' + BTN).forEach(el => later(el, 60)); }
   let was = '';
-  new MutationObserver(() => { const s = glassOn() + quality() + ultra() + clear() + has('rf-lite'); if (s !== was) { was = s; refresh(); } }).observe(R, { attributes: true, attributeFilter: ['class', 'data-quality', 'data-ultra', 'style'] });
+  new MutationObserver(() => { const s = theme() + quality() + ultra() + clear() + has('rf-lite'); if (s !== was) { was = s; refresh(); } }).observe(R, { attributes: true, attributeFilter: ['class', 'data-quality', 'data-ultra', 'style'] });
   refresh(); setInterval(scan, 2500);
   return { apply, drop, refresh, level, isWin: el => el.matches(WIN) };
 })();
@@ -196,7 +213,7 @@ const LIQ = (() => {
     const m = el.__liq; if (m.cA) stop(el);
     const b = boxOf(el); if (!b) return;
     m.org = origin(b); el.style.visibility = '';
-    if (glassOn() && !ultra() && el.matches(BIG)) R.classList.add('rf-paused');
+    if (GLASS.level() && !ultra() && el.matches(BIG)) R.classList.add('rf-paused');
     if (!on()) { if (GLASS.isWin(b)) GLASS.apply(b, true); return; }
     const G = geo(b, m.org); if (!G.r.width || !G.r.height) { b.style.transition = G.pt; return; }
     const k = AK(), kf = [], pto = b.style.transformOrigin;
@@ -204,7 +221,7 @@ const LIQ = (() => {
     b.style.transformOrigin = '50% 50%'; b.classList.add('lg-mi', 'lg-fly'); el.classList.add('lg-opening');
     if (m.org && m.org.el) hide(m.org.el, el);
     const a = b.animate(kf, { duration: 300 * k }); m.oA = a;
-    const done = () => { if (m.oA !== a) return; m.oA = null; b.style.transition = G.pt; b.style.transformOrigin = pto; if (glassOn() && GLASS.isWin(b)) GLASS.apply(b, true); b.classList.remove('lg-mi', 'lg-fly'); el.classList.remove('lg-opening'); };
+    const done = () => { if (m.oA !== a) return; m.oA = null; b.style.transition = G.pt; b.style.transformOrigin = pto; if (GLASS.isWin(b)) GLASS.apply(b, true); b.classList.remove('lg-mi', 'lg-fly'); el.classList.remove('lg-opening'); };
     a.onfinish = done; a.oncancel = done;
   }
   function closed(el) {

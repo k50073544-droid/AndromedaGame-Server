@@ -15,7 +15,7 @@
    'off'    — оформления нет совсем, пункт в настройках скрыт. */
 window.NY_MODE='auto';
 </script>
-<script>try{var h=document.documentElement,nm=window.NY_MODE,nd=new Date();if(nm==='off')h.classList.add('ny-off');else if(nm==='auto'&&(nd.getMonth()===11||(nd.getMonth()===0&&nd.getDate()<=14)))h.classList.add('ny-on');var ls=localStorage,us=ls.getItem('ui_style');if(us==='glass'){h.classList.add('lg-on');h.classList.remove('ny-on');}else if(us==='cosmos')h.classList.remove('ny-on');else if(us==='newyear'&&nm!=='off')h.classList.add('ny-on');var t=ls.getItem('ui_glass_t');if(t!==null)h.style.setProperty('--lg-t',(Math.max(0,Math.min(100,+t))/100).toFixed(2));var a=ls.getItem('ui_anim');var K={slow:1.6,fast:.6,off:1};if(a&&K[a])h.style.setProperty('--ak',K[a]);if(a==='off')h.classList.add('fx-off');}catch(e){}</script>
+<script>try{var h=document.documentElement,nm=window.NY_MODE,nd=new Date();if(nm==='off')h.classList.add('ny-off');else if(nm==='auto'&&(nd.getMonth()===11||(nd.getMonth()===0&&nd.getDate()<=14)))h.classList.add('ny-on');var ls=localStorage,us=ls.getItem('ui_style');if(us==='glass'){h.classList.add('lg-on');h.classList.remove('ny-on');}else if(us==='cosmos')h.classList.remove('ny-on');else if(us==='newyear'&&nm!=='off')h.classList.add('ny-on');if(ls.getItem('ui_glass_tone')==='light')h.classList.add('lg-light');var t=ls.getItem('ui_glass_t');if(t!==null)h.style.setProperty('--lg-t',(Math.max(0,Math.min(100,+t))/100).toFixed(2));var a=ls.getItem('ui_anim');var K={slow:1.6,fast:.6,off:1};if(a&&K[a])h.style.setProperty('--ak',K[a]);if(a==='off')h.classList.add('fx-off');}catch(e){}</script>
 <link id="site-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪐</text></svg>">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -2139,6 +2139,8 @@ html.god-theme .ed-save{background:rgba(0,0,0,.96)}
     <div class="us-seg" id="us-v" role="radiogroup" aria-label="Вид интерфейса"><i class="us-th"></i><button type="button" data-v="cosmos" role="radio" onclick="HUD.style('cosmos')"><span>🌌</span> Космос</button><button type="button" data-v="glass" role="radio" onclick="HUD.style('glass')"><span>💧</span> Liquid Glass</button><button type="button" data-v="newyear" role="radio" onclick="HUD.style('newyear')"><span>🎄</span> Новый год</button></div>
     <div class="us-row us-glass"><label for="us-t">💧 Прозрачность стекла</label><b id="us-tv">55%</b></div>
     <input class="us-rng us-glass" type="range" id="us-t" min="0" max="100" step="1" value="55" oninput="HUD.glassT(this.value)" aria-label="Прозрачность стекла">
+    <div class="us-row us-glass"><span>Оттенок стекла</span></div>
+    <div class="us-seg us-glass-s" id="us-tone" role="radiogroup" aria-label="Оттенок стекла"><i class="us-th"></i><button type="button" data-c="dark" role="radio" aria-checked="true" onclick="HUD.tone('dark')">🌑 Тёмное</button><button type="button" data-c="light" role="radio" onclick="HUD.tone('light')">☀️ Светлое</button></div>
     <div class="us-h">Скорость анимаций</div>
     <div class="us-seg us4" id="us-ak" role="radiogroup" aria-label="Скорость анимаций"><i class="us-th"></i><button type="button" data-a="slow" role="radio" onclick="HUD.anim('slow')">Плавно</button><button type="button" data-a="norm" role="radio" onclick="HUD.anim('norm')">Обычно</button><button type="button" data-a="fast" role="radio" onclick="HUD.anim('fast')">Быстро</button><button type="button" data-a="off" role="radio" onclick="HUD.anim('off')">Выкл</button></div>
     <section id="quality" aria-label="Производительность">
@@ -6126,7 +6128,7 @@ function applyBg(el,d){
   el.classList.remove('cz-anim','cz-stars','cz-has-bg','cz-hasvid');
   Array.from(el.children).forEach(c=>{if(c.classList.contains('cz-bgvid'))c.remove();});
   if(!d)return;
-  const r=bgStyle(d,'live');el.style.cssText+=';'+r.css;r.cls.forEach(c=>el.classList.add(c));el.classList.add('cz-has-bg');
+  const r=bgStyle(d,'live');el.style.cssText+=';'+r.css.replace(/;(?=[a-z-]+:|$)/g,' !important;');/* купленный фон важнее оформления сайта */r.cls.forEach(c=>el.classList.add(c));el.classList.add('cz-has-bg');
   if(r.html){el.insertAdjacentHTML('afterbegin',r.html);kick(el);}
 }
 function applyNick(el,pre,post,d){
@@ -7134,7 +7136,7 @@ function drawCracks(lv,len,h,animate,cfo){
 /* ---------- кадр ---------- */
 function kick(){if(!R.raf)R.raf=requestAnimationFrame(frame);}
 function frame(ts){
-  R.raf=0;if(typeof PERF!=='undefined'&&(PERF.covered||(PERF.paused&&document.documentElement.classList.contains('lg-on')))){R.lastT=0;return;}
+  R.raf=0;if(typeof PERF!=='undefined'&&(PERF.covered||PERF.paused)){R.lastT=0;return;}
   const dt=Math.min(0.06,(ts-(R.lastT||ts))/1000)||0.016;R.lastT=ts;R.frameN++;
   let need=false;const v=view();
   const c=R.cine;
@@ -8668,9 +8670,9 @@ function mapCovered(){
   if(!UL&&document.querySelector('#nyt-sheet.on,#settings-popup.open'))return 1;
   if(document.getElementById('pg-frame')||document.getElementById('gev-fight'))return 2;/* игра на весь экран — карту можно не рисовать совсем */
   if(UL)return 0;
-  const t=$('games-tablet-overlay');if(t&&t.classList.contains('on')){const H=document.documentElement;if(!t.classList.contains('lg-closing')&&!t.classList.contains('lg-opening')&&H.dataset.quality!=='high'&&!(H.classList.contains('lg-on')&&!H.classList.contains('god-theme'))&&getComputedStyle(t).opacity==='1')return 3;return 1;}
+  const t=$('games-tablet-overlay');if(t&&t.classList.contains('on')){const H=document.documentElement;if(!t.classList.contains('lg-closing')&&!t.classList.contains('lg-opening')&&H.dataset.quality==='eco'&&getComputedStyle(t).opacity==='1')return 3;return 1;}
   if(document.querySelector('.lg-closing'))return 1;/* окно сворачивается — космос проснётся, когда анимация закончится */
-  if(document.documentElement.classList.contains('lg-on')&&!document.documentElement.classList.contains('god-theme')&&document.querySelector('#ml-win.on,#admin-panel.open,#news-panel.open,.modal-overlay[style*="flex"],#sk-win.on,#radio-win.on'))return 1;/* стекло: пока открыто окно, космос за ним замирает — размытие не пересчитывается каждый кадр */
+  if(document.documentElement.dataset.quality!=='eco'&&document.querySelector('#ml-win.on,#admin-panel.open,#news-panel.open,.modal-overlay[style*="flex"],#sk-win.on,#radio-win.on'))return 1;/* стекло: пока открыто окно, космос за ним замирает — размытие не пересчитывается каждый кадр */
   if(innerWidth<700){
     const n=$('news-panel');if(n&&n.classList.contains('open'))return 1;
     const c=$('ml-win');if(c&&c.classList.contains('on'))return 1;
@@ -15728,7 +15730,11 @@ window.HUD=(function(){
     let p=false;try{p=!!(typeof bgMusicAudio!=='undefined'&&bgMusicAudio&&!bgMusicAudio.paused);}catch(e){}
     if(b.classList.contains('play')!==p)b.classList.toggle('play',p);},1000);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
-  return {style,sync,cur,placeSet,fit:refit,glassT,anim};
+  /* тёмное или светлое стекло */
+  function toneUi(){const v=R.classList.contains('lg-light')?'light':'dark';document.querySelectorAll('#us-tone button').forEach(b=>b.setAttribute('aria-checked',b.dataset.c===v?'true':'false'));}
+  let tnT=0;function tone(v){v=v==='light'?'light':'dark';ls('ui_glass_tone',v);document.querySelectorAll('#us-tone button').forEach(b=>b.setAttribute('aria-checked',b.dataset.c===v?'true':'false'));clearTimeout(tnT);tnT=setTimeout(()=>R.classList.toggle('lg-light',v==='light'),live()?Math.round(330*AKnow()):0);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',toneUi);else toneUi();
+  return {style,sync,cur,placeSet,fit:refit,glassT,anim,tone};
 })();
 </script>
 <script>
@@ -15746,7 +15752,7 @@ window.FX=(function(){
   let L=null;
   function layer(){if(L&&L.isConnected)return L;L=document.createElement('div');L.id='fx-layer';L.setAttribute('aria-hidden','true');document.body.appendChild(L);return L;}
   const HIT='button,a[href],[onclick],[role=button],[role=tab],.ml-row,.lk-bub,.tablet-app-icon,.admin-tab,.store-row,.user-item,.ticket-item,.am-item,.gs-c,.np-reaction-btn,.sk-c,summary,label.toggle,input[type=checkbox],input[type=radio]';
-  const SKIP='#planets-layer,#space-canvas,#rift-layer,#god-layer,#pg-frame,input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=range],input[type=file],textarea,select,[contenteditable],[data-nofx],.lk-input-row';
+  const SKIP='.tp-on,#planets-layer,#space-canvas,#rift-layer,#god-layer,#pg-frame,input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=range],input[type=file],textarea,select,[contenteditable],[data-nofx],.lk-input-row';
   const SHADE='.ml-shade,.sk-shade,.rd-shade,.modal-overlay,.lk-mshade,#games-tablet-overlay,.gd-shade,#god-dlg,.side-panel,#admin-panel,#news-panel,.modal,.ml-box,.tablet-shell';
   function target(t){if(!t||!t.closest)return null;if(t.closest(SKIP))return null;const el=t.closest(HIT);if(!el||el===document.body)return null;
     if(el.matches(SHADE)||el.disabled||el.getAttribute('aria-disabled')==='true')return null;
@@ -16453,8 +16459,10 @@ window.freshProfileThrottled=function(){
 })();
 </script>
 <link rel="stylesheet" href="media/performance.css?v=2">
-<link rel="stylesheet" href="media/glass.css?v=1">
-<script src="media/glass.js?v=1" defer></script>
+<link rel="stylesheet" href="media/glass.css?v=2">
+<link rel="stylesheet" href="media/skins.css?v=1">
+<script src="media/glass.js?v=2" defer></script>
+<script src="media/tabs.js?v=1" defer></script>
 <script src="media/performance.js?v=2" defer></script>
 <script src="media/perfguard.js?v=2" defer></script>
 <link rel="stylesheet" href="media/hotel-release.css?v=2">

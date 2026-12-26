@@ -10,8 +10,8 @@ html:not(.fx-off) :is(.lk-msheet,.nyt-card,.npm-inner,.lv-card){animation:none}
 html:not(.fx-off) :is(.modal-overlay,#games-tablet-overlay,#news-post-modal,#lv-sheet,#nyt-sheet){transition:background-color calc(.22s*var(--ak,1)) ease-out}
 @starting-style{html:not(.fx-off) :is(.modal-overlay,#news-post-modal,#lv-sheet,#nyt-sheet){background-color:transparent!important}}
 :is(.modal-overlay,#games-tablet-overlay,#news-post-modal,#lv-sheet,#nyt-sheet).lg-closing{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html:not(.lg-on):not(.god-theme) #games-tablet-overlay{background:#030714}
-html[data-quality=high]:not(.lg-on):not(.god-theme) #games-tablet-overlay{background:rgba(2,5,16,.78)}
+html:not(.lg-on) #games-tablet-overlay{background:rgba(2,5,16,.66)!important}
+html[data-quality=eco]:not(.lg-on) #games-tablet-overlay{background:#030714!important}
 #games-tablet-overlay:not(.on){pointer-events:none}
 html:not(.fx-off) #games-tablet-overlay.on .tablet-shell{transition:width .3s,height .3s}
 @media (prefers-reduced-motion:reduce){.lg-mi>*,.lg-mo>*{animation:none!important}}
