@@ -24,7 +24,7 @@ const GLASS = (() => {
     n: { b: [190, 224, 255], ba: .4, h: [255, 255, 255], l: [255, 214, 130], ha: .75, la: .8, sf: .3, dk: .08 },
     d: { b: [255, 255, 255], ba: .3, h: [255, 255, 255], l: [214, 206, 255], ha: .95, la: .5, sf: .13, dk: 0 }
   };
-  const WIN = '.modal,.ml-box,.sk-box,#radio-win .rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lk-msheet,#admin-panel,#news-panel';
+  const WIN = '.modal,.ml-box,.sk-box,#radio-win .rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lk-msheet,#admin-panel';
   const BTN = '#bottom-left .hd-orb,.hd-pad,#comm-btn .lk-orb,#topbar-right';
   let box = null, seq = 0, slow = false;
   /* если телефон не успевает рисовать преломление, окна сами переходят на обычное размытие (на сутки) */
@@ -114,6 +114,8 @@ const GLASS = (() => {
     if (filters.size > 28) { const [k0, i0] = filters.entries().next().value; filters.delete(k0); const o = document.getElementById(i0); if (o) o.remove(); }
     return id;
   }
+  /* «Баланс» на телефоне: кнопки без живого размытия — оно пересчитывалось каждый кадр даже на пустой карте */
+  const btnLevel = () => quality() === 'eco' || (has('rf-lite') && quality() === 'balanced') ? 0 : level();
   const level = () => { const q = quality(); return !can || q === 'eco' || (slow && !ultra()) ? 0 : ultra() || (q === 'high' && !has('rf-lite')) ? 2 : 1; };
   const clear = () => { if (!glassOn()) return .3; const v = parseFloat(R.style.getPropertyValue('--lg-t')); return isFinite(v) ? v : .55; };
   function radius(el, w, h) { const v = getComputedStyle(el).borderTopLeftRadius; let n = parseFloat(v) || 0; if (/%/.test(v)) n = n / 100 * Math.min(w, h); return Math.round(Math.min(n, w / 2, h / 2)); }
@@ -121,7 +123,8 @@ const GLASS = (() => {
   function apply(el, win) {
     if (!el.isConnected) return; const th = theme();
     const w = el.offsetWidth, h = el.offsetHeight; if (w < 12 || h < 12) return;
-    const r = radius(el, w, h), lv = level(), t = clear(), side = Math.min(w, h);
+    let lv = win ? level() : btnLevel(); if (lv === 2 && w * h > 260000 && !ultra()) lv = 1; /* большим окнам радужная кромка не нужна — она втрое дороже */
+    const r = radius(el, w, h), t = clear(), side = Math.min(w, h);
     const bz = Math.round(win ? Math.min(30, side * .3) : side * .42), blur = win ? Math.round(lerp(15, 3, t) * 2) / 2 : Math.round(lerp(3, .6, t) * 2) / 2;
     const sig = [w, h, r, lv, blur, th].join('_'); if (el.__lgx === sig) return; el.__lgx = sig;
     const o = rim(r, bz, !win, th), s = el.style;
@@ -154,7 +157,7 @@ const LIQ = (() => {
   const rm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const on = () => !has('fx-off') && !rm() && !!Element.prototype.animate;
   const AK = () => { const v = parseFloat(getComputedStyle(R).getPropertyValue('--ak')); return isFinite(v) && v > 0 ? v : 1; };
-  const CTRL = '.hd-chip,.hd-orb,.hd-pad,#news-tab-btn,#comm-btn,#user-badge,#streak-btn,button,a,[onclick],[role=button],.ml-row,.lk-m';
+  const CTRL = '.hd-chip,.hd-orb,.hd-pad,#comm-btn,#user-badge,#streak-btn,button,a,[onclick],[role=button],.ml-row,.lk-m';
   let tap = null;
   document.addEventListener('pointerdown', e => { const el = e.target && e.target.closest ? e.target.closest(CTRL) : null; tap = { x: e.clientX, y: e.clientY, t: performance.now(), el }; }, { capture: true, passive: true });
   function rectOf(el) { const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < -20 || r.top > innerHeight + 20 || r.right < -20 || r.left > innerWidth + 20) return null; let q = 12; try { q = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0; if (/%/.test(getComputedStyle(el).borderTopLeftRadius)) q = Math.min(r.width, r.height) / 2; } catch (e) {} return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, q: Math.min(q, r.width / 2, r.height / 2), el }; }
@@ -167,13 +170,13 @@ const LIQ = (() => {
   const vis = e => e.style.display !== 'none' && getComputedStyle(e).display !== 'none', cls = c => e => e.classList.contains(c);
   const W = [
     ['#settings-popup', null, cls('open')], ['#ml-win', '.ml-box', cls('on')], ['#games-tablet-overlay', '.tablet-shell', cls('on')],
-    ['#news-panel', null, cls('open')], ['#admin-panel', null, cls('open')], ['#sk-win', '.sk-box', cls('on')], ['#sk-rw', '.sk-box', cls('on')],
+    ['#admin-panel', null, cls('open')], ['#sk-win', '.sk-box', cls('on')], ['#sk-rw', '.sk-box', cls('on')],
     ['#radio-win', '.rd-box', cls('on')], ['.modal-overlay', '.modal', vis], ['#planet-dialog', '.planet-dialog-inner', vis],
-    ['#news-post-modal', '.npm-inner', vis], ['#lv-sheet', '.lv-card', cls('on')], ['#lk-menu', '.lk-msheet', cls('on')],
+    ['#lv-sheet', '.lv-card', cls('on')], ['#lk-menu', '.lk-msheet', cls('on')],
     ['#nyt-sheet', '.nyt-card', cls('on')], ['#item-float-panel', null, cls('visible')]
   ];
-  const BIG = '#ml-win,#admin-panel,#news-panel,.modal-overlay,#sk-win,#radio-win,#games-tablet-overlay';
-  const OPEN = '#settings-popup,#ml-win,#games-tablet-overlay,#news-panel,#admin-panel,#sk-win,#sk-rw,#radio-win,.modal-overlay,#news-post-modal,#nyt-sheet';
+  const BIG = '#ml-win,#admin-panel,.modal-overlay,#sk-win,#radio-win,#games-tablet-overlay';
+  const OPEN = '#planet-dialog,#settings-popup,#ml-win,#games-tablet-overlay,#admin-panel,#sk-win,#sk-rw,#radio-win,.modal-overlay,#nyt-sheet';
   const boxOf = el => { const m = el.__liq; return m && m.box ? el.querySelector(m.box) : el; };
   const mo = new MutationObserver(recs => { const s = new Set(); for (const r of recs) { if (s.has(r.target)) continue; s.add(r.target); check(r.target); } });
   function attach() {

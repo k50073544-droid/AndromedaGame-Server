@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  const KEY = 'cosmos_guard2';
+  const KEY = 'cosmos_guard3';
   const ORDER = ['high', 'balanced', 'eco'];
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -48,9 +48,11 @@
       }
     }
   }
+  /* меряем плавность короткими замерами, а не каждый кадр без остановки */
+  let seen = 0;
   function tick(ts) {
-    requestAnimationFrame(tick);
     const now = performance.now();
+    if (!auto() || document.hidden || ++seen > 130) { seen = 0; last = 0; setTimeout(() => requestAnimationFrame(tick), 3500); } else requestAnimationFrame(tick);
     if (document.hidden || root.classList.contains('rf-paused') || now < grace || !auto() || gameOpen()) { last = 0; buf = []; return; }
     if (last) { const d = ts - last; if (d < 250) buf.push(d); }
     last = ts;

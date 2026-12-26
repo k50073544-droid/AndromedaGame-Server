@@ -4,12 +4,12 @@
 .lg-mi>*{animation:lgKid calc(.2s*var(--ak,1)) ease-out calc(.07s*var(--ak,1)) both!important}
 .lg-mo>*{animation:lgKidO calc(.11s*var(--ak,1)) ease-in both!important}
 @keyframes lgKidO{from{opacity:1}to{opacity:0}}
-:is(#news-post-modal,#lv-sheet,#lk-menu,#nyt-sheet,#item-float-panel).lg-closing{display:flex!important;pointer-events:none!important}
-html:not(.fx-off) :is(.lk-msheet,.nyt-card,.npm-inner,.lv-card){animation:none}
+:is(#lv-sheet,#lk-menu,#nyt-sheet,#item-float-panel).lg-closing{display:flex!important;pointer-events:none!important}
+html:not(.fx-off) :is(.lk-msheet,.nyt-card,.lv-card){animation:none}
 /* затемнение за окном проявляется и гаснет вместе с окном */
-html:not(.fx-off) :is(.modal-overlay,#games-tablet-overlay,#news-post-modal,#lv-sheet,#nyt-sheet){transition:background-color calc(.22s*var(--ak,1)) ease-out}
-@starting-style{html:not(.fx-off) :is(.modal-overlay,#news-post-modal,#lv-sheet,#nyt-sheet){background-color:transparent!important}}
-:is(.modal-overlay,#games-tablet-overlay,#news-post-modal,#lv-sheet,#nyt-sheet).lg-closing{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(.fx-off) :is(.modal-overlay,#games-tablet-overlay,#lv-sheet,#nyt-sheet){transition:background-color calc(.22s*var(--ak,1)) ease-out}
+@starting-style{html:not(.fx-off) :is(.modal-overlay,#lv-sheet,#nyt-sheet){background-color:transparent!important}}
+:is(.modal-overlay,#games-tablet-overlay,#lv-sheet,#nyt-sheet).lg-closing{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html:not(.lg-on) #games-tablet-overlay{background:rgba(2,5,16,.66)!important}
 html[data-quality=eco]:not(.lg-on) #games-tablet-overlay{background:#030714!important}
 #games-tablet-overlay:not(.on){pointer-events:none}
@@ -22,10 +22,10 @@ html.lg-on:not(.god-theme):not(#_) .lgx-w{
   border:1px solid transparent!important;border-image:var(--lg-rim) var(--lg-rs)/var(--lg-rw) stretch!important;
   box-shadow:0 24px 60px -14px rgba(0,0,12,.62),0 2px 10px rgba(0,0,12,.22)!important;transition:background-color calc(.18s*var(--ak,1))}
 html.lg-on:not(.god-theme):not(#_) .lgx-w.lgx-r:not(.lg-fly){-webkit-backdrop-filter:var(--lg-ref)!important;backdrop-filter:var(--lg-ref)!important}
-html.lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,#news-panel,#admin-panel,.npm-inner,.lv-card,.lk-msheet).lg-fly{
+html.lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,#admin-panel,.lv-card,.lk-msheet).lg-fly{
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(22,26,48,calc(var(--lg-wa) + .38))!important}
-html[data-quality=high].lg-on:not(.rf-lite):not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,#news-panel,#admin-panel).lg-fly,
-html[data-ultra].lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,#news-panel,#admin-panel).lg-fly{
+html[data-quality=high].lg-on:not(.rf-lite):not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,#admin-panel).lg-fly,
+html[data-ultra].lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,#admin-panel).lg-fly{
   -webkit-backdrop-filter:blur(9px) saturate(170%)!important;backdrop-filter:blur(9px) saturate(170%)!important;background-color:rgba(20,24,42,calc(var(--lg-wa)*.94))!important}
 /* кнопки — прозрачные капли */
 html.lg-on:not(.god-theme):not(#_) .lgx-b:not(.lk-orb)::before,html.lg-on:not(.god-theme):not(#_) .lgx-b.lk-orb{
@@ -43,9 +43,9 @@ html.lg-on:not(.god-theme):not(#_) #topbar-right.lgx-b::after{opacity:.35}
 .fx-tabi.g.lgx-d{-webkit-backdrop-filter:var(--lg-ref);backdrop-filter:var(--lg-ref);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 50%,rgba(255,255,255,.1));
   border:1px solid transparent;border-image:var(--lg-rim) var(--lg-rs)/var(--lg-rw) stretch;box-shadow:0 6px 16px rgba(0,0,20,.38)}
 /* «Низкие»: ни размытия, ни преломления — только блик и плотная подложка */
-html[data-quality=eco].lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,#news-panel,#admin-panel,.npm-inner,.lk-msheet,#toast,#news-notify){
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(20,24,42,calc(var(--lg-wa)*.4 + .58))!important}
-html[data-quality=eco].lg-on:not(.god-theme):not(#_) :is(#bottom-left .hd-orb,.hd-pad,#news-tab-btn.hd-news,#topbar-right)::before,html[data-quality=eco].lg-on:not(.god-theme):not(#_) #comm-btn .lk-orb{
+html[data-quality=eco].lg-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,#admin-panel,.lk-msheet,#toast){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(17,21,40,.96)!important}
+html[data-quality=eco].lg-on:not(.god-theme):not(#_) :is(#bottom-left .hd-orb,.hd-pad,#topbar-right)::before,html[data-quality=eco].lg-on:not(.god-theme):not(#_) #comm-btn .lk-orb{
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(26,34,66,.62)}
 
 /* ===== огонёк в профиле ===== */
@@ -60,3 +60,27 @@ html.god-theme .pf-streak{background:#000;border-color:rgba(255,255,255,.4)}
 #profile-modal .modal.cz-has-bg .pf-streak{background:rgba(5,8,20,.62);border-color:rgba(251,146,60,.5)}
 /* «Ультра»: пока открыто окно, снег идёт за ним, а не поверх текста */
 html.lg-win #snow-flakes{z-index:120!important}
+
+/* ===== мини-профиль на карте ===== */
+#planet-dialog .planet-dialog-inner{width:292px;min-width:0;max-width:calc(100vw - 24px);box-sizing:border-box;padding:16px 16px 14px;max-height:min(80vh,560px);overflow-x:hidden}
+.planet-dialog-inner>*{position:relative}.planet-dialog-inner>.cz-bgvid{position:absolute}.planet-dialog-inner>.pd-close{position:absolute!important;z-index:6}
+.pd-avatar{width:84px;height:84px;margin:0 auto 12px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.pd-who{display:flex;align-items:center;gap:26px;padding:14px 12px 14px 24px;border-radius:20px;cursor:pointer;background:rgba(5,8,20,.34);border:1px solid rgba(255,255,255,.1);transition:background .2s}
+.pd-who:hover{background:rgba(5,8,20,.5)}.pd-who:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
+.pd-ava{position:relative;width:54px;height:54px;flex:0 0 auto}#pd-frame{position:absolute;inset:0;pointer-events:none}
+.pd-id{min-width:0;flex:1}
+.pd-nick{font-size:16px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;color:#fff}
+.pd-handle{font-size:11.5px;color:rgba(226,232,240,.72);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.pd-chip{display:inline-flex;align-items:center;gap:5px;height:26px;box-sizing:border-box;padding:0 10px;border-radius:999px;font:700 12px/1 system-ui,sans-serif;color:#fff;background:rgba(5,8,20,.46);border:1px solid rgba(255,255,255,.16)}
+.pd-chip.lv{color:#93c5fd;border-color:rgba(96,165,250,.45)}.pd-chip.bo{color:#fcd34d;border-color:rgba(245,158,11,.45)}.pd-chip.sk{color:#fdba74;border-color:rgba(251,146,60,.5);padding-left:6px}.pd-chip.sk.off{color:#94a3b8;border-color:rgba(148,163,184,.3)}
+.pd-chip .sk-flame{width:15px;height:19px}.pd-chip b{font-weight:800}
+#pd-card.cz-has-bg :is(.pd-who,.pd-chip,.pd-comment,.pd-sound-badge){background:rgba(5,8,20,.62)!important}
+#pd-card.cz-has-bg :is(.pd-comment,.pd-no-comment,.volume-val){color:#e2e8f0!important}#pd-card.cz-has-bg .pd-no-comment{text-shadow:0 1px 3px #000}
+#pd-card .pd-comment{margin:0 0 8px}
+html.lg-light.lg-on:not(.god-theme) #pd-card:not(.cz-has-bg) :is(.pd-who,.pd-chip){background:rgba(255,255,255,.5);border-color:rgba(20,30,70,.12)}
+html.lg-light.lg-on:not(.god-theme):not(#_) #pd-card:not(.cz-has-bg) .pd-nick{color:#0d1326!important}html.lg-light.lg-on:not(.god-theme) #pd-card:not(.cz-has-bg) .pd-handle{color:rgba(28,36,62,.76)}
+html.lg-light.lg-on:not(.god-theme) #pd-card:not(.cz-has-bg) .pd-chip{color:#0a5fd6}html.lg-light.lg-on:not(.god-theme) #pd-card:not(.cz-has-bg) :is(.pd-chip.bo,.pd-chip.sk){color:#9a5b00}
+html.god-theme .pd-chip,html.god-theme .pd-who{background:#000;border-color:rgba(255,255,255,.4);color:#fff}
+#item-float-panel{width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;justify-content:center}
+@media (max-width:700px){#item-float-panel{bottom:14px;padding:8px 10px;gap:6px}#item-float-panel.visible{flex-wrap:nowrap}#item-float-panel .btn{padding:8px 9px;font-size:11.5px;white-space:nowrap}#item-float-panel .ifp-title{display:none}}

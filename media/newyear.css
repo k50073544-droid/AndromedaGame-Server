@@ -47,7 +47,7 @@ html.ny-on:not(.god-theme):not(#_) #snow-set .sn-h{color:var(--ny-gold)}
    ОКНА: морозная ночь, золотая кромка, иней в нижних углах, гирлянда сверху
    ################################################################# */
 /* .cz-has-bg — купленный фон профиля, его не перекрашиваем */
-html.ny-on:not(.god-theme):not(#_) :is(.modal:not(.cz-has-bg),.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,#radio-win .rd-box){
+html.ny-on:not(.god-theme):not(#_) :is(.modal:not(.cz-has-bg),.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,#radio-win .rd-box){
   background:
     var(--ny-i-frost_l) left bottom/92px 92px no-repeat,
     var(--ny-i-frost_r) right bottom/92px 92px no-repeat,
@@ -55,28 +55,26 @@ html.ny-on:not(.god-theme):not(#_) :is(.modal:not(.cz-has-bg),.ml-box,.sk-box,#s
     radial-gradient(1.6px 1.6px at 22px 34px,rgba(255,255,255,.5),transparent) 0 0/137px 151px,
     radial-gradient(1.1px 1.1px at 88px 92px,rgba(255,255,255,.4),transparent) 0 0/113px 127px,
     linear-gradient(168deg,#172f6b 0%,#0c1c4a 44%,#071134 100%)!important}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,#radio-win .rd-box){
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,#radio-win .rd-box){
   border:1px solid rgba(255,210,122,.52)!important;border-radius:18px!important;
   box-shadow:0 0 0 1px rgba(3,8,26,.9),0 0 0 4px rgba(169,220,255,.09),0 0 36px -8px rgba(169,220,255,.36),0 28px 80px rgba(0,0,0,.66),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 46px rgba(169,220,255,.07)!important}
 html.ny-on:not(.god-theme):not(#_) .tablet-shell{border-radius:24px!important}
 
 /* боковые панели: новости и админка */
-html.ny-on:not(.god-theme):not(#_) :is(#news-panel,#admin-panel){
+html.ny-on:not(.god-theme):not(#_) :is(#admin-panel){
   background:
     var(--ny-i-frost_l) left bottom/116px 116px no-repeat,
     linear-gradient(180deg,rgba(255,210,122,.8),rgba(255,210,122,.12)) left top/2px 100% no-repeat,
     radial-gradient(1.6px 1.6px at 30px 40px,rgba(255,255,255,.45),transparent) 0 0/157px 171px,
     linear-gradient(180deg,#122862 0%,#0a1844 46%,#050d2a 100%)!important;
   border-left:1px solid rgba(255,210,122,.45)!important;box-shadow:-10px 0 50px rgba(0,0,0,.7),-2px 0 30px -8px rgba(255,210,122,.34)!important}
-html.ny-on:not(.god-theme):not(#_) #news-panel::before{background:radial-gradient(1.4px 1.4px at 60px 90px,rgba(255,255,255,.36),transparent) 0 0/120px 140px,radial-gradient(1px 1px at 20px 20px,rgba(255,255,255,.28),transparent) 0 0/70px 80px}
 
 /* ---------- гирлянда на каждом окне (две половины мигают по очереди) ---------- */
-html.ny-on:not(.god-theme):not(#_) :is(.modal:not(.cz-stars),.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,#radio-win .rd-box,#admin-panel)::before,
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,#radio-win .rd-box,#admin-panel)::after{
+html.ny-on:not(.god-theme):not(#_) :is(.modal:not(.cz-stars),.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,#radio-win .rd-box,#admin-panel)::before,
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,#radio-win .rd-box,#admin-panel)::after{
   content:'';position:absolute;top:0;left:14px;right:14px;bottom:auto;width:auto;height:24px;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;pointer-events:none;z-index:3;
   background:var(--ny-i-gar_a) 0 0/160px 24px repeat-x;animation:nyTw calc(2.6s*var(--ak,1)) ease-in-out infinite}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,#radio-win .rd-box,#admin-panel)::after{background-image:var(--ny-i-gar_b);animation-delay:calc(-1.3s*var(--ak,1))}
-html.ny-on:not(.god-theme):not(#_) #news-panel::after{content:'';position:absolute;top:0;left:10px;right:10px;height:24px;pointer-events:none;z-index:3;background:var(--ny-i-gar_all) 0 0/160px 24px repeat-x;animation:nyTwSoft calc(2.6s*var(--ak,1)) ease-in-out infinite}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,#radio-win .rd-box,#admin-panel)::after{background-image:var(--ny-i-gar_b);animation-delay:calc(-1.3s*var(--ak,1))}
 @keyframes nyTw{0%,100%{opacity:1}50%{opacity:.42}}
 @keyframes nyTwSoft{0%,100%{opacity:1}50%{opacity:.72}}
 
@@ -89,41 +87,35 @@ html.ny-on:not(.god-theme):not(#_) #sk-win .sk-x{top:31px}
 html.ny-on:not(.god-theme):not(#_) #settings-popup{padding-top:28px}
 html.ny-on:not(.god-theme):not(#_) .planet-dialog-inner{padding-top:30px}
 html.ny-on:not(.god-theme):not(#_) .planet-dialog-inner .pd-close{top:22px}
-html.ny-on:not(.god-theme):not(#_) .npm-inner{padding-top:30px}
 /* «Новый пост» — шторка снизу: гирлянда крепится к ней, нижние углы прямые */
-html.ny-on:not(.god-theme):not(#_) #news-post-modal .npm-inner{position:relative;border-radius:18px 18px 0 0!important;border-bottom-width:0!important}
 html.ny-on:not(.god-theme):not(#_) .lv-card{padding-top:32px}
 html.ny-on:not(.god-theme):not(#_) .lk-msheet{padding-top:26px}
 html.ny-on:not(.god-theme):not(#_) #radio-win .rd-box{padding-top:30px}
 html.ny-on:not(.god-theme):not(#_) #radio-win .rd-x{top:22px}
 html.ny-on:not(.god-theme):not(#_) .tablet-shell{padding-top:14px}
 html.ny-on:not(.god-theme):not(#_) #admin-panel .adm-hd{padding-top:24px}
-html.ny-on:not(.god-theme):not(#_) #news-panel .np-header{padding-top:28px}
 
 /* ---------- заголовки ---------- */
-html.ny-on:not(.god-theme):not(#_) :is(.modal h2,.npm-title,.np-title,#settings-popup h4,.ml-hd b,.adm-hd b>span,.lv-title,#maintenance-screen h1){
+html.ny-on:not(.god-theme):not(#_) :is(.modal h2,#settings-popup h4,.ml-hd b,.adm-hd b>span,.lv-title,#maintenance-screen h1){
   font-family:var(--ny-disp);font-weight:400;text-transform:none;letter-spacing:.01em;background:none;-webkit-text-fill-color:#fff;color:#fff;text-shadow:0 0 16px rgba(255,210,122,.5),0 2px 0 rgba(3,8,26,.55);filter:none}
 html.ny-on:not(.god-theme):not(#_) .modal h2{font-size:21px;line-height:1.22}
 html.ny-on:not(.god-theme):not(#_) #settings-popup h4{font-size:16px;letter-spacing:.02em}
-html.ny-on:not(.god-theme):not(#_) .np-title{font-size:16px;letter-spacing:.06em}
-html.ny-on:not(.god-theme):not(#_) .np-subtitle{color:var(--ny-ice)}
 html.ny-on:not(.god-theme):not(#_) .modal-sub{color:var(--ny-ice);opacity:.9}
-html.ny-on:not(.god-theme):not(#_) :is(.admin-section-title,.form-group label,.param-card-title,.tablet-installed-title,.nc-label,.st-sub,.sk-h,.st-title){color:var(--ny-gold)}
+html.ny-on:not(.god-theme):not(#_) :is(.admin-section-title,.form-group label,.param-card-title,.tablet-installed-title,.st-sub,.sk-h,.st-title){color:var(--ny-gold)}
 html.ny-on:not(.god-theme):not(#_) .admin-section-title{border-bottom-color:rgba(255,210,122,.25)}
-html.ny-on:not(.god-theme):not(#_) :is(.tablet-topbar,.np-header,.npm-header){border-bottom-color:rgba(255,210,122,.34)}
-html.ny-on:not(.god-theme):not(#_) .np-header{background:linear-gradient(180deg,rgba(22,46,108,.96),rgba(9,20,56,.93))}
+html.ny-on:not(.god-theme):not(#_) :is(.tablet-topbar){border-bottom-color:rgba(255,210,122,.34)}
 html.ny-on:not(.god-theme):not(#_) .tablet-topbar{background:linear-gradient(180deg,rgba(169,220,255,.09),transparent)}
 html.ny-on:not(.god-theme):not(#_) .tablet-level-row{border-bottom-color:rgba(169,220,255,.15)}
 
 /* ---------- кнопки ---------- */
-html.ny-on:not(.god-theme):not(#_) :is(.btn,.lv-btn,.store-act-btn,.tablet-back,.ph-b,.np-post-edit,.np-add-emoji-btn,.npm-photo-label,.rd-file,.lk-older){border-radius:10px;
+html.ny-on:not(.god-theme):not(#_) :is(.btn,.lv-btn,.store-act-btn,.tablet-back,.ph-b,.rd-file,.lk-older){border-radius:10px;
   background:linear-gradient(180deg,rgba(190,225,255,.18),rgba(190,225,255,.05));border:1px solid rgba(190,225,255,.38);color:var(--ny-frost);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-html.ny-on:not(.god-theme):not(#_) :is(.btn,.lv-btn,.store-act-btn,.tablet-back,.ph-b,.np-post-edit,.npm-photo-label,.rd-file):hover{border-color:var(--ny-gold);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 14px rgba(255,210,122,.36)}
-html.ny-on:not(.god-theme):not(#_) :is(.btn.primary,.ml-btn:not(.gray):not(.gold),.npm-publish,.rd-add,.sk-b:not(.gray):not(.ice),#login-btn,.lv-btn.big:not(.gold):not(.red):not(.pink):not(.on)){
+html.ny-on:not(.god-theme):not(#_) :is(.btn,.lv-btn,.store-act-btn,.tablet-back,.ph-b,.rd-file):hover{border-color:var(--ny-gold);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 14px rgba(255,210,122,.36)}
+html.ny-on:not(.god-theme):not(#_) :is(.btn.primary,.ml-btn:not(.gray):not(.gold),.rd-add,.sk-b:not(.gray):not(.ice),#login-btn,.lv-btn.big:not(.gold):not(.red):not(.pink):not(.on)){
   color:#fff;border-radius:10px;border:1px solid var(--ny-gold);text-shadow:0 1px 2px rgba(70,0,14,.65);
   background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0) 46%),linear-gradient(180deg,#e9465f,#a5142f)!important;
   box-shadow:0 0 0 1px rgba(3,8,26,.6),0 4px 16px rgba(224,54,79,.45),inset 0 1px 0 rgba(255,255,255,.38)!important}
-html.ny-on:not(.god-theme):not(#_) :is(.btn.primary,.ml-btn:not(.gray):not(.gold),.npm-publish,.rd-add,#login-btn):hover{filter:brightness(1.1);color:#fff}
+html.ny-on:not(.god-theme):not(#_) :is(.btn.primary,.ml-btn:not(.gray):not(.gold),.rd-add,#login-btn):hover{filter:brightness(1.1);color:#fff}
 html.ny-on:not(.god-theme):not(#_) :is(.btn.danger,.lv-btn.red){background:linear-gradient(180deg,rgba(255,93,114,.2),rgba(255,93,114,.05));border-color:rgba(255,122,142,.72);color:#ffd5dc}
 html.ny-on:not(.god-theme):not(#_) :is(.btn.danger,.lv-btn.red):hover{border-color:#ff7f90;box-shadow:0 0 14px rgba(255,93,114,.45)}
 html.ny-on:not(.god-theme):not(#_) :is(.btn.success,.lv-btn.on){background:linear-gradient(180deg,rgba(52,195,131,.22),rgba(52,195,131,.06));border-color:rgba(84,216,157,.66);color:#c6f6df}
@@ -131,21 +123,21 @@ html.ny-on:not(.god-theme):not(#_) :is(.btn.warn,.lv-btn.gold,.store-act-btn.gol
 html.ny-on:not(.god-theme):not(#_) .lv-btn.pink{background:linear-gradient(180deg,rgba(255,130,190,.2),rgba(255,130,190,.05));border-color:rgba(255,142,200,.62);color:#ffd6ea}
 
 /* закрыть — ёлочный шар с золотой шапочкой */
-html.ny-on:not(.god-theme):not(#_) :is(.modal-close,.ml-x,.sk-x,.rd-x,.np-close,.pd-close,.npm-close,.lv-x,.tablet-close,.st-x,.adm-hb[title="Закрыть"]){
+html.ny-on:not(.god-theme):not(#_) :is(.modal-close,.ml-x,.sk-x,.rd-x,.pd-close,.lv-x,.tablet-close,.st-x,.adm-hb[title="Закрыть"]){
   border-radius:50%!important;border:1px solid rgba(255,214,140,.9)!important;color:#fff!important;text-shadow:0 1px 2px rgba(60,0,12,.75);
   background:linear-gradient(#ffe3a1,#c8912f) 50% 1px/9px 4px no-repeat,radial-gradient(circle at 34% 30%,#ffa3b0 0%,#e0364f 40%,#8a0d28 100%)!important;
   box-shadow:0 2px 8px rgba(0,0,0,.45),inset 0 -3px 6px rgba(60,0,12,.45)!important}
-html.ny-on:not(.god-theme):not(#_) :is(.modal-close,.ml-x,.sk-x,.rd-x,.np-close,.pd-close,.npm-close,.lv-x,.tablet-close,.st-x,.adm-hb[title="Закрыть"]):hover{box-shadow:0 0 14px rgba(255,125,145,.8),inset 0 -3px 6px rgba(60,0,12,.45)!important}
+html.ny-on:not(.god-theme):not(#_) :is(.modal-close,.ml-x,.sk-x,.rd-x,.pd-close,.lv-x,.tablet-close,.st-x,.adm-hb[title="Закрыть"]):hover{box-shadow:0 0 14px rgba(255,125,145,.8),inset 0 -3px 6px rgba(60,0,12,.45)!important}
 html.ny-on:not(.god-theme):not(#_) #admin-panel .adm-hb:not([title="Закрыть"]){border-color:rgba(169,220,255,.34)!important;background:rgba(169,220,255,.08)!important;color:var(--ny-frost)!important}
 html.ny-on:not(.god-theme):not(#_) #pg-close-btn{border:1px solid rgba(255,214,140,.9)!important;border-radius:50%!important;background:radial-gradient(circle at 34% 30%,#ffa3b0,#e0364f 40%,#8a0d28)!important}
 html.ny-on:not(.god-theme):not(#_) div:has(>#pg-close-btn){background:linear-gradient(180deg,#142a63,#0b1a44)!important;box-shadow:0 1px 0 rgba(255,210,122,.4)}
 
 /* ---------- поля ввода ---------- */
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.npm-inner,.lv-card,#news-panel,#admin-panel) :is(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=url],input[type=tel],input[type=date],input[type=time],input[type=datetime-local],select,textarea){
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel) :is(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=url],input[type=tel],input[type=date],input[type=time],input[type=datetime-local],select,textarea){
   background-color:rgba(4,12,36,.72);border-color:rgba(169,220,255,.3);border-radius:10px;color:var(--ny-frost)}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.npm-inner,.lv-card,#news-panel,#admin-panel) :is(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=url],input[type=tel],input[type=date],input[type=time],input[type=datetime-local],select,textarea):focus{
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel) :is(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=url],input[type=tel],input[type=date],input[type=time],input[type=datetime-local],select,textarea):focus{
   border-color:var(--ny-gold);box-shadow:inset 0 1px 6px rgba(0,0,0,.4),0 0 0 3px rgba(255,210,122,.2),0 0 16px rgba(255,210,122,.22)}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.npm-inner,.lv-card,#news-panel,#admin-panel) :is(input,textarea)::placeholder{color:rgba(169,220,255,.46)}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel) :is(input,textarea)::placeholder{color:rgba(169,220,255,.46)}
 html.ny-on:not(.god-theme):not(#_) .upload-area{border-color:rgba(255,210,122,.48);border-radius:12px;background:repeating-linear-gradient(135deg,rgba(224,54,79,.08) 0 9px,rgba(255,255,255,.035) 9px 18px);color:var(--ny-ice)}
 
 /* ---------- вкладки ---------- */
@@ -159,7 +151,7 @@ html.ny-on:not(.god-theme):not(#_) .admin-tab.active{color:#fff!important;border
 html.ny-on:not(.god-theme):not(#_) .cz-btns button.on,html.ny-on:not(.god-theme):not(#_) .cz-btns button.active{background:linear-gradient(180deg,#e9465f,#a5142f);border-color:var(--ny-gold);color:#fff}
 
 /* ---------- строки и карточки: кромка-«карамельная трость» ---------- */
-html.ny-on:not(.god-theme):not(#_) :is(.ml-row:not(.unread):not(.lk-pin),.store-row:not(.gm-mk),.stars-row,.user-item,.ticket-item,.rd-row:not(.cur),.param-card,.tig-row:not(.gm-mk),.np-post,.ml-vb){
+html.ny-on:not(.god-theme):not(#_) :is(.ml-row:not(.unread):not(.lk-pin),.store-row:not(.gm-mk),.stars-row,.user-item,.ticket-item,.rd-row:not(.cur),.param-card,.tig-row:not(.gm-mk),.ml-vb){
   border-radius:12px;border:1px solid rgba(169,220,255,.17);box-shadow:none;
   background:repeating-linear-gradient(135deg,#e0364f 0 4px,#f6fbff 4px 8px) left top/4px 100% no-repeat,linear-gradient(90deg,rgba(169,220,255,.11),rgba(169,220,255,.035) 60%,rgba(4,12,36,.22))}
 html.ny-on:not(.god-theme):not(#_) :is(.ml-row,.store-row:not(.gm-mk),.user-item,.rd-row):hover{border-color:rgba(255,210,122,.55);box-shadow:0 0 16px -4px rgba(255,210,122,.48)}
@@ -169,19 +161,19 @@ html.ny-on:not(.god-theme):not(#_) .ml-row.lk-pin{border-color:rgba(255,210,122,
 html.ny-on:not(.god-theme):not(#_) #radio-win .rd-row.cur{background:linear-gradient(90deg,rgba(224,54,79,.34),rgba(224,54,79,.1));border-color:var(--ny-gold)}
 
 /* ---------- галочки и переключатели: снежок по зелёной дорожке ---------- */
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.tablet-shell,.lv-card,#admin-panel,#news-panel) input[type=checkbox]{border-radius:12px;border-color:rgba(169,220,255,.42);background:rgba(4,12,36,.8)}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.tablet-shell,.lv-card,#admin-panel,#news-panel) input[type=checkbox]::before{border-radius:50%;background:#8fa7c8}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.tablet-shell,.lv-card,#admin-panel,#news-panel) input[type=checkbox]:checked{border-color:var(--ny-gold);background:linear-gradient(90deg,#1c7049,#2f9a6a);box-shadow:0 0 12px rgba(47,154,106,.55)}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.tablet-shell,.lv-card,#admin-panel,#news-panel) input[type=checkbox]:checked::before{background:radial-gradient(circle at 36% 34%,#fff 42%,#cfe6ff);box-shadow:0 0 8px #fff}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.tablet-shell,.lv-card,#admin-panel) input[type=checkbox]{border-radius:12px;border-color:rgba(169,220,255,.42);background:rgba(4,12,36,.8)}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.tablet-shell,.lv-card,#admin-panel) input[type=checkbox]::before{border-radius:50%;background:#8fa7c8}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.tablet-shell,.lv-card,#admin-panel) input[type=checkbox]:checked{border-color:var(--ny-gold);background:linear-gradient(90deg,#1c7049,#2f9a6a);box-shadow:0 0 12px rgba(47,154,106,.55)}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.tablet-shell,.lv-card,#admin-panel) input[type=checkbox]:checked::before{background:radial-gradient(circle at 36% 34%,#fff 42%,#cfe6ff);box-shadow:0 0 8px #fff}
 html.ny-on:not(.god-theme):not(#_) .toggle-btn{border-radius:12px;border-color:rgba(169,220,255,.42)}
 html.ny-on:not(.god-theme):not(#_) .toggle-btn::after{border-radius:50%}
 html.ny-on:not(.god-theme):not(#_) .toggle-btn.on{background:linear-gradient(90deg,#1c7049,#2f9a6a);box-shadow:0 0 12px rgba(47,154,106,.5)}
 
 /* ---------- ползунки: красно-золотая дорожка, ручка-снежок ---------- */
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel,#news-panel) input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#e0364f,#ffd27a var(--p),rgba(169,220,255,.2) var(--p));box-shadow:0 0 8px rgba(255,210,122,.3)}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel,#news-panel) input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 36% 34%,#fff 0 34%,#d9efff 62%,#98c4ee);border:0;box-shadow:0 0 9px rgba(255,255,255,.75),0 2px 4px rgba(0,0,0,.45)}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel,#news-panel) input[type=range]::-moz-range-progress{background:linear-gradient(90deg,#e0364f,#ffd27a)}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel,#news-panel) input[type=range]::-moz-range-thumb{background:#eef7ff;border-color:#98c4ee;box-shadow:0 0 9px rgba(255,255,255,.75)}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel) input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#e0364f,#ffd27a var(--p),rgba(169,220,255,.2) var(--p));box-shadow:0 0 8px rgba(255,210,122,.3)}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel) input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 36% 34%,#fff 0 34%,#d9efff 62%,#98c4ee);border:0;box-shadow:0 0 9px rgba(255,255,255,.75),0 2px 4px rgba(0,0,0,.45)}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel) input[type=range]::-moz-range-progress{background:linear-gradient(90deg,#e0364f,#ffd27a)}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.tablet-shell,.lv-card,#admin-panel) input[type=range]::-moz-range-thumb{background:#eef7ff;border-color:#98c4ee;box-shadow:0 0 9px rgba(255,255,255,.75)}
 html.ny-on:not(.god-theme):not(#_) #ui-style input.us-rng{accent-color:#e0364f}
 
 /* ---------- значки, уровень, полосы прокрутки ---------- */
@@ -190,8 +182,8 @@ html.ny-on:not(.god-theme):not(#_) .pd-username,html.ny-on:not(.god-theme):not(#
 html.ny-on:not(.god-theme):not(#_) .level-bar-outer{border-color:rgba(169,220,255,.26);background:rgba(4,12,36,.62)}
 html.ny-on:not(.god-theme):not(#_) .level-bar-inner{background:linear-gradient(135deg,#e0364f 25%,#fff 25% 50%,#e0364f 50% 75%,#fff 75%) 0 0/14px 14px;box-shadow:0 0 10px rgba(255,255,255,.45);animation:nyCandy calc(1.2s*var(--ak,1)) linear infinite}
 @keyframes nyCandy{to{background-position:14px 0}}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,#news-panel,#admin-panel,.lk-msheet) ::-webkit-scrollbar-thumb{background:repeating-linear-gradient(45deg,#e0364f 0 4px,#eef7ff 4px 8px);border-radius:3px}
-html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,#news-panel,#admin-panel,.lk-msheet) ::-webkit-scrollbar-track{background:rgba(4,12,36,.5)}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,#admin-panel,.lk-msheet) ::-webkit-scrollbar-thumb{background:repeating-linear-gradient(45deg,#e0364f 0 4px,#eef7ff 4px 8px);border-radius:3px}
+html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,.rd-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,#admin-panel,.lk-msheet) ::-webkit-scrollbar-track{background:rgba(4,12,36,.5)}
 
 /* #################################################################
    ГЛАВНЫЙ ЭКРАН
@@ -224,7 +216,7 @@ html.ny-on:not(.god-theme):not(#_) body:has(#settings-popup.open) .hd-set{color:
 html.ny-on:not(.god-theme):not(#_) #user-badge .avatar-circle{box-shadow:0 0 0 1.5px var(--ny-gold),0 0 8px rgba(255,210,122,.48)}
 html.ny-on:not(.god-theme):not(#_) .ub-l{color:var(--ny-gold)}
 @media (max-width:600px){html.ny-on:not(.god-theme):not(#_) #user-badge .ub-l{color:#fff;background:linear-gradient(135deg,#e9465f,#a5142f)}}
-html.ny-on:not(.god-theme):not(#_) .hd-chip:focus-visible,html.ny-on:not(.god-theme):not(#_) #bottom-left .hd-orb:focus-visible,html.ny-on:not(.god-theme):not(#_) .hd-pad:focus-visible,html.ny-on:not(.god-theme):not(#_) #news-tab-btn.hd-news:focus-visible{outline-color:var(--ny-gold)}
+html.ny-on:not(.god-theme):not(#_) .hd-chip:focus-visible,html.ny-on:not(.god-theme):not(#_) #bottom-left .hd-orb:focus-visible,html.ny-on:not(.god-theme):not(#_) .hd-pad:focus-visible{outline-color:var(--ny-gold)}
 
 /* круглые кнопки — ёлочные шары с золотым колпачком */
 html.ny-on:not(.god-theme):not(#_) #bottom-left .hd-orb{color:#fff;background:radial-gradient(circle at 34% 28%,#86e8b6 0%,#2f9a6a 30%,#135338 66%,#072b1c 100%);
@@ -265,11 +257,7 @@ html.ny-on:not(.god-theme):not(#_) .hd-pad-ic .hd-pk{fill:#8c0f2a}
 @media (hover:hover){html.ny-on:not(.god-theme):not(#_) .hd-pad:hover{box-shadow:0 12px 24px rgba(0,0,0,.55),0 0 28px rgba(255,100,125,.55),inset 0 1px 0 rgba(255,255,255,.34)}}
 
 /* вкладка новостей */
-html.ny-on:not(.god-theme):not(#_) #news-tab-btn.hd-news{color:#fff;border-color:rgba(255,210,122,.8);background:linear-gradient(165deg,#e9465f,#a5142f 56%,#680a21);box-shadow:-6px 0 22px rgba(0,0,0,.45),-2px 0 18px rgba(224,54,79,.4),inset 1px 1px 0 rgba(255,255,255,.25)}
-html.ny-on:not(.god-theme):not(#_) #news-tab-btn.hd-news .hd-ic{filter:drop-shadow(0 0 5px rgba(255,255,255,.5))}
-html.ny-on:not(.god-theme):not(#_) #news-tab-btn.hd-news:has(.ntb-badge[style*="flex"]){border-color:var(--ny-gold)}
 html.ny-on:not(.god-theme):not(#_) .hd-ping{border-color:rgba(255,210,122,.88)}
-html.ny-on:not(.god-theme):not(#_) #news-tab-btn.hd-news .ntb-badge{color:#5a0012;background:linear-gradient(135deg,#ffe9ae,#f0ab34);box-shadow:0 0 0 2px #3c0614,0 0 10px rgba(255,210,122,.7)}
 
 /* строка состояния */
 html.ny-on:not(.god-theme):not(#_) #status-bar{color:#bfd6f2}
@@ -286,10 +274,9 @@ html.ny-on:not(.god-theme):not(#_) #ny-count.ny-done{font:400 23px/1.15 'Marck S
 html.rf-tabcov #ny-count{visibility:hidden!important}
 
 /* сообщения сверху */
-html.ny-on:not(.god-theme):not(#_) :is(#toast,#news-notify){border-radius:12px!important;border:1px solid var(--ny-gold)!important;color:#fff!important;
+html.ny-on:not(.god-theme):not(#_) :is(#toast){border-radius:12px!important;border:1px solid var(--ny-gold)!important;color:#fff!important;
   background:linear-gradient(180deg,#19357a,#0a1846)!important;box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 18px rgba(255,210,122,.32)!important}
 html.ny-on:not(.god-theme):not(#_) #placing-hint{border-color:var(--ny-gold);background:rgba(12,29,74,.94);color:#fff}
-html.ny-on:not(.god-theme):not(#_) #news-create-btn-wrap button{border-radius:10px!important;border:1px solid var(--ny-gold)!important;background:linear-gradient(180deg,#e9465f,#a5142f)!important;color:#fff!important}
 
 /* #################################################################
    ПЛАНШЕТ: значки-подарки с крышкой и бантом
@@ -353,29 +340,8 @@ html.ny-on:not(.god-theme):not(#_) #radio-win .rd-bar b{background:repeating-lin
 /* #################################################################
    НОВОСТИ: три огонька в шапке мигают как гирлянда
    ################################################################# */
-html.ny-on:not(.god-theme):not(#_) .np-light{animation:nyTw calc(1.8s*var(--ak,1)) ease-in-out infinite}
-html.ny-on:not(.god-theme):not(#_) .np-light.red{background:#ff4d6a;box-shadow:0 0 9px #ff4d6a}
-html.ny-on:not(.god-theme):not(#_) .np-light.yellow{background:#ffd166;box-shadow:0 0 9px #ffd166;animation-delay:-.6s}
-html.ny-on:not(.god-theme):not(#_) .np-light.green{background:#34d399;box-shadow:0 0 9px #34d399;animation-delay:-1.2s}
 
 /* посты новостей — открытки: сверху полоска как на конвертах «авиа» */
-html.ny-on:not(.god-theme):not(#_) .news-post{border-radius:12px;border:1px solid rgba(255,210,122,.3);background:linear-gradient(160deg,rgba(28,56,124,.84),rgba(8,18,52,.95));box-shadow:0 6px 18px rgba(0,0,0,.35)}
-html.ny-on:not(.god-theme):not(#_) .news-post::before{height:4px;opacity:1;border-radius:12px 12px 0 0;background:repeating-linear-gradient(135deg,#e0364f 0 7px,#f6fbff 7px 14px,#3a6fd8 14px 21px,#f6fbff 21px 28px)}
-html.ny-on:not(.god-theme):not(#_) .np-post-img,html.ny-on:not(.god-theme):not(#_) .np-post-gallery img{border-color:rgba(255,210,122,.34)}
-html.ny-on:not(.god-theme):not(#_) .np-reaction-btn:hover{border-color:var(--ny-gold);background:rgba(255,210,122,.1)}
-html.ny-on:not(.god-theme):not(#_) .np-reaction-btn.mine{border-color:var(--ny-gold);background:rgba(255,210,122,.2)}
-html.ny-on:not(.god-theme):not(#_) .np-reaction-btn.mine .np-reaction-count{color:var(--ny-gold)}
-html.ny-on:not(.god-theme):not(#_) .np-add-reaction:hover{border-color:var(--ny-gold);color:var(--ny-gold)}
-html.ny-on:not(.god-theme):not(#_) .np-add-emoji-btn{border-color:rgba(255,210,122,.5);color:var(--ny-gold)}
-html.ny-on:not(.god-theme):not(#_) .np-emoji-picker{background:#0c1d4a;border-color:rgba(255,210,122,.42)}
-html.ny-on:not(.god-theme):not(#_) .np-emoji-picker button:hover{background:rgba(255,210,122,.16)}
-html.ny-on:not(.god-theme):not(#_) .np-post-edit{background:rgba(169,220,255,.1);color:var(--ny-frost);border-color:rgba(169,220,255,.4)}
-html.ny-on:not(.god-theme):not(#_) .np-post-edit:hover{background:rgba(169,220,255,.2)}
-html.ny-on:not(.god-theme):not(#_) .np-post-del{color:#ff9aa8}
-html.ny-on:not(.god-theme):not(#_) #news-create-btn-wrap{background:rgba(12,29,74,.7);border-bottom-color:rgba(255,210,122,.24)}
-html.ny-on:not(.god-theme):not(#_) #news-emoji-admin-panel{background:rgba(7,16,46,.6);border-bottom-color:rgba(255,210,122,.16)}
-html.ny-on:not(.god-theme):not(#_) .np-post-avatar{background:linear-gradient(135deg,#e9465f,#a5142f)}
-html.ny-on:not(.god-theme):not(#_) #news-tab-btn .ntb-badge{font-family:system-ui,sans-serif}
 
 /* #################################################################
    ЧАТ И ПОЧТА
@@ -430,7 +396,6 @@ html.ny-on:not(.god-theme):not(#_) #mvol-pop input{accent-color:var(--ny-gold)}
 /* админская плашка «Тест ограничений» */
 html.ny-on:not(.god-theme):not(#_) .test-restrictions-bar{border:1px dashed var(--ny-gold);background:rgba(12,29,74,.94);color:var(--ny-ice)}
 /* отсчёт до Нового года не просвечивает сквозь фото на весь экран */
-body:has(#img-fullscreen[style*="flex"]) #ny-count{display:none!important}
 
 /* #################################################################
    КИСТЬ (media/brush.js): кнопка, меню «+», панель, окно «Новая кисть», блок в настройках, раздел в админке.
@@ -544,15 +509,15 @@ html.ny-on:not(.god-theme):not(#_) #brush-admin #bra-user option{background:#0c1
 }
 
 /* ---------- без анимаций: «Выкл» в настройках, слабые устройства, «меньше движения» ---------- */
-html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(*,*::before,*::after):is(#ny-top i,.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,.rd-box,#admin-panel,#news-panel){animation-name:none}
-html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,.rd-box,#admin-panel,#news-panel)::before,
-html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,.rd-box,#admin-panel,#news-panel)::after,
-html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(#ny-top i,.np-light,.level-bar-inner,.lv-hero::before){animation:none!important}
+html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(*,*::before,*::after):is(#ny-top i,.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,.rd-box,#admin-panel){animation-name:none}
+html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,.rd-box,#admin-panel)::before,
+html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,.rd-box,#admin-panel)::after,
+html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(#ny-top i,.level-bar-inner,.lv-hero::before){animation:none!important}
 html.ny-on.fx-off:not(#_):not(#__) :is(#bottom-left .hd-orb,#radio-win.play .rd-spk i){animation:none!important}
 @media (prefers-reduced-motion:reduce){
-  html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,.rd-box,#admin-panel,#news-panel)::before,
-  html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.npm-inner,.lv-card,.lk-msheet,.rd-box,#admin-panel,#news-panel)::after,
-  html.ny-on:not(.god-theme):not(#_) :is(#ny-top i,.np-light,.level-bar-inner,#bottom-left .hd-orb,#radio-win.play .rd-spk i){animation:none!important}
+  html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,.rd-box,#admin-panel)::before,
+  html.ny-on:not(.god-theme):not(#_) :is(.modal,.ml-box,.sk-box,#settings-popup,.planet-dialog-inner,.item-float-panel,.tablet-shell,.lv-card,.lk-msheet,.rd-box,#admin-panel)::after,
+  html.ny-on:not(.god-theme):not(#_) :is(#ny-top i,.level-bar-inner,#bottom-left .hd-orb,#radio-win.play .rd-spk i){animation:none!important}
 }
 /* кисть: гирлянды на панели, меню и окне — тоже без движения */
 html.ny-on:is(.fx-off,.rf-lite):not(#_):not(#__) :is(#brush-dock,#br-menu,.br-upbox)::before,

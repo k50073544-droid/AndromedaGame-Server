@@ -1,5 +1,5 @@
 /* Quality settings affect the cosmos. Game iframes keep their own graphics. */
-#planets-layer > [hidden]{display:none!important}
+#planets-layer [hidden]{display:none!important}
 html:is(.rf-paused,[data-quality="eco"]) :is(#planets-layer,#nyt-layer) *,
 html[data-quality="eco"] :is(#ny-top,#topbar,#bottom-left,#bottom-right) * {
   animation-play-state:paused!important
@@ -7,8 +7,9 @@ html[data-quality="eco"] :is(#ny-top,#topbar,#bottom-left,#bottom-right) * {
 html[data-quality="eco"] :is(#bg-video,#snow-set),
 html[data-quality="balanced"] #snow-set :is(#sn-stw,#sn-clr,.sn-n){display:none!important}
 html[data-quality]:not([data-quality="high"]) #planets-layer img {filter:none!important;will-change:auto!important}
+#planets-layer img[data-bk]{filter:none!important}
 html[data-quality]:not([data-quality="high"]) #planets-layer .pl-nick {text-shadow:0 1px 3px #01041b!important}
-html[data-quality]:not([data-quality="high"]) :is(#nyt-sheet,#nyt-dock,#ny-count,#topbar-right,.modal-overlay,#settings-popup,#news-panel,#admin-panel,#games-tablet-overlay) {
+html[data-quality]:not([data-quality="high"]) :is(#nyt-sheet,#nyt-dock,#ny-count,#topbar-right,.modal-overlay,#settings-popup,#admin-panel,#games-tablet-overlay) {
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important
 }
 html[data-quality="eco"] :is(#nyt-layer,#nyt-box) :is(.nb-snow,.nb-dots,.nyt-fl){display:none}
@@ -26,3 +27,9 @@ html body #settings-popup #quality button[aria-pressed=true] {
 
 html body #settings-popup #quality button[data-mode=auto]{grid-column:1/-1;padding:7px 1px}
 html body #settings-popup #quality button[data-mode=ultra][aria-pressed=true]{background:linear-gradient(135deg,#7dd3fc,#a78bfa 55%,#f0abfc);border-color:#f5d0fe;box-shadow:0 2px 12px #a78bfa70}
+
+/* подписи на карте: тень-фильтр у каждого ника стоила отдельного прохода видеокарты на каждый кадр */
+html:not([data-ultra]) #planets-layer .pl-nick{filter:none!important;background:radial-gradient(closest-side,rgba(2,4,16,.62),rgba(2,4,16,0));padding:0 8px}
+html:not([data-ultra]) #planets-layer .pl-nick *{filter:none!important}
+html:not([data-ultra]) #planets-layer .pl-nick :is(.cz-shimmer,.cz-pulse){animation:none!important}
+html.rf-lite[data-quality="balanced"].lg-on:not(.god-theme):not(#_) :is(#bottom-left .hd-orb,.hd-pad,#topbar-right)::before,html.rf-lite[data-quality="balanced"].lg-on:not(.god-theme):not(#_) #comm-btn .lk-orb{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(24,31,62,calc(var(--lg-ca) + .3))}

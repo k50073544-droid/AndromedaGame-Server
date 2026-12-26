@@ -503,7 +503,6 @@
 
   function loop(ts) {
     raf = 0; if (!on || paused) { running = false; return; }
-    if(root.dataset.quality==='balanced' && tPrev && ts-tPrev<32){raf=requestAnimationFrame(loop);return;}
     if (!tPrev) tPrev = ts;
     var dt = Math.min(0.05, (ts - tPrev) / 1000); tPrev = ts; if (dt <= 0) dt = 0.016;
     frame++;
@@ -625,7 +624,7 @@
     }
     cf.globalAlpha = 1;
     if (pileDirty && now - tPile > (weak ? 70 : 40)) { tPile = now; drawPiles(); }
-    raf = requestAnimationFrame(loop);
+    raf = root.dataset.quality === 'balanced' && window.BEAT ? BEAT.next(loop) : requestAnimationFrame(loop);
   }
   function start() {
     mount(); if (!spr.length) mkSprites();

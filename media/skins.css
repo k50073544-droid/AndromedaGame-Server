@@ -49,8 +49,8 @@ html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel.lgx-w{backgrou
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel .tp-on,html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lv-card .tp-on{--tp-ink:#7cc4ff;--tp-off:rgba(235,235,245,.72);background:rgba(255,255,255,.07)!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#admin-panel,.lv-card) .tp{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1))}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .rd-lcd{background:linear-gradient(180deg,#0d1430,#070b1e)!important}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.np-title,#settings-popup h4,#quality strong,.modal:not(.cz-has-bg) h2,.npm-title,.ml-hd b,.rd-brand,.modal:not(.cz-has-bg) #profile-nick-text,.lk-ct b,.ml-subj,.s2-rh,.s2-n b,.s2-ft b,.s2-chip b,.s2-more summary,.sk-c i,.tablet-installed-title,.lk-mi span,.lk-mprev span,.pd-username,.store-title,.stars-name){color:#0d1326!important;-webkit-text-fill-color:#0d1326!important;text-shadow:none!important}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#quality p,.lk-ct small,.lv-slot .lv-num,.ml-tag,.s2-d span,.s2-rh small,.s2-n small,.s2-ft small,.s2-chip,.np-subtitle,.ml-hint,.sk-c small,.us-row,.us-h,.us-note,.sn-n,.lv-soon~.lv-locktxt){color:rgba(28,36,62,.78)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#settings-popup h4,#quality strong,.modal:not(.cz-has-bg) h2,.ml-hd b,.rd-brand,.modal:not(.cz-has-bg) #profile-nick-text,.lk-ct b,.ml-subj,.s2-rh,.s2-n b,.s2-ft b,.s2-chip b,.s2-more summary,.sk-c i,.tablet-installed-title,.lk-mi span,.lk-mprev span,.pd-username,.store-title,.stars-name){color:#0d1326!important;-webkit-text-fill-color:#0d1326!important;text-shadow:none!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#quality p,.lk-ct small,.lv-slot .lv-num,.ml-tag,.s2-d span,.s2-rh small,.s2-n small,.s2-ft small,.s2-chip,.ml-hint,.sk-c small,.us-row,.us-h,.us-note,.sn-n,.lv-soon~.lv-locktxt){color:rgba(28,36,62,.78)!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#us-tv,#cz-val,.level-badge,.level-badge span,.rd-brand b,.store-act-btn:not(.gold),.s2-max){color:#0a5fd6!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.tt-gold,.lv-pet-name,.store-act-btn.gold,.sk-adm summary,#guest-gold-text){color:#9a5b00!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .tt-ticket{color:#b0246e!important}
@@ -61,7 +61,7 @@ html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .modal.cz-has-bg .pf-streak
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .pf-streak.off{color:rgba(28,36,62,.76);background:rgba(40,52,96,.1);border-color:rgba(40,52,96,.2)}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lk-top{background:linear-gradient(180deg,rgba(232,238,251,.97) 75%,rgba(232,238,251,.84))!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #quality div.tp-on{background:rgba(30,42,90,.1)!important}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lv-slot,.store-row,.stars-row,.ml-row,.ml-vb,.np-post,.s2-chip,.s2-frz,.s2-more,.tablet-installed-wrap){--card:rgba(255,255,255,.42)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lv-slot,.store-row,.stars-row,.ml-row,.ml-vb,.s2-chip,.s2-frz,.s2-more,.tablet-installed-wrap){--card:rgba(255,255,255,.42)}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lv-slot,.s2-chip){background-color:rgba(255,255,255,.42)!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(input:not([type=range]):not([type=checkbox]),textarea,select):not(#admin-panel *):not(.lv-card *){color:#0d1326!important;background-color:rgba(255,255,255,.55)!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.ml-box,.tablet-shell,.modal,.rd-box) ::placeholder{color:rgba(28,36,62,.5)!important}
@@ -75,9 +75,7 @@ html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lk-m:not(.me) .lk-rx{backg
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lk-m:not(.me) .lk-rx b{color:#0d1326}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lk-day span{background:rgba(255,255,255,.6)!important;color:rgba(28,36,62,.8)!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lk-bar{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.45))!important;border-top-color:rgba(20,30,70,.12)!important}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lk-lock,.lk-ctx span,.np-post-text){color:#0d1326!important}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .np-post{background:rgba(255,255,255,.55)!important;border-color:rgba(20,30,70,.1)!important}
-html.lg-on:not(.god-theme):not(#_) #news-create-btn-wrap{background:transparent!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lk-lock,.lk-ctx span){color:#0d1326!important}
 
 /* ############################ 🌌 КОСМОС: голограмма ############################ */
 html:not(.lg-on):not(.ny-on):not(.god-theme):not(#_) .lgx-w:not(.cz-has-bg){
@@ -86,7 +84,7 @@ html:not(.lg-on):not(.ny-on):not(.god-theme):not(#_) .lgx-w:not(.cz-has-bg){
     linear-gradient(165deg,rgba(10,20,50,.74),rgba(6,10,30,.78) 50%,rgba(8,8,30,.76))!important}
 html:not(.lg-on):not(.ny-on):not(.god-theme):not(#_) .lgx-w{border:1px solid transparent!important;border-image:var(--lg-rim) var(--lg-rs)/var(--lg-rw) stretch!important;
   box-shadow:0 0 0 1px rgba(2,6,23,.55),-8px -6px 38px -16px rgba(34,211,238,.6),10px 12px 46px -16px rgba(139,92,246,.65),0 28px 70px -10px rgba(0,0,10,.7)!important;border-radius:18px!important}
-html:not(.lg-on):not(.ny-on):not(.god-theme):not(#_) :is(#news-panel,#admin-panel).lgx-w{border-radius:18px 0 0 18px!important}
+html:not(.lg-on):not(.ny-on):not(.god-theme):not(#_) :is(#admin-panel).lgx-w{border-radius:18px 0 0 18px!important}
 html:not(.lg-on):not(.ny-on):not(.god-theme) .tp-on{--tp-ink:#ecfeff;--tp-off:#8fa6c4}
 html:not(.lg-on):not(.ny-on):not(.god-theme):not(#_) .tp-on{background:rgba(2,8,26,.58)!important;box-shadow:inset 0 0 0 1px rgba(103,232,249,.2),inset 0 2px 8px rgba(0,0,10,.6)!important}
 html:not(.lg-on):not(.ny-on):not(.god-theme) .tp{background:linear-gradient(100deg,rgba(34,211,238,.42),rgba(79,100,240,.42) 55%,rgba(168,85,247,.46));
@@ -103,7 +101,7 @@ html.ny-on:not(.god-theme):not(#_):not(#__) .lgx-w:not(.cz-has-bg){
     linear-gradient(168deg,rgba(28,58,128,.72),rgba(12,30,80,.76) 46%,rgba(8,20,58,.8))!important}
 html.ny-on:not(.god-theme):not(#_):not(#__) .lgx-w{border:1px solid transparent!important;border-image:var(--lg-rim) var(--lg-rs)/var(--lg-rw) stretch!important;border-radius:22px!important;
   box-shadow:0 0 0 1px rgba(255,210,122,.42),0 0 0 4px rgba(190,226,255,.1),0 0 44px -10px rgba(169,220,255,.55),0 28px 76px -8px rgba(0,2,20,.72)!important}
-html.ny-on:not(.god-theme):not(#_):not(#__) :is(#news-panel,#admin-panel).lgx-w{border-radius:22px 0 0 22px!important}
+html.ny-on:not(.god-theme):not(#_):not(#__) :is(#admin-panel).lgx-w{border-radius:22px 0 0 22px!important}
 html.ny-on:not(.god-theme) .tp-on{--tp-ink:#fff;--tp-off:#b6cbe8}
 html.ny-on:not(.god-theme):not(#_):not(#__) .tp-on{background:rgba(6,16,48,.52)!important;box-shadow:inset 0 0 0 1px rgba(190,226,255,.24),inset 0 2px 7px rgba(0,4,24,.55)!important}
 html.ny-on:not(.god-theme) .tp{background:radial-gradient(120% 60% at 50% -8%,rgba(255,255,255,.55),rgba(255,255,255,0) 60%),linear-gradient(180deg,#f05a72,#c22844 52%,#9a1230);
@@ -118,7 +116,7 @@ html.god-theme:not(#_) .lgx-w:not(.cz-has-bg){
     radial-gradient(80% 26% at 50% 0,rgba(255,255,255,.14),transparent 74%),radial-gradient(70% 24% at 50% 100%,rgba(190,180,255,.09),transparent 74%),linear-gradient(180deg,rgba(9,8,16,.8),rgba(0,0,0,.88) 55%)!important}
 html.god-theme:not(#_) .lgx-w{border:1px solid transparent!important;border-image:var(--lg-rim) var(--lg-rs)/var(--lg-rw) stretch!important;border-radius:20px!important;
   box-shadow:0 0 0 1px #000,0 -10px 50px -12px rgba(255,255,255,.3),0 0 80px -10px rgba(200,190,255,.16),0 26px 70px #000!important}
-html.god-theme:not(#_) :is(#news-panel,#admin-panel).lgx-w{border-radius:20px 0 0 20px!important}
+html.god-theme:not(#_) :is(#admin-panel).lgx-w{border-radius:20px 0 0 20px!important}
 html.god-theme .tp-on{--tp-ink:#000;--tp-off:#b4b0cc}
 html.god-theme:not(#_):not(#__) .tp-on{background:rgba(255,255,255,.05)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)!important}
 html.god-theme .tp{background:radial-gradient(120% 120% at 50% 0,#fff,#f0edff 70%,#d8d2f4);box-shadow:0 0 18px rgba(255,255,255,.5),0 0 44px rgba(214,206,255,.28)}

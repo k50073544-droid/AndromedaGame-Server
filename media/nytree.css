@@ -406,3 +406,11 @@ html[data-quality="eco"] #nyt-box.on :is(.nb-camera,.nb-shadow){animation:none}
 @keyframes fir-light {from{opacity:0}to{opacity:1}}
 html[data-quality="balanced"] #nyt-layer :is(.nyt-bulb,.nyt-sw) {animation:none}
 @media (prefers-reduced-motion:reduce){#nyt-layer .fir-string{animation:none}}
+
+/* лёгкая ёлка: готовая картинка + один холст с огоньками (nytree.js → LT) */
+#nyt-layer .nyt.lite #nyt-svg{display:none}
+#nyt-layer .nyt-lt{display:none;position:absolute;left:-40px;top:-50px;width:480px;height:640px;pointer-events:none}
+#nyt-layer .nyt.lite .nyt-lt{display:block}
+#nyt-layer .nyt-lhit{display:none;position:absolute;inset:0;clip-path:polygon(44% 1%,56% 1%,62% 14%,97% 86%,84% 100%,16% 100%,3% 86%,38% 14%)}
+#nyt-layer .nyt.lite .nyt-lhit{display:block}
+#nyt-layer .nyt.lite .nyt-aura{animation:none;opacity:.85}

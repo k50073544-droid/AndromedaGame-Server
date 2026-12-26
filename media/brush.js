@@ -441,6 +441,7 @@
   /* ---------- кадр ---------- */
   var raf = 0, dirty = true, lastSig = '', tick = 0, animCnt = 0, lastT = 0, rebuilds = 0;
   var tmp = null;                                      /* штрих, который рисуется прямо сейчас */
+  const nap = f => window.BEAT ? BEAT.next(f) : requestAnimationFrame(f);
   function ensureLoop() { if (!raf && cv && !document.hidden) raf = requestAnimationFrame(frame); }
   function getBmp(s, a, bb) {
     var want = Math.max(0.6, Math.min(2.5, a * dpr)), c = s.cache;
@@ -462,14 +463,14 @@
     if(!tmp && !active){
       const root=document.documentElement, cl=root.classList;
       /* карта скрыта целиком (полноэкранная игра, планшет) — рисовать нечего */
-      if(cl.contains('rf-covered')){raf=requestAnimationFrame(frame);return;}
+      if(cl.contains('rf-covered')){raf=nap(frame);return;}
       /* Меню/настройки открыты: планеты ещё доезжают по орбите, пока их анимация не встала на паузу.
          Слой рисунков нельзя замораживать совсем — он отставал от планет и при закрытии меню «прыгал».
          Поэтому на паузе он не стоит, а просто сверяется с планетами 5 раз в секунду, без анимации. */
       paused = cl.contains('rf-paused');
-      if(paused && !dirty && ts-lastT<200 && CAMX()===frame.x && CAMY()===frame.y){raf=requestAnimationFrame(frame);return;}
-      if(!paused && !dirty && root.dataset.quality!=='high' && ts-lastT<32 && CAMX()===frame.x && CAMY()===frame.y){
-        raf=requestAnimationFrame(frame);return;
+      if(paused && !dirty && ts-lastT<200 && CAMX()===frame.x && CAMY()===frame.y){raf=nap(frame);return;}
+      if(!paused && !dirty && root.dataset.quality!=='high' && ts-lastT<20 && CAMX()===frame.x && CAMY()===frame.y){
+        raf=nap(frame);return;
       }
     }
     lastT=ts; frame.x=CAMX(); frame.y=CAMY();
@@ -492,7 +493,7 @@
     var animate = animCnt > 0 && animCnt <= 160 && !weak || animCnt > 0 && animCnt <= 70;
     if(paused||document.documentElement.dataset.quality==='eco')animate=false;
     if (tmp) { dirty = true; }
-    if (!dirty && !animate && sig === lastSig) { raf = requestAnimationFrame(frame); return; }
+    if (!dirty && !animate && sig === lastSig) { raf = nap(frame); return; }
     if (animate && !dirty && sig === lastSig && (tick & 1)) { raf = requestAnimationFrame(frame); return; }  /* анимация — 30 к/с */
     lastSig = sig; dirty = false;
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
@@ -517,7 +518,7 @@
     }
     drawAreas();
     cx.setTransform(1, 0, 0, 1, 0, 0);
-    if (S.size || tmp || ovl()) raf = requestAnimationFrame(frame);
+    if (S.size || tmp || ovl()) raf = !tmp && !active && document.documentElement.dataset.quality !== 'high' ? nap(frame) : requestAnimationFrame(frame);
   }
 
   /* ---------- области рисования: рисовать можно только внутри своей области (до 300×300, не больше 3 штук на человека) ---------- */
