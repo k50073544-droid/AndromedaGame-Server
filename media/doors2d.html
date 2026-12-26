@@ -27035,7 +27035,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 18:58'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 20:00'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -32542,6 +32542,40 @@ CX.ticks.push(dt=>{const K=TK133,Z=Z134;if(mode!=='run'||state!=='play'||!prefs.
 /* питомец кричит сразу, не дожидаясь тишины */
 function petNow134(k){const L=mine133();if(!L.length||PB133.L.length)return;petTalk133(k);}
 CX.ticks.push(()=>{if(PB133.run){PB133.run=0;petNow134('chase');}});
+
+
+/* ================= 135. ГЛАЗ ЧАСОВЩИКА: карманные часы вверху экрана показывают, смотрит он или нет =================
+   Закрыт — можно идти, приоткрывается — вот-вот пробьёт, распахнут — замри. Дуга вокруг: сколько осталось. */
+const CK135={a:0,o:0,l:0,ph:'',t:0,g:0,mv:0,cz:null,q:0};
+/* латунный корпус рисуем один раз */
+function case135(s){if(CK135.cz&&CK135.q===s)return CK135.cz;const c=mkC(Math.ceil(120*s),Math.ceil(120*s)),g=c.getContext('2d');g.scale(s,s);g.translate(60,64);const br=(y0,y1)=>{const q=g.createLinearGradient(0,y0,0,y1);['#fff2bc','#dba94c','#8f5f20','#e8bd66','#6e4716'].forEach((k,i)=>q.addColorStop(i/4,k));return q;};
+ g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(0,3,45,44,0,0,7);g.fill();
+ /* ушко и заводная головка */g.lineWidth=4.5;g.strokeStyle='#2a1206';g.beginPath();g.arc(0,-51,7.5,0,7);g.stroke();g.lineWidth=2.6;g.strokeStyle='#e8bd66';g.stroke();g.fillStyle=br(-50,-38);g.strokeStyle='#2a1206';g.lineWidth=1.4;g.beginPath();g.roundRect(-6,-48,12,9,2.5);g.fill();g.stroke();
+ g.fillStyle=br(-43,43);g.beginPath();g.arc(0,0,43,0,7);g.fill();g.lineWidth=1.8;g.stroke();g.fillStyle='#1a0a06';g.beginPath();g.arc(0,0,38,0,7);g.fill();g.fillStyle=br(-32,32);g.beginPath();g.arc(0,0,32,0,7);g.fill();
+ const f=g.createRadialGradient(-7,-9,3,0,0,30);f.addColorStop(0,'#fff6dc');f.addColorStop(1,'#cfae78');g.fillStyle=f;g.beginPath();g.arc(0,0,29,0,7);g.fill();g.strokeStyle='#2a1206';g.lineWidth=1.2;g.stroke();
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;g.strokeStyle='#4a2a10';g.lineWidth=i%3?1.3:2.6;g.beginPath();g.moveTo(Math.cos(a)*(i%3?25:23.5),Math.sin(a)*(i%3?25:23.5));g.lineTo(Math.cos(a)*27.500,Math.sin(a)*27.500);g.stroke();}
+ CK135.q=s;return CK135.cz=c;}
+/* глаз: o — насколько открыт, 0…1 */
+function eye135(g,o,red,ix,iy){const w=21,u=1.5+o*14.5,d=1.5+o*11.5;g.save();const p=()=>{g.beginPath();g.moveTo(-w,0);g.bezierCurveTo(-w*.45,-u*1.32,w*.45,-u*1.32,w,0);g.bezierCurveTo(w*.45,d*1.32,-w*.45,d*1.32,-w,0);g.closePath();};
+ if(o>.04){p();g.fillStyle=red?'#ffe3d6':'#fff9ec';g.fill();g.save();g.clip();const r=red?9.4:8.6;g.fillStyle=red?'#d3171c':'#c98a1e';g.beginPath();g.arc(ix,iy,r,0,7);g.fill();g.strokeStyle='rgba(40,4,4,.55)';g.lineWidth=1.4;g.stroke();g.fillStyle='#120304';g.beginPath();g.ellipse(ix,iy,red?2.5:3.4,red?7.2:5,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(ix-3,iy-3.4,1.9,0,7);g.fill();
+  if(red){g.strokeStyle='rgba(200,20,20,.55)';g.lineWidth=.9;for(const s of[-1,1])for(let i=-1;i<2;i++){g.beginPath();g.moveTo(s*20,i*2.2);g.quadraticCurveTo(s*15,i*4,s*11.500,i*3);g.stroke();}}g.restore();}
+ p();g.lineJoin='round';g.strokeStyle='#2a0e06';g.lineWidth=2.4;g.stroke();
+ /* ресницы: у закрытого вниз, у открытого вверх */const up=o>.35;g.lineCap='round';g.lineWidth=2.1;for(let i=-2;i<=2;i++){const x=i*7.2,y=up?-u*(1-Math.abs(i)*.16)*.99:d*(1-Math.abs(i)*.14)*.99+.5,L=up?4.6:4.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+i*1.5,y+(up?-L:L));g.stroke();}g.restore();}
+CX.screens.push(g=>{const C=CK135,now=performance.now(),dt=Math.min(.06,(now-C.l)/1000);C.l=now;
+ let m=null;if(M&&mode==='run'&&state==='play'&&!MP.ghost&&!CH.lock&&!SCR.k&&!document.body.classList.contains('cine')){const n=roomAtP();m=MON.list.find(q=>q.k==='clock'&&!q.dead&&q.ph!=='bye'&&(q.du?q.n:q.room)===n)||null;}
+ C.a=Math.max(0,Math.min(1,C.a+(m?dt*5:-dt*4)));if(m){if(C.ph!==m.ph){C.ph=m.ph;C.pw=0;C.g=1;if(m.ph==='look')try{navigator.vibrate&&TOUCH&&navigator.vibrate(70);}catch(e){}}C.t=m.t;C.mv=Math.min(1,(m.mv||0)/5);}C.g=Math.max(0,C.g-dt*2.6);if(C.a<=0){C.ph='';C.o=0;return;}
+ const ph=C.ph,look=ph==='look',tick=ph==='tick',hid=!!P.hidden,k=C.a*C.a*(3-2*C.a),tg=look?1:tick?.1+.3*Math.min(1,C.t/3.05)+(Math.sin(now/45)>.6?.05:0):0;C.o+=(tg-C.o)*Math.min(1,dt*(look?22:9));
+ const s=Math.max(.72,Math.min(1.1,H/430)),d=Math.min(3,DPR135()),pl=C.pw||(C.pw=Math.max(120,($('plate')&&$('plate').offsetWidth)||160)),sd=W>=600,x=sd?W/2+pl/2+22+45*s:W/2,y=(sd?10+48*s:(H<420?48:58)+44*s)-(1-k)*110,j=look?C.mv*3.2:tick?Math.min(1,C.t/3)*1.1:0,col=look?(hid?'#9fd0ff':'#ff3a30'):tick?'#ffb52e':'#7fe08a';
+ /* красная кайма: видно краем глаза, когда смотришь на героя */
+ if(look&&!hid){const a=Math.min(1,C.t*6)*(.5+.16*Math.sin(now/130)),e=Math.max(26,Math.min(W,H)*.13);for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[0,0,e,0,0,0,e,H],[W,0,W-e,0,W-e,0,e,H],[0,0,0,e,0,0,W,e],[0,H,0,H-e,0,H-e,W,e]]){const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,'rgba(255,24,18,'+a+')');q.addColorStop(1,'rgba(255,24,18,0)');g.fillStyle=q;g.fillRect(rx,ry,rw,rh);}}
+ g.save();g.globalAlpha*=k;g.translate(x+(Math.random()-.5)*2*j,y+(Math.random()-.5)*2*j);g.scale(s*(1+C.g*.16),s*(1+C.g*.16));
+ if(C.g>.02||look){g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(0,0,30,0,0,70);q.addColorStop(0,look?'rgba(255,50,30,'+(hid?.12:.42+C.g*.3)+')':'rgba(255,190,80,'+C.g*.4+')');q.addColorStop(1,'rgba(255,60,20,0)');g.fillStyle=q;g.fillRect(-70,-70,140,140);g.restore();}
+ g.drawImage(case135(Math.ceil(s*d*2)/2),-60,-64,120,120);
+ /* дуга: до боя прибывает, во время взгляда убывает */{const u=tick?Math.min(1,C.t/3.05):look?Math.max(0,1-C.t/2.5):1;g.lineWidth=4.2;g.lineCap='butt';g.strokeStyle=col;g.globalAlpha=k*(ph==='calm'?.75:1);g.beginPath();g.arc(0,0,35,-Math.PI/2,-Math.PI/2+Math.PI*2*u);g.stroke();g.globalAlpha=k;}
+ if(look&&!hid){g.fillStyle='rgba(180,10,10,.28)';g.beginPath();g.arc(0,0,29,0,7);g.fill();}
+ eye135(g,C.o,look,look?Math.sin(now/210)*2.2:Math.sin(now/420)*4,look?1:2);g.restore();
+ /* подпись */const tx=look?(hid?'В УКРЫТИИ НЕ ВИДИТ':'ЗАМРИ!'):tick?'СЕЙЧАС ОТКРОЕТ':'ГЛАЗ ЗАКРЫТ',fs=(look&&!hid?17:12.500)*Math.max(.92,s);g.save();g.globalAlpha*=k;g.font='700 '+fs+'px Georgia,"Times New Roman",serif';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(tx).width+20,yy=y+45*s+fs*.9,h=fs+9;g.fillStyle='rgba(20,8,6,.86)';g.beginPath();g.roundRect(x-w/2,yy-h/2,w,h,6);g.fill();g.lineWidth=1.4;g.strokeStyle=col;g.stroke();g.fillStyle=look&&!hid?'#fff':col;g.fillText(tx,x,yy+.5);g.restore();});
+function DPR135(){return window.devicePixelRatio||1;}
 
 })();
 </script>
