@@ -4578,7 +4578,7 @@ function lightLayer(t){
   const DS=lightDS();
   const dw=Math.max(2,Math.round(W*DS)),dh=Math.max(2,Math.round(H*DS));
   if(darkC.width!==dw||darkC.height!==dh){darkC.width=dw;darkC.height=dh;}
-  LD0=bqRoom()?.gala ? .982 : P.hidden?0.97:(curDark()?0.97:chRunning()?0.58:libDim());getSegs();lightMap(LD0);
+  LD0=bqRoom()?.gala ? .982 : P.hidden?0.97:(curDark()?dark130():chRunning()?0.58:libDim());getSegs();lightMap(LD0);
   const dg=darkG,k=ZOOM*DS,ox=(W/2+shX-cam.x*ZOOM)*DS,oy=(H/2+shY-cam.y*ZOOM)*DS;
   dg.setTransform(1,0,0,1,0,0);dg.globalCompositeOperation='source-over';dg.globalAlpha=1;dg.clearRect(0,0,dw,dh);
   dg.setTransform(k,0,0,k,ox,oy);dg.imageSmoothingEnabled=true;dg.drawImage(LMC,0,0,M.w*T,M.h*T);
@@ -6622,7 +6622,7 @@ drawItem=function(g,it,t){if(!ITEM_DRAW[it.id])return drawItem0(g,it,t);const li
 let burnUi=0;
 function itemsTick(dt){if(P.boost>0)P.boost=Math.max(0,P.boost-dt);
   const s=inv.hot[inv.sel];
-  if(s&&s.id==='lantern'&&!P.hidden&&(state==='play'||state==='code')){if(s.burn==null)s.burn=ITEM.lantern.burn;s.burn-=dt;burnUi+=dt;if(burnUi>0.25){burnUi=0;updBurn();}
+  if(s&&s.id==='lantern'&&!off130()&&!P.hidden&&(state==='play'||state==='code')){if(s.burn==null)s.burn=ITEM.lantern.burn;s.burn-=dt;burnUi+=dt;if(burnUi>0.25){burnUi=0;updBurn();}
     if(s.burn<=0){inv.hot[inv.sel]=null;refill(inv.sel);renderInv();showName();toast('Свеча догорела',1800);sndFizz();lmKey='';}
     else if(s.burn<12&&!s.warn){s.warn=1;toast('Свеча вот-вот погаснет…',1600);}}}
 function sndFizz(){try{noise(0.35,0.06,3200,0,1.5);tone(420,180,0.25,'sine',0.02);}catch(e){}}
@@ -27035,7 +27035,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 09:12'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 12:22'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -31380,8 +31380,10 @@ MP.ev.bk127=d=>{const R=MP.all&&MP.all[d.n],f=R&&R.furn.find(f=>f.mi===d.i);if(f
 {const _i=interactables;interactables=function(){const L=_i.apply(this,arguments);return md('x3')?L.filter(o=>!((o.t==='wardrobe'||o.t==='bed')&&o.f&&o.f.brk)):L;};
  const _h=hideTick;hideTick=function(dt){if(!md('x4'))return _h(dt);if(MP.ghost)return;if(!P.hidden){H127.ht=0;H127.hw=0;return;}H127.ht+=dt;if(H127.ht>3.6&&!H127.hw){H127.hw=1;SND.breath();}if(H127.ht<6)return;
   const f=P.hidden;P.hidden=null;if(f.k==='bed'&&P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}else{P.x=f.x+f.w/2;P.y=f.y+f.h+16;}freeNear(P.x,P.y);P.face='down';H127.ht=0;H127.hw=0;jumpscare('hide');MON.anim.push({k:'kick',f,t:0,life:.9});hurt(10,'hide',{sh:6});};}
-/* сломанный шкаф заколочен крест-накрест */
-CX.ents.push((L,t,vis)=>{if(!md('x3')||!M)return;for(const f of M.furn){if(!f.brk||!vis(f.x-10,f.x+f.w+10,f.y+f.h))continue;const bed=f.k==='bed',h=bed?24:T*1.5,x=f.x+f.w/2,y=f.y+f.h-h*.5-(bed?2:4);L.push({y:f.y+f.h+.6,lx:x,ly:f.y+f.h,f:()=>{const g=g0;g.save();g.translate(x,y);if(!bed){g.fillStyle='rgba(8,4,2,.72)';g.beginPath();g.moveTo(-3,-h*.42);g.lineTo(6,-h*.2);g.lineTo(-2,0);g.lineTo(8,h*.18);g.lineTo(0,h*.42);g.lineTo(-8,h*.15);g.lineTo(-3,-.05*h);g.lineTo(-9,-h*.2);g.closePath();g.fill();}for(const a of[.55,-.5]){g.save();g.rotate(a);const w=f.w*(bed?.86:1.02);g.fillStyle='#2a1508';g.fillRect(-w/2-1,-5.4,w+2,10.8);const q=g.createLinearGradient(0,-4,0,4);q.addColorStop(0,'#b07a42');q.addColorStop(1,'#7a4c24');g.fillStyle=q;g.fillRect(-w/2,-4.4,w,8.8);g.fillStyle='rgba(50,24,8,.5)';g.fillRect(-w/2+3,-1,w-8,.9);g.fillStyle='#d8d2c4';for(const s of[-1,1]){g.beginPath();g.arc(s*(w/2-4.5),0,1.4,0,7);g.fill();}g.restore();}g.restore();}});}});
+/* сломанный шкаф заколочен крест-накрест. Доски темнеют вместе со шкафом: раньше они светились в темноте, а сам шкаф пропадал */
+function brkArt127(g,w,h,bed){if(!bed){g.fillStyle='rgba(8,4,2,.72)';g.beginPath();g.moveTo(-3,-h*.42);g.lineTo(6,-h*.2);g.lineTo(-2,0);g.lineTo(8,h*.18);g.lineTo(0,h*.42);g.lineTo(-8,h*.15);g.lineTo(-3,-.05*h);g.lineTo(-9,-h*.2);g.closePath();g.fill();}for(const a of[.55,-.5]){g.save();g.rotate(a);const W=w*(bed?.86:1.02);g.fillStyle='#2a1508';g.fillRect(-W/2-1,-5.4,W+2,10.8);const q=g.createLinearGradient(0,-4,0,4);q.addColorStop(0,'#b07a42');q.addColorStop(1,'#7a4c24');g.fillStyle=q;g.fillRect(-W/2,-4.4,W,8.8);g.fillStyle='rgba(50,24,8,.5)';g.fillRect(-W/2+3,-1,W-8,.9);g.fillStyle='#d8d2c4';for(const s of[-1,1]){g.beginPath();g.arc(s*(W/2-4.5),0,1.4,0,7);g.fill();}g.restore();}}
+CX.ents.push((L,t,vis)=>{if(!md('x3')||!M)return;for(const f of M.furn){if(!f.brk||!vis(f.x-10,f.x+f.w+10,f.y+f.h)||fogAt(f.x+f.w/2,f.y+f.h-2)>.97)continue;const bed=f.k==='bed',h=bed?24:T*1.5,x=f.x+f.w/2,y=f.y+f.h-h*.5-(bed?2:4);L.push({y:f.y+f.h+.6,lx:x,ly:f.y+f.h-2,f:dk=>{const g=g0,e=f.w*.62+6,R=res76(),key='доски'+(bed?1:0)+Math.round(f.w)+'|'+R,A=c=>brkArt127(c,f.w,h,bed);
+ if(dk<.965)put76(g,step76(key,-e,-h*.62-6,e,h*.62+6,R,A),x,y,1);if(dk>.015){g.globalAlpha*=Math.min(1,dk);put76(g,step76(key+'т',-e,-h*.62-6,e,h*.62+6,R,c=>{A(c);c.globalCompositeOperation='source-in';c.fillStyle='rgb(3,2,4)';c.fillRect(-e-2,-h-8,e*2+4,h*2+16);}),x,y,1);}}});}});
 
 /* ---------- каждый кадр ---------- */
 const slow127=R=>{if(!R)return 0;let s=42;if(R.type==='maze'||R.type==='suites')s+=22;const d=R.exitDoor&&(R.exitDoor.st0||R.exitDoor.st);if(d==='code'||d==='power')s+=45;else if(d==='super'||d==='locked'||d==='bars')s+=22;if(R.iw>20)s+=10;return s+(MP.run?12:0);};
@@ -31601,6 +31603,76 @@ for(const[id,h]of Object.entries({
  bday:'В день рождения отеля в коридоре праздник. Можно собрать гостей самому: позвони в 001, 002 и 003. Нажми на Извилину, пока все танцуют',
  idle180:'Не трогай меню полторы минуты, и все уснут. Разбуди их касанием'})){const e=mwEgg(id);if(e)e.hint=h;else console.error('m128: нет ключа '+id);}
 {const s=document.createElement('style');s.textContent='#mwJ .kw-tag{width:min(max(500px,calc(560 * var(--px))),100%)!important}#mwJ .kw-tb{max-height:100%;overflow-y:auto;scrollbar-width:none}';document.head.appendChild(s);}
+
+/* ================= 130. УБРАТЬ ВЕЩЬ ИЗ РУК, ВИДИМОСТЬ С ТАБЛИЧКАМИ, ВОССТАНОВЛЕНИЕ КАРТИНОК ================= */
+
+/* ---------- нажал на вещь в руке — она убирается в слот, свеча при этом не горит ---------- */
+let OFF130=null;
+function off130(){return !!OFF130&&inv.hot[inv.sel]===OFF130;}
+function put130(){const s=inv.hot[inv.sel];if(!s||off130())return;OFF130=s;Foley.hand(s);
+ if(s.id==='lantern'&&!P.hidden){noise(.16,.05,2600,0,1.2);for(let i=0;i<4;i++)MON.fx.push({k:'smoke',x:P.x+(P.face==='left'?-9:9)+(Math.random()-.5)*4,y:P.y-22,vx:(Math.random()-.5)*8,vy:-16-Math.random()*10,t:0,life:.8,r:2.2+Math.random()*1.6,c:'206,200,190'});}
+ lmKey='';ppKey='';renderInv();showName();}
+function take130(){if(!off130())return false;OFF130=null;Foley.hand(inv.hot[inv.sel]);lmKey='';ppKey='';renderInv();showName();return true;}
+{const _h=held;held=function(){return off130()?null:_h();};
+ /* в обучении слот не выключаем: там учат выбирать вещь */
+ const _s=selSlot;selSlot=function(i){if(i===inv.sel&&inv.hot[i]&&mode!=='tut'){if(invIsOpen())return;if(off130())take130();else put130();return;}OFF130=null;return _s(i);};
+ const _t=invToHand;invToHand=function(p){if(p.z==='h'&&p.i===inv.sel&&off130()){take130();IV.pick={z:'h',i:p.i};renderInv();return;}OFF130=null;return _t(p);};
+ /* дверь просит ключ, а он убран в этот же слот: достаём сами, как и из соседнего */
+ const _f=fromBag;fromBag=function(id){if(off130()&&inv.hot[inv.sel].id===id){take130();return true;}const r=_f(id);if(r&&off130()){OFF130=null;renderInv();showName();}return r;};
+ const _n=showName;showName=function(){_n();if(!off130())return;const s=inv.hot[inv.sel],e=$('hname');e.textContent='Убрано: '+ITEM[s.id].name+(s.id==='lantern'&&s.burn!=null?' · осталось '+Math.max(0,Math.ceil(s.burn))+' с':'');e.classList.add('on');};
+ const _r=renderInv;renderInv=function(){_r();if(!off130())return;const i=inv.sel;for(const b of[$('hotbar').querySelectorAll('.slot')[i],$('inv')&&$('inv').querySelectorAll('.ivRow .slot')[i]])if(b){b.classList.remove('sel');b.classList.add('off130');}};
+ const _i=invInfo;invInfo=function(){_i();const p=IV.pick,bx=$('inv')&&$('inv').querySelector('.ivBtns');if(!bx||!p||p.z!=='h'||p.i!==inv.sel||!inv.hot[p.i])return;const o=off130(),sm=$('inv').querySelector('.ivName small');if(o&&sm)sm.textContent='убрано';
+  const b=document.createElement('button');b.type='button';b.textContent=o?'✋ В руку':'Убрать из рук';b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();ac();if(off130())take130();else put130();});bx.prepend(b);};
+ const st=document.createElement('style');st.textContent='.slot.off130{border-style:dashed;border-color:rgba(214,176,104,.75);background:radial-gradient(circle at 50% 30%,#1d1610,#0c0805);background-clip:padding-box}.slot.off130 canvas{opacity:.55;transform:translateY(3px) scale(.86)}.slot.off130 .burn{opacity:.6}';document.head.append(st);}
+/* клавиша 1–4 зажата: слот не мигает туда-сюда */
+addEventListener('keydown',e=>{if(e.repeat&&e.key>='1'&&e.key<='4'&&state==='play')e.stopImmediatePropagation();},true);
+
+/* ---------- таблички: комната не должна пропадать из виду ---------- */
+/* монстры с табличками ходят почти без перерыва, и мигание чернило весь экран по много раз в секунду. Мигает по-прежнему, но комнату видно всегда */
+const FL130={t:0,v:0};
+{const _u=monUpdate;monUpdate=function(dt){_u(dt);if(mode!=='run'||!(MON.dim>0)||!on127().size){FL130.v=0;return;}
+  const f=Math.max(MON.flick,MON.green),cap=curDark()?.26:.46;FL130.t-=dt;if(FL130.t<=0){FL130.t=.08+Math.random()*.09;FL130.a=Math.random()<.3?1:.25+Math.random()*.4;}
+  FL130.v+=(f*cap*FL130.a-FL130.v)*Math.min(1,dt*26);MON.dim=FL130.v;};}
+/* темнота от табличек: стены и мебель остаются слабым контуром, а не сплошной чернотой */
+const dark130=()=>{const S=mode==='run'&&on127();return S&&S.size&&(S.has('d1')||S.has('d5')||S.has('d2')||S.has('d4'))?.9:.97;};
+
+/* ---------- картинки комнат: прежнюю держим, пока новая готовится, и сразу отдаём память ---------- */
+const cut130=c=>{if(c&&c.width)c.width=c.height=0;};
+{const _r=roomStatic;roomStatic=function(R){const o=R._st;let r=null;stVer(R);
+  /* погас свет или открылась стена — чёткость та же: показываем прежнюю картинку, новая рисуется по кусочку */
+  if(o&&o.cv.width&&!roomOk(R)&&R._stK&&R._stK.split('|')[0]===roomSk().toFixed(3)&&R.n===RUN.cur){if(R._w130==null)R._w130=V76.n;if(V76.n-R._w130<140){if(!R._sg)warmRoom(R);r=o;}}
+  if(!r){r=_r(R);R._w130=null;}
+  if(R._p130&&R._p130!==R._st)cut130(R._p130.cv);R._p130=R._st;return r;};}
+
+/* ---------- видеопамять ---------- */
+/* телефон может отобрать у страницы видеопамять (свернул игру, сделал снимок экрана, нехватка памяти): все готовые картинки
+   становятся пустыми — пропадают комнаты и мебель. Замечаем это и рисуем их заново */
+/* картинки меню помнят, как их нарисовать ещё раз */
+const MN130=new Set();
+{const _p=mnPic76;mnPic76=function(L,b,fn){_p(L,b,fn);if(!L.re130)MN130.add(new WeakRef(L));L.re130=[b,fn,V4D76];};}
+function menuHeal130(){for(const r of MN130){const L=r.deref();if(!L||!L.c){if(!L)MN130.delete(r);continue;}const[b,fn,d]=L.re130,k=V4D76;V4D76=d;try{mnPic76(L,b,fn);}catch(e){}finally{V4D76=k;}}}
+const GP130={m:null,q:null,n:0,cur:-1,at:0,t:0,bad:0};
+function gpuOk130(c,x,y){try{const q=GP130.q||(GP130.q=mkC(1,1)),g=q.getContext('2d');g.clearRect(0,0,1,1);g.drawImage(c,x,y,1,1,0,0,1,1);return g.getImageData(0,0,1,1).data[3]>40;}catch(e){return true;}}
+function gpuMark130(){const c=GP130.m=mkG(16,16),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,16,16);}
+function gpuHeal130(why){GP130.n++;GP130.why=why;const S=new Set([...(M&&M.rooms||[]),...(RUN.rooms||[])]);
+ for(const R of S){if(!R)continue;if(R._st){cut130(R._st.cv);R._st=null;}R._stK='';R._sg=null;R._p130=null;R._w130=null;if(R._sh76){cut130(R._sh76);R._sh76=null;}for(const f of R.furn||[])if(f._c)f._c.at=null;}
+ cut130(AT76.c);AT76.c=null;AT76.v++;AT76.off=0;AT76.x=AT76.y=AT76.h=0;lmKey='';ppKey='';SH76=null;LOS15.dirty=true;LOS15.snap=true;
+ try{for(const s of TS79.values())cut130(s.c);TS79.clear();WARM.done.delete('щупальца');}catch(e){}
+ for(const m of[COC,typeof COI!=='undefined'?COI:null,typeof ULM!=='undefined'?ULM:null])try{m&&m.clear();}catch(e){}
+ try{ULT.wk='';}catch(e){}try{for(const k in izCache)delete izCache[k];izDone=false;}catch(e){}try{if(MA.ok)MA_ready();}catch(e){}try{V3.tags={};MW.itc=null;}catch(e){}menuHeal130();
+ for(const k of[...WARM.done])if(k.startsWith('комната')||k.startsWith('щель'))WARM.done.delete(k);
+ gpuMark130();}
+/* смотрим метку и точку пола под ногами: пол всегда непрозрачный */
+function gpuCheck130(){if(!GP130.m){gpuMark130();return;}if(!GP130.m.width||!gpuOk130(GP130.m,4,4)){gpuHeal130('метка');return;}
+ if(mode!=='run'||!M||!M.rid||state!=='play'||GP130.bad>3)return;const R=RUN.rooms[RUN.cur],S=R&&R._st;if(!S||!roomOk(R)||P.hidden)return;const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T);if(!M.g[ty]||M.g[ty][tx]!=='.'||M.rid[ty*M.w+tx]!==R.n)return;
+ const x=Math.floor((P.x-(R.off+S.lc0)*T)*S.sk),y=Math.floor((P.y-(R.oy+S.lr0)*T)*S.sk);if(x<0||y<0||x>=S.cv.width||y>=S.cv.height)return;if(!gpuOk130(S.cv,x,y)){GP130.bad++;gpuHeal130('комната');}}
+{const lost=()=>{clearTimeout(GP130.t);GP130.t=setTimeout(()=>gpuHeal130('сигнал'),60);},see=()=>{for(const t of[60,500,1800])setTimeout(gpuCheck130,t);};
+ const _m=mkG;mkG=function(w,h){const c=_m(w,h);c.addEventListener('contextrestored',lost);return c;};
+ for(const c of[cv,darkC,LMC,fogW])c.addEventListener('contextrestored',lost);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)see();});addEventListener('pageshow',see);addEventListener('focus',see);
+ /* и просто по дороге: раз в комнату и раз в восемь секунд */
+ CX.ticks.push(()=>{const n=RUN.cur,now=performance.now();if(GP130.cur===n&&now-GP130.at<8000)return;if(GP130.cur!==n){GP130.cur=n;GP130.at=now-7000;return;}GP130.at=now;gpuCheck130();});
+ setInterval(()=>{if(!document.hidden&&state!=='play')gpuCheck130();},8000);}
 
 })();
 </script>
