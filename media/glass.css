@@ -62,7 +62,7 @@ html.god-theme .pf-streak{background:#000;border-color:rgba(255,255,255,.4)}
 html.lg-win #snow-flakes{z-index:120!important}
 
 /* ===== мини-профиль на карте ===== */
-#planet-dialog .planet-dialog-inner{width:292px;min-width:0;max-width:calc(100vw - 24px);box-sizing:border-box;padding:16px 16px 14px;max-height:min(80vh,560px);overflow-x:hidden}
+#planet-dialog .planet-dialog-inner{width:292px;min-width:0;max-width:calc(100vw - 24px);box-sizing:border-box;padding:16px 16px 14px;max-height:min(84vh,620px);overflow-x:hidden}
 .planet-dialog-inner>*{position:relative}.planet-dialog-inner>.cz-bgvid{position:absolute}.planet-dialog-inner>.pd-close{position:absolute!important;z-index:6}
 .pd-avatar{width:84px;height:84px;margin:0 auto 12px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
 .pd-who{display:flex;align-items:center;gap:26px;padding:14px 12px 14px 24px;border-radius:20px;cursor:pointer;background:rgba(5,8,20,.34);border:1px solid rgba(255,255,255,.1);transition:background .2s}
@@ -86,9 +86,24 @@ html.god-theme .pd-chip,html.god-theme .pd-who{background:#000;border-color:rgba
 @media (max-width:700px){#item-float-panel{bottom:14px;padding:8px 10px;gap:6px}#item-float-panel.visible{flex-wrap:nowrap}#item-float-panel .btn{padding:8px 9px;font-size:11.5px;white-space:nowrap}#item-float-panel .ifp-title{display:none}}
 
 /* звук планеты: плашка приклеена к низу карточки, громкость видно всегда, даже если описание длинное */
-#pd-card>.pd-snd{position:sticky!important;bottom:-2px;z-index:4;padding:9px 12px 10px;border-radius:18px;background:rgba(9,12,28,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 -6px 18px rgba(0,0,8,.28)}
+#pd-card>.pd-snd{position:sticky!important;bottom:-14px;z-index:4;padding:9px 12px 10px;border-radius:18px;background:rgba(9,12,28,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 -6px 18px rgba(0,0,8,.28)}
 #pd-card>.pd-snd[hidden]{display:none}
 #pd-card .pd-volume-row{margin-top:9px;padding-top:0;border-top:0}
 #pd-card .pd-volume-row label{font-size:12px;font-weight:600;color:#e2e8f0}
 #pd-card .pd-volume-row input[type=range]{min-width:0;height:28px}
 #pd-card .volume-val{color:#fff!important;font-weight:700;min-width:38px;text-align:right}
+
+/* описание планеты */
+#pd-card .pd-comment{position:relative;padding:10px 12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.pd-ct{white-space:pre-line;max-height:7.5em;overflow:hidden}
+.pd-comment.cut:not(.open) .pd-ct{-webkit-mask:linear-gradient(#000 45%,transparent 102%);mask:linear-gradient(#000 45%,transparent 102%)}
+#pd-card.rd .pd-avatar{width:50px;height:50px;margin-bottom:8px}
+#pd-card .pd-comment.long{text-align:left;padding:11px 14px 10px}
+.pd-comment.open .pd-ct{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;animation:pdOpen calc(.24s*var(--ak,1)) ease-out}
+.pd-comment.open .pd-ct.sc{-webkit-mask:linear-gradient(#000 calc(100% - 18px),transparent);mask:linear-gradient(#000 calc(100% - 18px),transparent);padding-bottom:14px;margin-right:-6px;padding-right:6px}
+@keyframes pdOpen{from{opacity:.35}to{opacity:1}}
+.pd-more{all:unset;box-sizing:border-box;display:block;margin:6px auto -2px;padding:5px 14px;border-radius:999px;cursor:pointer;font:700 12px/1.2 inherit;font-family:inherit;color:#7cc4ff;-webkit-tap-highlight-color:transparent}
+.pd-more[hidden]{display:none}.pd-more:hover{background:rgba(255,255,255,.08)}.pd-more:focus-visible{outline:2px solid #67e8f9}
+html.ny-on:not(.lg-on):not(.god-theme) .pd-more{color:#ffd98a}html.god-theme .pd-more{color:#fff;text-decoration:underline}
+@media (max-height:520px){#planet-dialog .planet-dialog-inner{max-height:calc(100vh - 16px);padding-top:12px}#pd-card .pd-avatar{display:none}.pd-who{padding-top:8px;padding-bottom:8px;margin-right:34px}.pd-chips{margin:7px 0}.pd-ct{max-height:4.5em}
+#pd-card>.pd-snd{display:flex;align-items:center;gap:10px;padding:5px 10px}#pd-card>.pd-snd[hidden]{display:none}#pd-card .pd-volume-row{flex:1;min-width:0;margin:0}#pd-card .pd-volume-row label{display:none}.pd-sound-badge{white-space:nowrap}}

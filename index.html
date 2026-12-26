@@ -1962,7 +1962,7 @@ html.god-theme .ed-save{background:rgba(0,0,0,.96)}
 <div class="pd-id"><div class="pd-nick" id="pd-username-text"></div><div class="pd-handle" id="pd-handle"></div></div>
 </div>
 <div class="pd-chips" id="pd-chips"></div>
-<div class="pd-comment" id="pd-comment" style="display:none"></div>
+<div class="pd-comment" id="pd-comment" style="display:none"><div class="pd-ct" id="pd-ct"></div><button type="button" class="pd-more" id="pd-more" aria-expanded="false" hidden onclick="pdMore()">Читать дальше</button></div>
 <div class="pd-no-comment" id="pd-no-comment">Комментарий не добавлен</div>
 <div class="pd-snd" id="pd-snd">
 <div style="text-align:center">
@@ -3114,7 +3114,7 @@ const SPRITE=(()=>{
 })();
 function getAnimClass(anim){const m={'float':'anim-float','pulse':'anim-pulse','spin':'anim-spin','wobble':'anim-wobble','bounce':'anim-bounce','sway':'anim-sway','none':'anim-none'};return m[anim]||'anim-float';}
 function createDecoEl(deco){const isOwner=currentUser?.id===deco.user_id;const isRealAdmin=currentProfile?.role==='admin'&&!testRestrictions;const glow=deco.glow_color||'rgba(255,255,255,0.3)';const orbitR=deco.orbit_radius||0;const canManage=isOwner||isRealAdmin;const owner=usersCache.find(u=>u.id===deco.user_id);function makeContent(){const img=document.createElement('img');img.className=getAnimClass(deco.animation||'float');img.loading='lazy';img.decoding='async';img.style.cssText='display:block;object-fit:contain;width:'+deco.size+'px;height:'+deco.size+'px;filter:drop-shadow(0 0 8px '+glow+');margin:0 auto';if(!window.__BOT)SPRITE.put(img,deco.image_url,+deco.size||0,glow,8);const els=[img];if(deco.name){const lbl=document.createElement('div');lbl.style.cssText='text-align:center;font-size:10px;color:rgba(255,255,255,0.85);margin-top:2px;white-space:nowrap;pointer-events:none';lbl.textContent=deco.name;els.push(lbl);}const auth=document.createElement('div');auth.style.cssText='text-align:center;font-size:9px;color:#94a3b8;pointer-events:none';auth.textContent=owner?.username||'?';auth.className='pl-nick';auth.dataset.uid=deco.user_id||'';auth.dataset.name=owner?.username||'?';auth.dataset.ts='';els.push(auth);return els;}if(orbitR>0){const orbitEl=document.createElement('div');orbitEl.dataset.decoId=deco.id;orbitEl.style.cssText='position:absolute;left:'+(+deco.x_pos)+'px;top:'+(+deco.y_pos)+'px;width:0;height:0;pointer-events:none;z-index:2';orbitEl.classList.add('orbit-wrap');const inner=document.createElement('div');inner.className='orbit-inner';inner.setAttribute('data-deco-inner',deco.id);inner.style.position='absolute';inner.style.left='0';inner.style.top='0';inner.style.pointerEvents=canManage?'all':'none';if(canManage)inner.style.cursor='pointer';makeContent().forEach(el=>inner.appendChild(el));if(canManage)inner.addEventListener('click',e=>{e.stopPropagation();if(itemDrag.active)return;showFloatPanel('deco',deco.id);});orbitEl.appendChild(inner);orbitItems.push({el:orbitEl,radius:orbitR,durationMs:orbitSpeedToDurationMs(deco.orbit_speed||5),start:performance.now()});return orbitEl;}const wrap=document.createElement('div');wrap.dataset.decoId=deco.id;wrap.setAttribute('data-deco-inner',deco.id);wrap.style.cssText='position:absolute;z-index:2;left:'+(+deco.x_pos)+'px;top:'+(+deco.y_pos)+'px;transform:translate(-50%,-50%);text-align:center;display:flex;flex-direction:column;align-items:center;pointer-events:'+(canManage?'all':'none');if(canManage)wrap.style.cursor='pointer';makeContent().forEach(el=>wrap.appendChild(el));if(canManage)wrap.addEventListener('click',e=>{e.stopPropagation();if(itemDrag.active)return;showFloatPanel('deco',deco.id);});return wrap;}
-  function showPlanetDialog(planet,wrapEl){if(activeAudio){activeAudio.pause();activeAudio=null;}currentPlanetSound=planet.sound_url||null;document.getElementById('pd-avatar').src=planet.image_url;pdWho(planet);const commentEl=document.getElementById('pd-comment'),noEl=document.getElementById('pd-no-comment');if(planet.comment&&planet.comment.trim()){commentEl.textContent=planet.comment;commentEl.style.display='block';noEl.style.display='none';}else{commentEl.style.display='none';noEl.style.display='block';}const soundEl=document.getElementById('pd-sound-badge');const volRow=document.getElementById('pd-volume-row');if(planet.sound_url){soundEl.style.display='inline-flex';soundEl.textContent='🔊 Нажми для звука';const vol=planet.sound_volume!=null?planet.sound_volume:planetSoundVolume;volRow.style.display='flex';document.getElementById('pd-volume-slider').value=vol;document.getElementById('pd-volume-val').textContent=Math.round(vol*100)+'%';planetSoundVolume=vol;if(bgMusicAudio&&!bgMusicAudio.paused)bgMusicAudio.volume=bgMusicVolume*0.15;try{activeAudio=new Audio(planet.sound_url);activeAudio.volume=vol;activeAudio.play().then(()=>{soundEl.textContent='🔊 Играет...';}).catch(()=>{soundEl.textContent='🔊 Нажми для звука';});activeAudio.onended=()=>{soundEl.textContent='🔊 Нажми снова';if(bgMusicAudio)bgMusicAudio.volume=bgMusicVolume;};}catch(e){}}else{soundEl.style.display='none';volRow.style.display='none';}const dialog=document.getElementById('planet-dialog');dialog.style.display='block';pdAt=wrapEl;pdPlace();setTimeout(pdPlace,420);}
+  function showPlanetDialog(planet,wrapEl){if(activeAudio){activeAudio.pause();activeAudio=null;}currentPlanetSound=planet.sound_url||null;document.getElementById('pd-avatar').src=planet.image_url;pdWho(planet);const commentEl=document.getElementById('pd-comment'),noEl=document.getElementById('pd-no-comment');if(planet.comment&&planet.comment.trim()){document.getElementById('pd-ct').textContent=planet.comment.trim().replace(/\n{3,}/g,'\n\n');commentEl.style.display='block';noEl.style.display='none';}else{commentEl.style.display='none';noEl.style.display='block';}const soundEl=document.getElementById('pd-sound-badge');const volRow=document.getElementById('pd-volume-row');if(planet.sound_url){soundEl.style.display='inline-flex';soundEl.textContent='🔊 Нажми для звука';const vol=planet.sound_volume!=null?planet.sound_volume:planetSoundVolume;volRow.style.display='flex';document.getElementById('pd-volume-slider').value=vol;document.getElementById('pd-volume-val').textContent=Math.round(vol*100)+'%';planetSoundVolume=vol;if(bgMusicAudio&&!bgMusicAudio.paused)bgMusicAudio.volume=bgMusicVolume*0.15;try{activeAudio=new Audio(planet.sound_url);activeAudio.volume=vol;activeAudio.play().then(()=>{soundEl.textContent='🔊 Играет...';}).catch(()=>{soundEl.textContent='🔊 Нажми для звука';});activeAudio.onended=()=>{soundEl.textContent='🔊 Нажми снова';if(bgMusicAudio)bgMusicAudio.volume=bgMusicVolume;};}catch(e){}}else{soundEl.style.display='none';volRow.style.display='none';}const dialog=document.getElementById('planet-dialog');dialog.style.display='block';pdAt=wrapEl;pdText();pdPlace();setTimeout(pdPlace,420);}
 function playPlanetSound(){if(!currentPlanetSound)return;if(activeAudio)activeAudio.pause();const badge=document.getElementById('pd-sound-badge');if(bgMusicAudio)bgMusicAudio.volume=bgMusicVolume*0.15;try{activeAudio=new Audio(currentPlanetSound);activeAudio.volume=planetSoundVolume;activeAudio.play();badge.textContent='🔊 Играет...';activeAudio.onended=()=>{badge.textContent='🔊 Нажми снова';if(bgMusicAudio)bgMusicAudio.volume=bgMusicVolume;};}catch(e){}}
 /* мини-профиль: рамка, ник, фон, уровень, огонёк и ачивки хозяина планеты */
 let pdAt=null,pdTok=0;
@@ -3123,6 +3123,20 @@ function pdPlace(){
   const w=c.offsetWidth,h=c.offsetHeight,r=pdAt.getBoundingClientRect(),fp=document.getElementById('item-float-panel'),low=fp&&fp.classList.contains('visible')?fp.offsetTop-10:innerHeight-(innerWidth<700?84:12);
   let x=r.right+12;if(x+w>innerWidth-8)x=r.left-w-12;if(x<8||innerWidth<700)x=innerWidth<700?(innerWidth-w)/2:Math.max(8,Math.min(innerWidth-w-8,x));
   const y=Math.max(8,Math.min(innerWidth<700?r.bottom+10:r.top,low-h));d.style.left=Math.round(x)+'px';d.style.top=Math.round(y)+'px';
+}
+/* описание: короткое — по центру, длинное — абзацем слева, первые строки и кнопка «Читать дальше» */
+function pdText(){
+  const c=document.getElementById('pd-comment'),t=document.getElementById('pd-ct'),b=document.getElementById('pd-more');if(!t)return;
+  const s=t.textContent;c.classList.remove('open','cut');t.classList.remove('sc');document.getElementById('pd-card').classList.remove('rd');t.style.maxHeight='';t.scrollTop=0;c.classList.toggle('long',s.length>84||s.includes('\n'));
+  b.hidden=true;b.textContent='Читать дальше';b.setAttribute('aria-expanded','false');const cut=t.scrollHeight>t.clientHeight+3;b.hidden=!cut;c.classList.toggle('cut',cut);
+}
+function pdMore(){
+  const card=document.getElementById('pd-card'),c=document.getElementById('pd-comment'),t=document.getElementById('pd-ct'),b=document.getElementById('pd-more'),on=!c.classList.contains('open');
+  c.classList.toggle('open',on);card.classList.toggle('rd',on);b.textContent=on?'Свернуть':'Читать дальше';b.setAttribute('aria-expanded',on?'true':'false');t.scrollTop=0;t.style.maxHeight='';
+  if(on){/* раскрываем ровно настолько, чтобы карточка влезла на экран: листается сам текст, а не вся карточка */
+    const full=t.scrollHeight,mx=parseFloat(getComputedStyle(card).maxHeight)||innerHeight*.84;t.style.maxHeight='0px';const rest=card.scrollHeight+2;t.style.maxHeight=Math.round(Math.max(96,Math.min(full,mx-rest)))+'px';t.classList.toggle('sc',full>Math.max(96,mx-rest)+2);}
+  else t.classList.remove('sc');
+  pdPlace();
 }
 async function pdWho(planet){
   const tok=++pdTok,uid=planet.user_id,p=usersCache.find(u=>u.id===uid)||{id:uid,username:planet.username},E=id=>document.getElementById(id);
@@ -15898,10 +15912,10 @@ window.freshProfileThrottled=function(){
 })();
 </script>
 <link rel="stylesheet" href="media/performance.css?v=3">
-<link rel="stylesheet" href="media/glass.css?v=4">
-<link rel="stylesheet" href="media/skins.css?v=2">
+<link rel="stylesheet" href="media/glass.css?v=5">
+<link rel="stylesheet" href="media/skins.css?v=3">
 <script src="media/glass.js?v=3" defer></script>
-<script src="media/tabs.js?v=2" defer></script>
+<script src="media/tabs.js?v=3" defer></script>
 <script src="media/performance.js?v=3" defer></script>
 <script src="media/perfguard.js?v=3" defer></script>
 <link rel="stylesheet" href="media/hotel-release.css?v=2">

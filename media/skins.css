@@ -44,10 +44,7 @@ html.lg-on.lg-light:not(.god-theme) .tp{background:linear-gradient(180deg,rgba(2
 html.lg-light .tp-lens.t-g{background:radial-gradient(100% 70% at 50% 112%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),rgba(255,255,255,.12);box-shadow:0 0 0 4px rgba(255,255,255,.3),0 0 0 4.5px rgba(20,30,70,.06),0 12px 26px -4px rgba(20,30,70,.4)}
 
 /* на светлом стекле надписи тёмные; тёмные островки (шапка лавки, экран радио, карточка товара, админка) остаются тёмными */
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#admin-panel,.lv-card,.lv-hero,.rd-lcd,.modal.cz-has-bg,.tablet-app-icon){--text-main:#fff;--text-dim:rgba(235,235,245,.72);--glass-bg:rgba(118,118,128,.2);--glass-border:rgba(255,255,255,.12);--ios-fill:rgba(118,118,128,.24);--ios-fill2:rgba(120,120,128,.36);--ios-l2:rgba(235,235,245,.72);--ios-l3:rgba(235,235,245,.42);--ios-sep:rgba(84,84,88,.6);--star-gold:#ffd60a;--glow-cyan:#409cff;color:#fff}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel.lgx-w{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 45%),rgba(20,24,42,.8)!important}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel .tp-on,html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lv-card .tp-on{--tp-ink:#7cc4ff;--tp-off:rgba(235,235,245,.72);background:rgba(255,255,255,.07)!important}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#admin-panel,.lv-card) .tp{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1))}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lv-hero,.rd-lcd,.modal.cz-has-bg,.tablet-app-icon){--text-main:#fff;--text-dim:rgba(235,235,245,.72);--glass-bg:rgba(118,118,128,.2);--glass-border:rgba(255,255,255,.12);--ios-fill:rgba(118,118,128,.24);--ios-fill2:rgba(120,120,128,.36);--ios-l2:rgba(235,235,245,.72);--ios-l3:rgba(235,235,245,.42);--ios-sep:rgba(84,84,88,.6);--star-gold:#ffd60a;--glow-cyan:#409cff;color:#fff}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .rd-lcd{background:linear-gradient(180deg,#0d1430,#070b1e)!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#settings-popup h4,#quality strong,.modal:not(.cz-has-bg) h2,.ml-hd b,.rd-brand,.modal:not(.cz-has-bg) #profile-nick-text,.lk-ct b,.ml-subj,.s2-rh,.s2-n b,.s2-ft b,.s2-chip b,.s2-more summary,.sk-c i,.tablet-installed-title,.lk-mi span,.lk-mprev span,.pd-username,.store-title,.stars-name){color:#0d1326!important;-webkit-text-fill-color:#0d1326!important;text-shadow:none!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#quality p,.lk-ct small,.lv-slot .lv-num,.ml-tag,.s2-d span,.s2-rh small,.s2-n small,.s2-ft small,.s2-chip,.ml-hint,.sk-c small,.us-row,.us-h,.us-note,.sn-n,.lv-soon~.lv-locktxt){color:rgba(28,36,62,.78)!important}
@@ -63,7 +60,7 @@ html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lk-top{background:linear-g
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #quality div.tp-on{background:rgba(30,42,90,.1)!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lv-slot,.store-row,.stars-row,.ml-row,.ml-vb,.s2-chip,.s2-frz,.s2-more,.tablet-installed-wrap){--card:rgba(255,255,255,.42)}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lv-slot,.s2-chip){background-color:rgba(255,255,255,.42)!important}
-html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(input:not([type=range]):not([type=checkbox]),textarea,select):not(#admin-panel *):not(.lv-card *){color:#0d1326!important;background-color:rgba(255,255,255,.55)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(input:not([type=range]):not([type=checkbox]),textarea,select){color:#0d1326!important;background-color:rgba(255,255,255,.55)!important}
 html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.ml-box,.tablet-shell,.modal,.rd-box) ::placeholder{color:rgba(28,36,62,.5)!important}
 
 /* светлое стекло: переписка и новости */
@@ -135,3 +132,91 @@ html:not(.lg-on):not(#_) .lgx-w.lg-fly:not(.cz-has-bg){background-color:rgba(6,1
 html.god-theme:not(#_) .lgx-w.lg-fly:not(.cz-has-bg){background-color:rgba(0,0,0,.6)!important}
 /* заголовок с тенью перекрывал крестик, и в «Космосе» окно не закрывалось */
 .modal>.modal-close{z-index:6}
+
+/* >>> светлое стекло везде */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lgx-w:not(.cz-has-bg):not(.lg-fly){background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 30%,rgba(255,255,255,0) 55%),rgba(245,248,255,var(--lg-la))!important}
+html[data-quality=eco].lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lgx-w:not(.cz-has-bg):not(.lg-fly){background-color:#e9eefb!important}
+/* шапка и круглые кнопки: белое матовое стекло, тёмные значки */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__){--lg-la:calc(1 - .1*var(--lg-t) - .34*var(--lg-t)*var(--lg-t)*var(--lg-t))!important;--lg-lb:calc(.96 - .14*var(--lg-t) - .2*var(--lg-t)*var(--lg-t))}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#bottom-left .hd-orb,.hd-pad,#topbar-right)::before,html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #comm-btn .lk-orb{background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0) 60%),rgba(232,238,252,var(--lg-lb))!important;
+  box-shadow:0 8px 20px -7px rgba(0,0,14,.55),0 1px 3px rgba(0,0,14,.25)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #bottom-left .hd-orb{color:#22305c}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #bottom-left .hd-add{color:#5b34c9}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #bottom-left .hd-orb .hd-ic{filter:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#bottom-left .hd-orb,.hd-pad,#topbar-right)::after,html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #comm-btn .lk-orb::after{opacity:.35!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #comm-btn .lk-orb::before{opacity:.25}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lk-orbit::before{border-color:rgba(70,90,200,.4)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right :is(.hd-chip,.sk-btn,.ub-n){color:#1a2444}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right :is(.sk-btn,#user-badge.user-badge-btn){background:rgba(30,42,90,.08);box-shadow:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right :is(.sk-btn,#user-badge.user-badge-btn,.hd-chip):hover{background-color:rgba(30,42,90,.16)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right .hd-set{color:#0a5fd6}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right .hd-radio{color:#b0246e}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right .hd-out{color:#c2184b}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right .hd-gold{color:#8a5200;background:rgba(251,191,36,.24);box-shadow:inset 0 0 0 1px rgba(180,110,0,.4)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right .hd-go{color:#fff}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right .ub-l{color:#0a5fd6}
+@media (max-width:600px){html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right #user-badge .ub-l{color:#fff;background:linear-gradient(135deg,#0b6fd8,#5b54e0);box-shadow:0 0 0 1.5px #fff}}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) body:has(#settings-popup.open) .hd-set{background-color:rgba(10,95,214,.14);box-shadow:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #toast{color:#0d1326!important;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.1) 60%),rgba(236,241,253,.93)!important;border:1px solid rgba(255,255,255,.8)!important;box-shadow:0 10px 28px rgba(0,0,0,.4)!important}
+
+/* панель под планетой */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.item-float-panel,.item-float-panel .ifp-title){color:#0d1326!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .item-float-panel .btn{color:#0d1326!important;background:rgba(255,255,255,.62)!important;border-color:rgba(20,30,70,.12)!important;box-shadow:inset 0 1px 0 #fff,0 1px 4px rgba(20,30,70,.16)!important;text-shadow:none!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .item-float-panel .btn.danger{color:#c2184b!important;background:rgba(255,226,232,.85)!important}
+
+/* мини-профиль */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #pd-card:not(.cz-has-bg) .pd-snd{background:#f3f6fe;border-color:rgba(20,30,70,.12);box-shadow:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #pd-card:not(.cz-has-bg) :is(.pd-volume-row label,.volume-val,.pd-comment){color:#0d1326!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #pd-card:not(.cz-has-bg) .pd-sound-badge{color:#8a5200;border-color:rgba(180,110,0,.4)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #pd-card:not(.cz-has-bg) .pd-more{color:#0a5fd6}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #pd-card .pd-no-comment{opacity:.9}
+
+/* крестики */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.modal-close,.ml-x,.sk-x,.rd-x,.pd-close,.lv-x,.tablet-close,.adm-hb:not(.adm-wide)):not(.cz-has-bg>*){background:rgba(30,42,90,.12)!important;color:#1a2444!important;text-shadow:none!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.modal-close,.ml-x,.sk-x,.rd-x,.pd-close,.lv-x,.tablet-close):not(.cz-has-bg>*):hover{background:rgba(30,42,90,.22)!important;color:#0d1326!important}
+
+/* кнопки окон и админки */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#admin-panel,.lv-card,.rfa-box,.ach-box) .btn:not(.primary):not(.danger):not(.success){color:#0d1326!important;background:rgba(255,255,255,.6)!important;box-shadow:inset 0 1px 0 #fff,0 1px 4px rgba(20,30,70,.16)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#admin-panel,.lv-card,.modal:not(.cz-has-bg),.tablet-shell,.ml-box,.sk-box,.rd-box) .btn.danger{color:#b3123c!important;background:rgba(255,220,228,.9)!important;box-shadow:inset 0 0 0 1px rgba(190,20,60,.18)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#admin-panel,.lv-card,.modal:not(.cz-has-bg),.tablet-shell,.ml-box,.sk-box,.rd-box) .btn.success{color:#0b6b32!important;background:rgba(208,245,220,.92)!important;box-shadow:inset 0 0 0 1px rgba(10,120,50,.18)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel .btn.visit-per.on,html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel .btn.visit-per.active{color:#0a5fd6!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel{color:#0d1326}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel :is(b,b>span,.adm-t,h3,h4){-webkit-text-fill-color:currentColor;text-shadow:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #admin-panel :is(.adm-hd,.adm-head) *{color:#0d1326!important;-webkit-text-fill-color:#0d1326!important;background-image:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(input,select,textarea){color-scheme:light}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .volume-val:not(.cz-has-bg *){color:#0a5fd6!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #cz-note{color:#8a5200!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.ml-tabs,.modal-tabs,.am-tabs):not(.tp-on)>*{color:rgba(28,36,62,.78)!important;background:rgba(30,42,90,.1)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__):not(#___):not(#____) .modal.cz-has-bg :is(.level-badge,.level-badge span){color:#8fd0ff!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right .sk-btn b{color:#a34700}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #topbar-right .sk-ice{color:#0a5fd6}
+
+/* огонёк */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .sk-h{color:#0d1326!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .sk-c:not(.on):not(.done){background:rgba(30,42,90,.08)}
+
+/* карточка товара и достижения */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lv-card{color:#0d1326;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 40%),#e6ecfa!important;border-color:rgba(255,255,255,.8)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.lv-dname,.lv-card h3,.lv-card b){color:#0d1326;-webkit-text-fill-color:currentColor;text-shadow:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .modal:not(.cz-has-bg) .ach-box{background:rgba(255,255,255,.5);border-color:rgba(20,30,70,.12);box-shadow:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .modal:not(.cz-has-bg) :is(.ach-head,.ach-pref,.ach-info,.ach-info b){color:#0d1326}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .modal:not(.cz-has-bg) .ach-info{background:rgba(255,255,255,.55);border-color:rgba(20,30,70,.1)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .modal:not(.cz-has-bg) .ach-st{color:rgba(28,36,62,.76)}html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .modal:not(.cz-has-bg) .ach-rw{color:#0a5fd6}
+
+/* рисование на карте */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#brush-dock,#br-menu,.br-upbox){color:#0d1326;background:rgba(238,243,254,.93);border-color:rgba(255,255,255,.85);box-shadow:0 10px 36px rgba(0,0,0,.45)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #br-menu button{color:#0d1326;background:rgba(255,255,255,.6);border-color:rgba(20,30,70,.1)}html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #br-menu em{color:rgba(28,36,62,.76)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.br-b,.br-t){background:rgba(30,42,90,.08);border-color:rgba(20,30,70,.1)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(.br-b.on,.br-t.on){background:rgba(10,95,214,.16);border-color:#0a5fd6}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#br-text,#br-font,#br-fx,#br-upn){color:#0d1326;background:#fff;border-color:rgba(20,30,70,.18)}html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) :is(#br-font,#br-fx) option{background:#fff;color:#0d1326}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .br-q{color:rgba(28,36,62,.78)}html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .br-ar{color:#0d1326;border-color:rgba(10,95,214,.5);background:rgba(10,95,214,.08)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .br-sw{border-color:rgba(20,30,70,.28)}html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .br-sw.on{border-color:#fff;box-shadow:0 0 0 2.5px #0a5fd6}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .br-prev{background:#1b2340}
+
+/* громкость на ПК, подсказки */
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #mvol-pop{color:#0d1326;background:rgba(238,243,254,.96);border-color:rgba(255,255,255,.85)}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #placing-hint{color:#0d1326;background:rgba(238,243,254,.95);border-color:rgba(255,255,255,.85);text-shadow:none}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) #br-size{accent-color:#0a5fd6;color-scheme:light}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lv-card .lv-btn:not(.big):not(.red){color:#0d1326!important;background:rgba(30,42,90,.1)!important;box-shadow:inset 0 0 0 1px rgba(20,30,70,.12)!important}
+html.lg-on.lg-light:not(.god-theme):not(#_):not(#__) .lv-card :is(.lv-ddesc,.lv-kind,.lv-cap,.lv-note){color:rgba(28,36,62,.8)}
+/* <<< светлое стекло везде */

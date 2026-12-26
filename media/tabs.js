@@ -27,6 +27,8 @@ function make(el, sel) {
 /* где сейчас выбранная вкладка */
 function sync(g, first) {
   if (!g.el.isConnected) { live.delete(g); return; }
+  /* окно закрыто: вкладок не видно, но подложку не снимаем — иначе при новом открытии она пропадала */
+  if (g.ok && !g.el.offsetWidth) { g.hid = true; return; } if (g.hid) { g.hid = false; g.snap = true; }
   const it = items(g), on = it.filter(ACT);
   if (it.length < 2 || on.length !== 1) { if (g.ok) { g.ok = false; g.el.classList.remove('tp-on'); g.pill.remove(); it.forEach(e => { e.removeAttribute('data-tp'); e.removeAttribute('data-tph'); }); } if (it.length) g.cur = null; live.add(g); return; }
   if (!g.ok) { g.ok = true; g.el.classList.add('tp-on'); g.el.appendChild(g.pill); g.snap = true; } else if (g.pill.parentNode !== g.el) g.el.appendChild(g.pill);
@@ -114,7 +116,7 @@ document.addEventListener('click', e => { if (e.isTrusted && swallow && performa
 
 /* ---------- слежение ---------- */
 const mo = new MutationObserver(rs => { const s = new Set(); for (const r of rs) { if (r.type === 'attributes' && (r.target.__tp || r.target.classList.contains('tp'))) continue; const el = r.target.__tp ? r.target : r.target.parentElement; if (el && el.__tp && !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(n => n.classList && n.classList.contains('tp')))) s.add(el.__tp); } for (const g of s) sync(g); });
-const ro = new ResizeObserver(es => { for (const e of es) { const g = e.target.__tp; if (g && !(drag && drag.g === g)) { const b = g.cur && g.cur.isConnected && box(g.cur); if (!b || !b.w || !g.t || b.w !== g.t.w || b.x !== g.t.x || b.y !== g.t.y || b.h !== g.t.h) { g.snap = !g.liftT; sync(g); } } } });
+const ro = new ResizeObserver(es => { for (const e of es) { const g = e.target.__tp; if (g && !(drag && drag.g === g)) { const b = g.cur && g.cur.isConnected && box(g.cur); if (!b || !b.w || g.hid || !g.ok || !g.t || b.w !== g.t.w || b.x !== g.t.x || b.y !== g.t.y || b.h !== g.t.h) { g.snap = !g.liftT; sync(g); } } } });
 let pend = 0;
 function scan() { pend = 0;
   for (const g of live) if (!g.el.isConnected) { if (g.ok && g.s.w && g.n) last.set(g.key, { b: Object.assign({}, g.s), t: performance.now(), n: g.n }); live.delete(g); }
