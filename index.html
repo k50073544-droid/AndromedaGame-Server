@@ -4235,6 +4235,17 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     const onPvi=async e=>{
       if(e.source!==iframe.contentWindow&&e.source!==frameWin)return;
       if(e.data?.type==='pvi-stars-ask'){const p=currentUser?currentProfile:null;toGame({type:'pvi-stars',blue:p?p.xp||0:null,need:p?xpNeededForLevel(p.level||1):0,gold:(p||currentGuestData)?.gold_stars||0});return;}
+      if(e.data?.type==='pvi-run'){ /* начало уровня и отчёт о бое: звёзды считает сервер, игра присылает только убийства и волны */
+        const d=e.data,op=String(d.op||''),I=v=>Math.max(0,Math.min(99999,Math.floor(Number(v)||0)));let r=null;
+        const fn={state:'pvi_state',start:'pvi_start',report:'pvi_report'}[op];
+        if(fn&&currentUser)try{
+          const q=await sb.rpc(fn,op==='state'?{}:op==='start'?{p_level:I(d.level)}:{p_run:String(d.run||''),p_kills:I(d.kills),p_waves:I(d.waves),p_end:d.end==='win'||d.end==='lose'?d.end:null});
+          if(!q.error)r=q.data;
+        }catch(_){}
+        toGame({type:'pvi-run-result',id:d.id,r});
+        if(op==='report'&&r&&(r.blue>0||r.gold>0)){const p=await freshProfileThrottled();if(p){currentProfile=p;refreshTabletHeader();}}
+        return;
+      }
       if(e.data?.type!=='pvi-ask')return;
       let ok=null;try{const r=await sb.rpc('site_is_admin');if(!r.error)ok=r.data===true;}catch(_){}
       toGame({type:'pvi-pass',ok,user:!!currentUser});
