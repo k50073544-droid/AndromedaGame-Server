@@ -27035,7 +27035,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 20:00'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 20:09'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -32576,6 +32576,16 @@ CX.screens.push(g=>{const C=CK135,now=performance.now(),dt=Math.min(.06,(now-C.l
  eye135(g,C.o,look,look?Math.sin(now/210)*2.2:Math.sin(now/420)*4,look?1:2);g.restore();
  /* подпись */const tx=look?(hid?'В УКРЫТИИ НЕ ВИДИТ':'ЗАМРИ!'):tick?'СЕЙЧАС ОТКРОЕТ':'ГЛАЗ ЗАКРЫТ',fs=(look&&!hid?17:12.500)*Math.max(.92,s);g.save();g.globalAlpha*=k;g.font='700 '+fs+'px Georgia,"Times New Roman",serif';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(tx).width+20,yy=y+45*s+fs*.9,h=fs+9;g.fillStyle='rgba(20,8,6,.86)';g.beginPath();g.roundRect(x-w/2,yy-h/2,w,h,6);g.fill();g.lineWidth=1.4;g.strokeStyle=col;g.stroke();g.fillStyle=look&&!hid?'#fff':col;g.fillText(tx,x,yy+.5);g.restore();});
 function DPR135(){return window.devicePixelRatio||1;}
+
+
+/* ================= 136. КНИГА С КОДОМ: из неё торчит карточка — видно на полке, но сама не светится =================
+   Раньше книга мерцала и вспыхивала искрой даже в темноте, а среди красных корешков терялась. */
+drawBookClue=function(g,x,y,t,dk){g.save();g.translate(x,y);
+ /* корешок чуть выдвинут вперёд */g.fillStyle='rgba(0,0,0,.55)';g.fillRect(-4,-6.4,9.4,14.4);const b=g.createLinearGradient(-4.2,0,4.2,0);b.addColorStop(0,'#3a0e10');b.addColorStop(.4,'#8a2a24');b.addColorStop(1,'#2a0808');g.fillStyle=b;g.fillRect(-4.2,-7.2,8.4,14.4);g.fillStyle='#c79a52';g.fillRect(-4.2,-5.8,8.4,.8);g.fillRect(-4.2,5.4,8.4,.8);
+ /* библиотечная карточка */g.rotate(-.11);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(-4.3,-3.2,10.2,11.6);const c=g.createLinearGradient(0,-4,0,7.5);c.addColorStop(0,'#fbf1d6');c.addColorStop(1,'#dcc794');g.fillStyle=c;g.fillRect(-5,-4,10,11.4);g.strokeStyle='#5a3a18';g.lineWidth=.7;g.strokeRect(-5,-4,10,11.4);
+ g.fillStyle='#a3281f';g.fillRect(-5,-4,10,1.7);g.save();g.translate(0,1.1);star5(g,2.7,1.15);g.fill();g.restore();g.strokeStyle='rgba(70,46,20,.7)';g.lineWidth=.6;g.beginPath();g.moveTo(-3.4,4.7);g.lineTo(3.4,4.7);g.moveTo(-3.4,6.1);g.lineTo(1.6,6.1);g.stroke();
+ /* та же темнота, что и на полке за книгой */if(dk>.01){g.fillStyle='rgba(0,0,0,'+dk+')';g.fillRect(-5.5,-4.5,11,12.4);g.rotate(.11);g.beginPath();g.rect(-4.4,-7.4,8.8,4.2);g.fill();}g.restore();};
+{const _i=drawItem;drawItem=function(g,it,t){if(it.id!=='clue'||!it.book||!M||mode==='menu')return _i(g,it,t);let f=it.f136;if(!f||!M.furn.includes(f))f=it.f136=M.furn.find(q=>it.x>=q.x&&it.x<=q.x+q.w&&it.y>=q.y-1&&it.y<=q.y+q.h+1);if(!f)return _i(g,it,t);const dk=dkF120(f,it.x);if(dk>.96)return;const v=LOS15.ok?see120(f,it.x):1;if(v<.012)return;g.save();if(v<.3)g.globalAlpha*=v/.3;drawBookClue(g,it.x,it.y-(it.lift||T*.75)-4,t,dk);g.restore();};}
 
 })();
 </script>
