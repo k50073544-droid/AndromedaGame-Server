@@ -72,7 +72,7 @@ async function build(){const id=++building;try{await Promise.all([document.fonts
   for(const n of['rock0','rock3','rock6'])pic(n,n,-.9,.75,.5);pic('toS','toS',-1.05,.42,.92);pic('toD','toD',-1.05,.42,.92);
   pic('coin','coin',-.767,.767,.98);sprite('flagS',0,0,118,79,g=>g.drawImage(IMG.flagS,0,0,118,79));sprite('flagA',0,0,88,55,g=>g.drawImage(IMG.flagA,0,0,88,55));
   prog=.96;await frame();
-  sprite('smoke',-40,-40,80,80,g=>{for(let i=0;i<15;i++){const a=i*2.4,r=(i%5)*5;glow(g,cos(a)*r,sin(a)*r*.9,15+i%4*5,i%3?'58,56,58':'92,88,86',.24);}},.8);
+  sprite('smoke',-40,-40,80,80,g=>{const b=(x,y,r,c,a)=>{g.fillStyle=rad(g,x,y,0,r,['rgba('+c+','+a+')',[.55,'rgba('+c+','+a*.85+')'],[.8,'rgba('+c+','+a*.35+')'],'rgba('+c+',0)']);g.fillRect(x-r,y-r,r*2,r*2);};for(let i=0;i<9;i++){const a=i*2.4,r=9+(i%3)*6;b(cos(a)*r,sin(a)*r*.9,15+i%3*3,'30,28,29',.85);}for(let i=0;i<6;i++){const a=i*1.1+2.6,r=8+(i%3)*5;b(cos(a)*r-3,sin(a)*r*.8-5,9+i%3*3,'104,97,90',.40);}},.8);
   sprite('haze',-300,-46,600,92,g=>{g.save();g.scale(1,.15);glow(g,0,0,296,'176,164,142',.5);g.restore();},.3);
   sprite('beam',-330,0,560,420,g=>{for(const x of[-34,20]){const q=new Path2D();q.moveTo(x-10,0);q.lineTo(x+14,0);q.lineTo(x+90,420);q.lineTo(x-330,420);q.closePath();g.fillStyle=lin(g,x,0,x-120,410,['rgba(255,226,160,.30)','rgba(255,220,150,.09)','rgba(255,220,150,0)']);g.fill(q);}},.3);
   sprite('rays',-190,-190,380,380,g=>{for(let i=0;i<16;i++){const a=i/16*TAU,w=i%2?.05:.10,r=i%3?150:188;g.fillStyle=rad(g,0,0,30,r,['rgba(255,214,120,.50)','rgba(255,170,70,.16)','rgba(255,150,50,0)']);g.beginPath();g.moveTo(0,0);g.lineTo(cos(a-w)*r,sin(a-w)*r);g.lineTo(cos(a+w)*r,sin(a+w)*r);g.closePath();g.fill();}},.6);
@@ -136,7 +136,7 @@ function draw(t,dt){
   if((embT-=dt)<0){embT=.22+Math.random()*.3;sparks.push({x:1876+(Math.random()-.5)*26,y:430,vx:(Math.random()-.5)*16,vy:-34-Math.random()*40,t:0,l:1+Math.random()*1.2,c:'g_fire',s:.07+Math.random()*.07,g:-6});}
   /* ---------- дым из трубы ---------- */
   if((pufT-=dt)<0){pufT=.42;puffs.push({x:100,y:216,t:0,p:Math.random()*6,s:.8+Math.random()*.5});}
-  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;if(p.t>p.l||p.t>4.6){puffs.splice(i,1);continue;}const u=p.t/4.6;put('smoke',p.x+sin(p.t*1.1+p.p)*(3+u*10)+u*64,p.y-u*190,(.28+u*1.35)*p.s,.75*sin(min(1,u*5)*Math.PI/2)*(1-u),p.t*.35+p.p);}
+  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;if(p.t>p.l||p.t>4.6){puffs.splice(i,1);continue;}const u=p.t/4.6;put('smoke',p.x+sin(p.t*1.1+p.p)*(3+u*10)+u*64,p.y-u*190,(.30+u*1.45)*p.s,sin(min(1,u*9)*Math.PI/2)*Math.pow(1-u,.85),p.t*.35+p.p);}
   flag('flagA',246,60,t,.8);
   /* ---------- луноходы ---------- */
   NEST.forEach((n,i)=>{const c=rover[i];c.w=max(0,c.w-dt);c.h+=((c.w>0?1:0)-c.h)*min(1,dt*8);c.f+=dt*(c.h>.05?26*c.h:0);const j=c.h>.05?sin(t*61+i)*1.1*c.h:0,x=n.x+c.h*13,y=n.y+j+sin(t*1.3+c.p)*.35;put('rov'+Math.floor(c.f)%3,x,y);const bl=(t*.7+c.p)%4.3<.10?0:1;
