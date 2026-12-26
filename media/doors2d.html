@@ -686,6 +686,11 @@ body.reading #cv,body.reading #vig{visibility:hidden}
 <script>
 (function(){
 'use strict';
+{const LP={Backquote:'`',Space:' ',Slash:'/',Minus:'-',Equal:'=',Comma:',',Period:'.'},fix=e=>{const c=e.code||'',t=e.target;if(!c||t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||'')&&!/^(range|checkbox|button)$/.test(t.type||'')||t&&t.isContentEditable)return;
+ let k=/^Key[A-Z]$/.test(c)?(e.shiftKey?c[3]:c[3].toLowerCase()):/^Digit\d$/.test(c)?c[5]:LP[c];if(k==null&&/^Numpad\d$/.test(c)&&/^\d$/.test(e.key))k=c[6];
+ if(k!=null&&k!==e.key)try{Object.defineProperty(e,'key',{value:k,configurable:true});}catch(x){}
+ /* Alt уводил фокус в меню браузера, и герой останавливался */if(e.key==='Alt'&&e.type==='keydown')e.preventDefault();};
+ window.addEventListener('keydown',fix,true);window.addEventListener('keyup',fix,true);}
 const stage=document.getElementById('stage'),cv=document.getElementById('cv');let ctx=cv.getContext('2d',{alpha:false});
 const $=id=>document.getElementById(id);
 const TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches;
@@ -27035,7 +27040,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 20:09'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'26.12 20:31'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */

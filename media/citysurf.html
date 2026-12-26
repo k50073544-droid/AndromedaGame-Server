@@ -2359,7 +2359,7 @@ if(ptr&&!ptr.fired&&G.state==='wait'&&!(e.target.closest&&e.target.closest('butt
 ptr=null;
 });
 document.addEventListener('keydown',e=>{
-const k=e.key;
+/* клавиша по месту на клавиатуре: раскладка не важна */const k=/^Key[A-Z]$/.test(e.code||'')?e.code[3].toLowerCase():e.key;
 if(G.state==='select')return;
 if(k==='Escape'||k==='p'||k==='P'||k==='з'||k==='З'){if(PZ.on)resumeGame();else pauseGame();e.preventDefault();return;}
 if(pzBlock())return;
