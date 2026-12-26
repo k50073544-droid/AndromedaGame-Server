@@ -27040,7 +27040,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 01:00'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 01:18'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -33194,7 +33194,7 @@ MP.ev.n1c2=(d,R)=>{if(R.x<-1e5)return;const D=Math.hypot(R.x-P.x,R.y-P.y);if(D>T
 {let c0=0;MP.ticks.push(()=>{if(MP.st!=='run')return;const c=N139.cgh||0;if(N139.bl>1&&c>c0+.5)mpTx({e:'n1c2'},false);c0=c;});}
 /* ---------- кто отстал, вернулся во вкладку или перезашёл: организатор раз в секунду повторяет, где Некрозис ---------- */
 {let q=0;MP.ticks.push(dt=>{if(MP.st!=='run'||!mpHost()||(q-=dt)>0)return;q=1.100;const m=MON.list.find(m=>m.mp&&m.k==='necro'&&!m.dead);if(m&&m.ph!=='leave')mpTx({e:'n1st',id:m.id,n:m.n,T0:m.T0,ph:m.ph,f:m.f&&m.f.room?[m.f.room.n,m.f.mi]:0,ps:m.ps,T:m.T,a:m.aw?m.aw.p:0},false);});}
-MP.ev.n1st=d=>{if(!run141()||MP.going||mpHost())return;let m=MON.list.find(m=>m.id===d.id);if(!m){if(d.ph==='maul')return;MP.ev.n1({id:d.id,n:d.n,T:d.T0});m=MON.list.find(m=>m.id===d.id);if(!m)return;}const late=['warn','quiet','far'];if(m.ph===d.ph||late.includes(m.ph)&&late.includes(d.ph)){m.ds=0;if(m.ph==='siege'&&!!m.aw!==!!d.a){if((m.da=(m.da||0)+1)>1){m.da=0;MP.ev.n1a({id:m.id,p:d.a||(m.aw||{}).p,on:d.a?1:0});}}else m.da=0;return;}if(m.ph==='maul'||m.ph==='leave'||(m.ds=(m.ds||0)+1)<2)return;m.ds=0;if(d.ph==='siege'&&d.f){MP.ev.n1w({id:m.id,n:d.f[0],f:d.f[1],ps:d.ps||[],T:d.T});return;}if(d.ph!=='maul'){m.ph=d.ph;m.t=0;}};
+MP.ev.n1st=d=>{if(!run141()||MP.going||mpHost())return;let m=MON.list.find(m=>m.id===d.id);if(!m){if(d.ph==='maul')return;MP.ev.n1({id:d.id,n:d.n,T:d.T0});m=MON.list.find(m=>m.id===d.id);if(!m)return;}/* монстра мог вернуть общий список: тогда осада есть, а мини-игры нет */if(d.ph==='siege'&&m.ph==='siege'&&d.f&&!(N139.g&&N139.g.m===m)&&!(N141.w&&N141.w.m===m)){if((m.dz=(m.dz||0)+1)>1){m.dz=0;m.mp=1;m.ph='hunt';MP.ev.n1w({id:m.id,n:d.f[0],f:d.f[1],ps:d.ps||[],T:d.T});}return;}m.dz=0;const late=['warn','quiet','far'];if(m.ph===d.ph||late.includes(m.ph)&&late.includes(d.ph)){m.ds=0;if(m.ph==='siege'&&!!m.aw!==!!d.a){if((m.da=(m.da||0)+1)>1){m.da=0;MP.ev.n1a({id:m.id,p:d.a||(m.aw||{}).p,on:d.a?1:0});}}else m.da=0;return;}if(m.ph==='maul'||m.ph==='leave'||(m.ds=(m.ds||0)+1)<2)return;m.ds=0;if(d.ph==='siege'&&d.f){MP.ev.n1w({id:m.id,n:d.f[0],f:d.f[1],ps:d.ps||[],T:d.T});return;}if(d.ph!=='maul'){m.ph=d.ph;m.t=0;}};
 
 })();
 </script>
