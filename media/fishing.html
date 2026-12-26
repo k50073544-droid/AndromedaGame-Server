@@ -4871,7 +4871,7 @@ const cc=$('shCat');(function f(){requestAnimationFrame(f);if(!open)return;const
 window.keepAsk=function(){if(!GR||GR.auto)return false;
 const k=currentPending&&currentPending.fishKey,p=(GR.prices||{})[k],nd=needFor(k);
 $('kpSell').textContent='Продать';revealFish.price=p;revealFish.cur=GR.cur;
-$('kpKeep').innerHTML='В садок<small>'+(nd?'нужна: '+nd:have(k)?'там уже '+have(k):'можно продать позже')+'</small>';
+$('kpKeep').innerHTML='В садок<small>'+(nd?'пригодится: '+nd:have(k)?'там уже '+have(k):'можно продать позже')+'</small>';
 $('keepRow').style.display='flex';placeKeep();return true;};
 function choose(keep){if($('keepRow').style.display!=='flex')return;$('keepRow').style.display='none';claimNow(keep);}
 $('kpSell').addEventListener('click',function(e){e.stopPropagation();choose(false);});
