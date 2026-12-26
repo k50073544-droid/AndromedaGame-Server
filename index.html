@@ -4239,11 +4239,16 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
         const d=e.data,op=String(d.op||''),I=v=>Math.max(0,Math.min(99999,Math.floor(Number(v)||0)));let r=null;
         const fn={state:'pvi_state',start:'pvi_start',report:'pvi_report'}[op];
         if(fn&&currentUser)try{
-          const q=await sb.rpc(fn,op==='state'?{}:op==='start'?{p_level:I(d.level)}:{p_run:String(d.run||''),p_kills:I(d.kills),p_waves:I(d.waves),p_end:d.end==='win'||d.end==='lose'?d.end:null});
+          const q=await sb.rpc(fn,op==='state'?{}:op==='start'?{p_level:I(d.level),p_from:I(d.from)}:{p_run:String(d.run||''),p_kills:I(d.kills),p_waves:I(d.waves),p_end:d.end==='win'||d.end==='lose'?d.end:null});
           if(!q.error)r=q.data;
         }catch(_){}
         toGame({type:'pvi-run-result',id:d.id,r});
         if(op==='report'&&r&&(r.blue>0||r.gold>0)){const p=await freshProfileThrottled();if(p){currentProfile=p;refreshTabletHeader();}}
+        return;
+      }
+      if(e.data?.type==='pvi-keep'){ /* память игры (настройки, рекорд, начатый забег): в песочнице своей памяти нет, храним на стороне сайта, у каждого игрока отдельно */
+        const key='pvi.keep.'+(currentUser?.id?'u.'+currentUser.id:currentGuestData?.id?'g.'+currentGuestData.id:'x');
+        try{if(e.data.op==='set'){const s=e.data.s;if(typeof s==='string'&&s.length<=20000)localStorage.setItem(key,s);}else toGame({type:'pvi-kept',s:localStorage.getItem(key)});}catch(_){if(e.data.op!=='set')toGame({type:'pvi-kept',s:null});}
         return;
       }
       if(e.data?.type!=='pvi-ask')return;
