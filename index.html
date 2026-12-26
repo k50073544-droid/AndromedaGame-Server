@@ -3686,6 +3686,7 @@ async function openInstalledGame(gameId,streamOpts){
     let html=g.code?.html||'<div style="color:#fff;padding:20px">Игра пуста</div>';if(g.code?.htmlUrl){try{const _u=mediaPath(g.code.htmlUrl);const _r=await fetch(_u,{cache:'no-cache'});if(_r.ok)html=await _r.text();else showToast('⚠️ Файл игры не найден: '+g.code.htmlUrl);}catch(_e){showToast('⚠️ Не удалось загрузить игру');}}
     html=applyTextures(html,g.code?.textures||{});
     try{if(window.RIFT&&RIFT.markHtml)html=await RIFT.markHtml(g,html);}catch(_){}
+try{if(window.GSKIN)html=GSKIN(html,g);}catch(_){}
 if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html);
     try{if(window.injectFpsBoost&&g.code?.type!=='pvi')html=await injectFpsBoost(html,g.code?.type);}catch(_){}
     /* гость без доступа: меню и обучение, без ключа от забега */
@@ -4586,7 +4587,8 @@ function CAPTURE_FN(){
       var st=getComputedStyle(c);
       if(st.display==='none'||st.visibility==='hidden'||st.opacity==='0')continue;
       if(r.bottom<0||r.right<0||r.top>H||r.left>W)continue;
-      res.push({c:c,x:r.left,y:r.top,w:r.width,h:r.height});
+      if(c.closest('#bx'))continue; /* живые мелочи фона в трансляцию не нужны */
+      res.push({c:c,x:r.left,y:r.top,w:r.width,h:r.height,bg:c.hasAttribute('data-bg')});
     }
     return res;
   }
@@ -4611,12 +4613,15 @@ function CAPTURE_FN(){
         var l=lc[j],r=l.getBoundingClientRect(),cs0=getComputedStyle(l),ph=document.createElement('div');
         if(l.id)ph.id=l.id;
         if(l.getAttribute('class'))ph.setAttribute('class',l.getAttribute('class'));
-        ph.setAttribute('style',(l.getAttribute('style')||'')+';width:'+r.width+'px;height:'+r.height+'px;display:'+(cs0.display==='inline'?'inline-block':cs0.display)+';box-sizing:border-box');
+        ph.setAttribute('style',(l.getAttribute('style')||'')+';width:'+(l.offsetWidth||r.width)+'px;height:'+(l.offsetHeight||r.height)+'px;display:'+(cs0.display==='inline'?'inline-block':cs0.display)+';box-sizing:border-box');
         if(cc[j].parentNode)cc[j].parentNode.replaceChild(ph,cc[j]);
       }
       var bd=clone.querySelector('body');
       clone.style.minHeight=H+'px';
+      /* в снимке анимации стоят на первом кадре: плитки 2048 были нулевого размера */
+      var na=document.createElement('style');na.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';(clone.querySelector('head')||clone).appendChild(na);
       if(bd){bd.style.minHeight=H+'px';bd.style.boxSizing='border-box';}
+      if(document.querySelector('canvas[data-bg]')){clone.style.setProperty('background','none','important');if(bd)bd.style.setProperty('background','none','important');}
       var xml=new XMLSerializer().serializeToString(clone);
       var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+xml+'</foreignObject></svg>';
       var img=new Image();
@@ -4630,15 +4635,17 @@ function CAPTURE_FN(){
     var W=vw(),H=vh(),sc=Math.min(1,OUTW/W),ow=Math.max(2,Math.round(W*sc)),oh=Math.max(2,Math.round(H*sc));
     if(out.width!==ow||out.height!==oh){out.width=ow;out.height=oh;}
     var cs=canvases(),maxA=0,i;
-    for(i=0;i<cs.length;i++){var a=cs[i].w*cs[i].h;if(a>maxA)maxA=a;}
+    for(i=0;i<cs.length;i++){var a=cs[i].bg?0:cs[i].w*cs[i].h;if(a>maxA)maxA=a;}
     var dominant=maxA/(W*H)>=0.55;
     octx.setTransform(1,0,0,1,0,0);
     octx.fillStyle=dominant?'#000':bgColor();octx.fillRect(0,0,ow,oh);
+    /* фон вокруг игры — под снимком страницы */
+    for(i=0;i<cs.length;i++)if(cs[i].bg){try{octx.drawImage(cs[i].c,cs[i].x*sc,cs[i].y*sc,cs[i].w*sc,cs[i].h*sc);}catch(e){}}
     if(!dominant&&baseFail<5){
       if(!baseBusy&&Date.now()-baseAt>350)snap();
       if(base){try{octx.drawImage(base,0,0,ow,oh);}catch(e){}}
     }
-    for(i=0;i<cs.length;i++){var o=cs[i];try{octx.drawImage(o.c,o.x*sc,o.y*sc,o.w*sc,o.h*sc);}catch(e){}}
+    for(i=0;i<cs.length;i++){var o=cs[i];if(o.bg)continue;try{octx.drawImage(o.c,o.x*sc,o.y*sc,o.w*sc,o.h*sc);}catch(e){}}
     bmpBusy=true;
     createImageBitmap(out).then(function(b){
       bmpBusy=false;
@@ -15925,6 +15932,7 @@ window.freshProfileThrottled=function(){
 <script src="media/promo-admin.js?v=1" defer></script>
 <script src="media/hotel-coop.js?v=5" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
+<script src="media/game-skin.js?v=1" defer></script>
 <script src="media/snow.js?v=8" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
 <script src="media/brush.js?v=11" defer></script>
