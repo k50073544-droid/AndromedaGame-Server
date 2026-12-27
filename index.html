@@ -4622,7 +4622,8 @@ function CAPTURE_FN(){
       var na=document.createElement('style');na.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';(clone.querySelector('head')||clone).appendChild(na);
       if(bd){bd.style.minHeight=H+'px';bd.style.boxSizing='border-box';}
       /* слои фона рисуются отдельно, под снимком */var br=clone.querySelectorAll('[data-bgr]');for(var bi=0;bi<br.length;bi++)br[bi].parentNode.removeChild(br[bi]);
-      if(document.querySelector('canvas[data-bg]')){clone.style.setProperty('background','none','important');if(bd)bd.style.setProperty('background','none','important');}
+      if(document.documentElement.hasAttribute('data-ovl'))na.textContent+='#app{background:none!important}';
+      if(document.querySelector('canvas[data-bg]')||document.documentElement.hasAttribute('data-ovl')){clone.style.setProperty('background','none','important');if(bd)bd.style.setProperty('background','none','important');}
       var xml=new XMLSerializer().serializeToString(clone);
       var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+xml+'</foreignObject></svg>';
       var img=new Image();
@@ -4642,11 +4643,13 @@ function CAPTURE_FN(){
     octx.fillStyle=dominant?'#000':bgColor();octx.fillRect(0,0,ow,oh);
     /* фон вокруг игры — под снимком страницы */
     for(i=0;i<cs.length;i++)if(cs[i].bg){try{octx.drawImage(cs[i].c,cs[i].x*sc,cs[i].y*sc,cs[i].w*sc,cs[i].h*sc);}catch(e){}}
-    if(!dominant&&baseFail<5){
+    /* игра на весь экран со своими счётчиками поверх (data-ovl): снимок страницы кладём сверху */var ovl=dominant&&document.documentElement.hasAttribute('data-ovl');
+    if((!dominant||ovl)&&baseFail<5){
       if(!baseBusy&&Date.now()-baseAt>350)snap();
-      if(base){try{octx.drawImage(base,0,0,ow,oh);}catch(e){}}
+      if(base&&!ovl){try{octx.drawImage(base,0,0,ow,oh);}catch(e){}}
     }
     for(i=0;i<cs.length;i++){var o=cs[i];if(o.bg)continue;try{octx.drawImage(o.c,o.x*sc,o.y*sc,o.w*sc,o.h*sc);}catch(e){}}
+    if(ovl&&base){try{octx.drawImage(base,0,0,ow,oh);}catch(e){}}
     bmpBusy=true;
     createImageBitmap(out).then(function(b){
       bmpBusy=false;
@@ -15933,7 +15936,7 @@ window.freshProfileThrottled=function(){
 <script src="media/promo-admin.js?v=1" defer></script>
 <script src="media/hotel-coop.js?v=5" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
-<script src="media/game-skin.js?v=2" defer></script>
+<script src="media/game-skin.js?v=3" defer></script>
 <script src="media/snow.js?v=8" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
 <script src="media/brush.js?v=11" defer></script>
