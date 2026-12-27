@@ -32817,8 +32817,31 @@ function bdFount(g,x,y,t,lit,dm,stamp,B){const k=1.620,top=-80*k+6;/* перел
    Пока только для проверки: сами не приходят, зовут их кнопками в админке. Модели по частям прислал автор (архив «Модель»). Картинки и звуки лежат отдельным файлом и грузятся, только когда понадобились. */
 const N139={ok:0,w:null,img:{},sm:{},D:null,raw:null,b:{},puffs:[],bl:0,col:null,g:null,h:null,cur:null,V:null,mus:null,tk:0,intro:5.517,end:45.517,len:51.03,beat:.34483};
 const KIND139={dart:{n:'Хэйл',c:'70,140,255',g:'70,140,255'},/* где дым, там пожарная тревога: лампы красные, а сам он и дым зелёные */fume:{n:'Абандемор',c:'255,46,34',g:'130,235,90'},necro:{n:'Некрозис',c:'176,84,255',g:'176,84,255'}};
+// Все три записи идут в сетке 174 BPM. «Защёлка» уже есть в mon139.json.
+const tracks139=[{gain:1},{file:'necro-andra.mp3',gain:.75},{file:'necro-hinge.mp3',gain:1}];
+const rollTrack139=()=>Math.floor(Math.random()*tracks139.length);
+function pickTrack139(m){
+ if(!Number.isInteger(m.track)||!tracks139[m.track])m.track=m.mp?0:rollTrack139();
+ return m.track;
+}
+// Держим только один дополнительный буфер. Адрес берём у загруженного набора,
+// чтобы работали и iframe сайта, и прямой запуск /media/doors2d.html.
+function primeTrack139(track,retry=false){
+ if(!Number.isInteger(track)||!tracks139[track]?.file)return;
+ if(N139.extra?.track===track&&!(retry&&N139.extra.failed))return N139.extra;
+ const slot=N139.extra={track};
+ slot.ready=load139().then(async()=>{
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),4500);
+  try{
+   const r=await fetch(new URL(tracks139[track].file,N139.base),{signal:ctl.signal});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   slot.buffer=await ac().decodeAudioData(await r.arrayBuffer());
+  }finally{clearTimeout(timer);}
+ }).catch(e=>{slot.failed=true;console.warn('Музыка Некрозиса: резервная запись',e);});
+ return slot;
+}
 function load139(){if(N139.w)return N139.w;const U=[];for(const p of['media/hotel/mon139.json?v=5','hotel/mon139.json?v=5'])try{U.push(new URL(p,document.baseURI).href);}catch(e){}U.push('https://theandramedauniverse.vercel.app/media/hotel/mon139.json?v=5');
- return N139.w=(async()=>{let j=null;for(const u of U){try{const r=await fetch(u);if(r.ok){j=await r.json();break;}}catch(e){}}if(!j)throw new Error('файл новых монстров не загрузился');N139.D=j.d;N139.raw=j.s;
+ return N139.w=(async()=>{let j=null;for(const u of U){try{const r=await fetch(u);if(r.ok){j=await r.json();N139.base=u;break;}}catch(e){}}if(!j)throw new Error('файл новых монстров не загрузился');N139.D=j.d;N139.raw=j.s;
   await Promise.all(Object.keys(j.i).map(k=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{N139.img[k]=im;ok();};im.onerror=()=>no(new Error('рисунок '+k));im.src='data:image/webp;base64,'+j.i[k];})));
   for(const k in N139.img){const im=N139.img[k];if(/_eyes$/.test(k)&&k[0]==='n')continue;const d=j.d[k.split('_')[0]][k.split('_')[1]],w=Math.min(im.width,Math.max(8,d[2]*.36));N139.sm[k]=MA_shrink(im,w,im.height*w/im.width);}N139.ok=1;snd139();return true;})().catch(e=>{N139.w=null;throw e;});}
 async function snd139(){const a=ac();if(!a||!N139.raw||N139.sw)return;N139.sw=1;for(const k of['necro','mus','spot','bang1','bang2','bang3','heart','dart','fume']){if(N139.b[k])continue;try{const b=atob(N139.raw[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);N139.b[k]=await a.decodeAudioData(u.buffer);N139.raw[k]=null;}catch(e){console.error('звук',k,e);}}N139.sw=0;}
@@ -32859,10 +32882,12 @@ function puffs139(dt){tick144(dt);for(const p of N139.puffs){p.t+=dt;p.a+=p.s*dt
 
 /* ---------- призыв ---------- */
 function call139(v,near){if(MP.st!=='off'){toast('Новых монстров пока проверяем только в одиночном забеге',2200);return;}if(!admNeedRun())return;if(CX.pocket||CX.sew||CX.script||bqRoom()||chRunning()){toast('Здесь не получится. Позови в обычной комнате',2200);return;}if(monBusy()&&v!=='heart'){toast('Сначала дождись, пока уйдёт прошлый монстр');return;}if(CX.on&&v==='necro'&&!roomHasWardrobe(RUN.rooms[RUN.cur])){toast('В этой комнате нет шкафа, от Некрозиса не спастись. Позови в другой',2400);return;}
- if(!N139.ok)toast('Загружаю нового монстра…',1500);load139().then(()=>{snd139();if(mode!=='run'||state!=='play'||monBusy()&&v!=='heart')return;
+ if(!N139.ok)toast('Загружаю нового монстра…',1500);
+ const track=v==='necro'?rollTrack139():0,extra=primeTrack139(track,true);
+ Promise.all([load139(),near&&extra?.ready]).then(()=>{snd139();if(mode!=='run'||state!=='play'||monBusy()&&v!=='heart')return;
   if(v==='heart'){N139.h={w:.3};return;}
   if(v!=='necro'){const hs=hideDist(),wn=Math.max(3.8,Math.min(7.5,2.9+(hs==null?320:hs)/100));MON.list.push({k:'rush',v,big:true,g125:1,fc:1,ph:'wait',t:0,delay:.2,warn:wn,passes:1,pass:0,x:-1e9,y:0,dir:1,spd:660*(v==='dart'?3:.5)*(md('g5')?2:1),hit:false,x2:0});MON.since=0;return;}
-  const m={k:'necro',v:'necro',big:true,ph:'warn',t:0,warn:9.5,x:-1e9,y:0,vx:1,vy:0,dir:1};
+  const m={k:'necro',v:'necro',track,big:true,ph:'warn',t:0,warn:9.5,x:-1e9,y:0,vx:1,vy:0,dir:1};
   if(near){let f=null,b=1e9;for(const q of M.furn)if(q.k==='wardrobe'&&!q.jackNow&&q.room&&q.room.n===RUN.cur){const d=Math.hypot(q.x+q.w/2-P.x,q.y+q.h-P.y);if(d<b){b=d;f=q;}}if(!f){toast('В этой комнате нет шкафа. Открой другую',2200);return;}P.x=f.x+f.w/2;P.y=f.y+f.h+16;P.face='up';P.hidden=f;P.moving=false;MON.list.push(m);siege139(m,f);return;}
   MON.list.push(m);MON.since=0;}).catch(e=>{console.error(e);toast('Не удалось загрузить монстра: '+e.message,2600);});}
 
@@ -32887,7 +32912,7 @@ function leave139(m){const R=RUN.rooms[rm139(m.x,m.y)]||RUN.rooms[RUN.cur],d=R&&
 
 /* ---------- мини-игра: удержать круг ---------- */
 function siege139(m,f){m.ph='siege';m.t=0;m.f=f;m.x=f.x+f.w/2;m.y=f.y+f.h+12;m.vx=0;m.vy=-1;MON.flick=0;P.moving=false;joy.id=null;joy.dx=joy.dy=0;for(const k in keys)keys[k]=false;
- N139.g={m,f,t:0,x:0,y:-46,vx:0,vy:0,kx:0,ky:0,bar:1,vis:1,nx:N139.intro+.15,tw:0,mx:0,my:0,in:0,sh:0,sx:0,sy:0,sd:Math.random()*99,n:0,kick:0};document.body.classList.add('n139');mus139(0);}
+ N139.g={m,f,t:0,x:0,y:-46,vx:0,vy:0,kx:0,ky:0,bar:1,vis:1,nx:N139.intro+.15,tw:0,mx:0,my:0,in:0,sh:0,sx:0,sy:0,sd:Math.random()*99,n:0,kick:0};document.body.classList.add('n139');mus139(m.mp?Math.max(0,clk12()-m.T):0);}
 const u139=()=>Math.max(.62,Math.min(W,H)/720);
 /* Правила сняты покадрово с образца (45 с видео): удар каждые 1,4–2,4 с в долю музыки, примерно каждый пятый — двойной; удар отшвыривает круг
    на 0,45–1,7 высоты экрана (скорость гаснет за десятые доли секунды, грести обратно можно сразу) и заново наполняет шкалу; снаружи шкала пустеет
@@ -32967,9 +32992,49 @@ function heart139(dt){const h=N139.h;N139.hs=1;if(!h)return;if(h.w<0){if(P.hidde
 
 /* ---------- звук ---------- */
 function one139(k,v){const b=N139.b[k];if(!b)return;try{const B=bus18(),s=B.a.createBufferSource(),g=B.a.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(B.dry);s.start();s.onended=()=>g.disconnect();}catch(e){}}
-function mus139(at,sec){const U=N139.mus;if(U){N139.mus=null;try{const t=U.a.currentTime;U.g.gain.cancelScheduledValues(t);U.g.gain.setTargetAtTime(0,t,Math.max(.02,(sec||.1)/3));U.s.stop(t+(sec||.1)*1.6+.05);}catch(e){}}if(at==null||!N139.b.mus&&(N139.eno||!(N139.raw&&N139.raw.mus)))return;/* это голос самой мини-игры: слышна, даже если музыка отеля убавлена */const vol=.95*(N139.mv==null?1:.6)*Math.max(prefs.volMusic,prefs.volFx*.85)/100;at=Math.max(0,Math.min(at,N139.len-.1));
- if(!N139.b.mus){/* телефон ещё не распаковал запись или не смог: играет обычный проигрыватель */try{const el=N139.el||(N139.el=new Audio('data:audio/mpeg;base64,'+N139.raw.mus));el.volume=Math.min(1,vol);const go=()=>{try{el.currentTime=at;}catch(e){}};go();const p=el.play();if(p&&p.catch)p.catch(()=>{/* браузер не дал: ждём распакованную запись */N139.eno=1;N139.mus=null;});const stop=()=>{let k=0;const z=setInterval(()=>{k++;el.volume=Math.max(0,el.volume*.6);if(k>7){clearInterval(z);el.pause();}},40);};N139.mus={a:{get currentTime(){return el.currentTime;}},s:{stop},g:{gain:{cancelScheduledValues(){},setTargetAtTime(){}}},o:0,t:0};}catch(e){}return;}
- try{const a=ac(),s=a.createBufferSource(),g=a.createGain();s.buffer=N139.b.mus;g.gain.value=vol;if(N139.mv!=null&&N139.mv<1){const q=a.createBiquadFilter();q.type='lowpass';q.frequency.value=1500;s.connect(q);q.connect(g);}else s.connect(g);g.connect(mix.master);s.start(0,at);N139.mus={a,s,g,o:at,t:a.currentTime};s.onended=()=>{try{g.disconnect();}catch(e){}};}catch(e){console.error(e);}}
+function mus139(at,sec){
+ const U=N139.mus;
+ if(U){
+  N139.mus=null;
+  if(U.el)U.el.pause();
+  else try{
+   const t=U.a.currentTime;
+   U.g.gain.cancelScheduledValues(t);
+   U.g.gain.setTargetAtTime(0,t,Math.max(.02,(sec||.1)/3));
+   U.s.stop(t+(sec||.1)*1.6+.05);
+  }catch(e){}
+ }
+ if(at==null)return;
+ const m=(N139.g||N141.w)?.m;
+ if(!m)return;
+ // Если подключились к уже идущей осаде, цикл повторит запуск с текущей позиции.
+ const extra=primeTrack139(pickTrack139(m));
+ if(extra&&!extra.buffer&&!extra.failed)return;
+ const track=extra?.buffer?extra.track:0, buffer=extra?.buffer||N139.b.mus;
+ const vol=.95*tracks139[track].gain*(N139.mv==null?1:.6)*Math.max(prefs.volMusic,prefs.volFx*.85)/100;
+ at=Math.max(0,Math.min(at,N139.len-.1));
+ if(!buffer){
+  if(N139.eno||!N139.raw?.mus)return;
+  // Базовая запись доступна и до завершения декодирования Web Audio.
+  try{
+   const el=N139.el||(N139.el=new Audio('data:audio/mpeg;base64,'+N139.raw.mus));
+   el.volume=Math.min(1,vol);
+   try{el.currentTime=at;}catch(e){}
+   const p=el.play(),u=N139.mus={track,el,a:el,o:0,t:0};
+   p?.catch(()=>{if(N139.mus===u){N139.eno=1;N139.mus=null;}});
+  }catch(e){}
+  return;
+ }
+ try{
+  const a=ac(),s=a.createBufferSource(),g=a.createGain();
+  s.buffer=buffer;g.gain.value=vol;
+  if(N139.mv!=null&&N139.mv<1){
+   const q=a.createBiquadFilter();q.type='lowpass';q.frequency.value=1500;s.connect(q);q.connect(g);
+  }else s.connect(g);
+  g.connect(mix.master);s.start(0,at);N139.mus={track,a,s,g,o:at,t:a.currentTime};
+  s.onended=()=>g.disconnect();
+ }catch(e){console.error(e);}
+}
 /* голоса: своя запись у каждого, громче с приближением; в тишине Некрозиса не слышно ничего */
 const _msv139=msvDist;msvDist=function(m){return m.v?null:_msv139(m);};
 function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==='code')&&(!paused||MP.st!=='off')&&!files.open&&!SCR.k;if(live)for(const q of MON.list)if(q.v&&!q.dead){m=q;break;}let V=N139.V;const k=m&&m.v;if(V&&(V.k!==k||V.a!==AC)){N139.V=null;try{const t=V.a.currentTime;V.g.gain.setTargetAtTime(0,t,live?.25:.05);V.s.stop(t+1.4);}catch(e){}V=null;}
@@ -32996,7 +33061,7 @@ function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==
   _m(t);if(C&&!N139.g){const s=Math.sin(t*21)+Math.sin(t*33)>.1?1:.25;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba('+C.c+','+.19*Math.min(1,C.a)*s+')';ctx.fillRect(0,0,W,H);ctx.restore();}
   const h=N139.h;if(h&&h.v>0){const b=Math.exp(-h.p*6),v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*(.2-.05*b),W/2,H/2,Math.max(W,H)*.6);v.addColorStop(0,'rgba(10,0,4,'+(.3+.12*b)*h.v+')');v.addColorStop(.7,'rgba(30,0,8,'+(.72+.1*b)*h.v+')');v.addColorStop(1,'rgba(4,0,2,'+.96*h.v+')');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);}};
  /* пауза, выход, смена забега: музыка не остаётся висеть */
- const _l=loop;loop=function(t){try{const g=N139.g;if(g&&(!MON.list.includes(g.m)||mode!=='run'||state==='menu'))off139(.1);else if(g){const q=performance.now()-N139.tk>700||paused&&MP.st==='off';if(q&&N139.mus)mus139(null,.05);else if(!q&&!N139.mus&&(N139.b.mus||!N139.eno&&N139.raw&&N139.raw.mus)&&g.t<N139.len-1)mus139(g.t);if(q&&document.body.classList.contains('n139'))document.body.classList.remove('n139');else if(!q&&!document.body.classList.contains('n139'))document.body.classList.add('n139');}voice139();}catch(e){if(!N139.er){N139.er=1;console.error('новые монстры',e);}}return _l(t);};}
+ const _l=loop;loop=function(t){try{const g=N139.g;if(g&&(!MON.list.includes(g.m)||mode!=='run'||state==='menu'))off139(.1);else if(g){const q=performance.now()-N139.tk>700||paused&&MP.st==='off';if(q&&N139.mus)mus139(null,.05);else if(!q&&!N139.mus&&g.t<N139.len-1)mus139(g.t);if(q&&document.body.classList.contains('n139'))document.body.classList.remove('n139');else if(!q&&!document.body.classList.contains('n139'))document.body.classList.add('n139');}voice139();}catch(e){if(!N139.er){N139.er=1;console.error('новые монстры',e);}}return _l(t);};}
 
 /* ---------- скример и портрет ---------- */
 for(const k of['dart','fume','necro'])JSF[k]=function(g,S,t,u,pass){if(!N139.ok)return;const H1=N139.D[k].base[3],f=S*(k==='fume'?.86:.9)/Math.max(H1,N139.D[k].base[2]),op=Math.min(1,(u==null?.5:u)*2.6),sh=pass===1&&u<.36&&u>.34?0:S*.006*op;if(pass!==0){g.save();g.globalCompositeOperation='lighter';mGlow(g,0,0,S*.62,KIND139[k].g,.24);g.restore();}g.save();g.translate(Math.sin(t*53)*sh,Math.cos(t*47)*sh);face139(g,k,f,t,{mo:.2+1.0*easeOB(op),fl:op,ea:3,gl:.6,ca:.35,cs:12,tilt:Math.sin(t*9)*.03});g.restore();};
@@ -33066,14 +33131,16 @@ const alive141=p=>p===MP.me?!MP.ghost&&state!=='dead':(R=>!!R&&!R.ghost&&!R.gone
 const hid141=q=>{if(q.me)return P.hidden;if(!q.hid)return null;const Q=MP.all[q.n];return Q?mpBy9(Q.furn,q.R.hid):null;};
 /* ---------- призыв ---------- */
 {const _c=call139;call139=function(v,near){if(MP.st==='off')return _c(v,near);if(!run141()||MP.going||MP.end){toast('Монстров зовут уже в отеле',1800);return;}if(v==='heart'){load139().then(()=>{snd139();N139.h={w:.3};});return;}const k=near?'siege':v;if(mpHost())start141(k);else mpTx({e:'n1ask',v:k});};}
-MP.ev.n1ask=d=>{if(mpHost()&&(KIND139[d.v]||d.v==='siege'))start141(d.v);};MP.ev.n1pre=()=>{load139().then(()=>snd139()).catch(()=>{});};MP.ev.n1say=d=>toast(d.s,2400);
+MP.ev.n1ask=d=>{if(mpHost()&&(KIND139[d.v]||d.v==='siege'))start141(d.v);};MP.ev.n1pre=d=>{primeTrack139(d.track,true);load139().then(()=>snd139()).catch(()=>{});};MP.ev.n1say=d=>toast(d.s,2400);
 const say141=s=>{toast(s,2400);mpTx({e:'n1say',s});};
 function start141(v){if(!run12()||chz12()||CX.pocket||CX.sew||CX.script||bqRoom()){say141('Здесь не получится. Позови в обычной комнате');return;}if(monBusy()||N141.nx){say141('Сначала дождись, пока уйдёт прошлый монстр');return;}const n=tn12(),R=MP.all[n];if(!R||R.gala||R.type==='biglib'){say141('Здесь не получится. Позови в обычной комнате');return;}
  const cap=R.furn.filter(f=>ward141(f)&&!f.jackNow&&!sideOf(R,f)).length*2;if((v==='necro'||v==='siege')&&cap<crew12().length){say141('В этой комнате не хватит шкафов на всех, Некрозис не придёт');return;}
- mpTx({e:'n1pre'});N141.nx=v;load139().then(()=>{snd139();gameLater(()=>{N141.nx=null;if(!run12()||monBusy())return;
+ // Один выбор организатора для всех участников, зрителей и переподключений.
+ const track=v==='necro'||v==='siege'?rollTrack139():0;
+ primeTrack139(track,true);mpTx({e:'n1pre',track});N141.nx=v;load139().then(()=>{snd139();gameLater(()=>{N141.nx=null;if(!run12()||monBusy())return;
   if(v==='dart'||v==='fume'){/* эти двое летают по правилам Шквала, меняется только вид и скорость */const p=Array.prototype.push,L=MON.list;L.push=function(m){delete L.push;m.v=v;m.fc=1;m.spd=660*(v==='dart'?3:.5)*(md('g5')?2:1);return p.call(L,m);};try{monSpawn('rush',R,{force:true,now:true});}finally{delete L.push;}return;}
-  const o={e:'n1',id:MP.me+'.n'+Math.floor(Math.random()*1e6),n,T:clk12()+.2-(v==='siege'?22:0)};mpTx(o);MP.ev.n1(o);},2200);}).catch(e=>{N141.nx=null;toast('Не удалось загрузить монстра',2000);});}
-MP.ev.n1=d=>{if(!run141()||MON.list.some(m=>m.id===d.id))return;load139().then(()=>snd139()).catch(()=>{});MON.list=MON.list.filter(m=>!m.big);MON.list.push({k:'necro',v:'necro',mp:1,id:d.id,n:d.n,T0:d.T,big:true,ph:'warn',t:0,warn:9.5,x:-1e9,y:0,vx:1,vy:0,dir:1});MON.since=0;};
+  const o={e:'n1',track,id:MP.me+'.n'+Math.floor(Math.random()*1e6),n,T:clk12()+.2-(v==='siege'?22:0)};mpTx(o);MP.ev.n1(o);},2200);}).catch(e=>{N141.nx=null;toast('Не удалось загрузить монстра',2000);});}
+MP.ev.n1=d=>{if(!run141()||MON.list.some(m=>m.id===d.id))return;primeTrack139(d.track);load139().then(()=>snd139()).catch(()=>{});MON.list=MON.list.filter(m=>!m.big);MON.list.push({k:'necro',v:'necro',mp:1,track:d.track,id:d.id,n:d.n,T0:d.T,big:true,ph:'warn',t:0,warn:9.5,x:-1e9,y:0,vx:1,vy:0,dir:1});MON.since=0;};
 {const _m=MP.ev.ml;MP.ev.ml=function(d,R){if(d.c)MON.list=MON.list.filter(m=>!m.mp);return _m(d,R);};}
 /* ---------- ход монстра ---------- */
 const glob141=(x,y)=>{const[ox,oy]=mpGlob();return[Math.round(x+ox),Math.round(y+oy)];};
@@ -33113,9 +33180,9 @@ function kill141(){N139.cur='necro';try{killBy('necro');}finally{N139.cur=null;}
 MP.ev.n1g=d=>{const m=MON.list.find(m=>m.id===d.id);if(m){(m.got||(m.got=[])).push(d.p);eat142(m,d.p);}};
 function hunt141(m,dt,send){/* жуёт на бегу: никого не хватает, но и не стоит */if(m.eat>0){m.eat-=dt;m.t=Math.max(0,m.t-dt);roam142(m,dt);send();if(m.eat<=0){m.way=null;m.rp=0;m.ro=null;}return;}const got=m.got||[],r=rm139(m.x,m.y),L=crew12().filter(q=>!got.includes(q.pid)&&Math.abs(q.n-(r>0?r:q.n))<=1),ex=[],W=new Map();for(const q of L){const f=hid141(q);if(ward141(f)){if(!W.has(f))W.set(f,[]);W.get(f).push(q.pid);}else ex.push(q);}
  let tx,ty,f=null;if(ex.length){ex.sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y));tx=ex[0].x;ty=ex[0].y;}else if(W.size){/* к тем, кого больше; поровну — к ближним */const B=[...W.entries()].sort((a,b)=>b[1].length-a[1].length||Math.hypot(a[0].x-m.x,a[0].y-m.y)-Math.hypot(b[0].x-m.x,b[0].y-m.y))[0];f=B[0];tx=f.x+f.w/2;ty=f.y+f.h+10;}else{ph141(m,'leave');return;}
- if(m.t>24){ph141(m,'leave');return;}m.rp=(m.rp||0)-dt;if(m.rp<=0||m.tf!==f){m.rp=.22;m.tf=f;m.way=way139(m,tx,ty);}const at=go139(m,dt,330+m.t*20);send();if(f&&(at||Math.hypot(m.x-tx,m.y-ty)<14)){const o={e:'n1w',id:m.id,n:f.room.n,f:f.mi,ps:W.get(f).slice(0,2),T:clk12()+.05};mpTx(o);MP.ev.n1w(o);}}
+ if(m.t>24){ph141(m,'leave');return;}m.rp=(m.rp||0)-dt;if(m.rp<=0||m.tf!==f){m.rp=.22;m.tf=f;m.way=way139(m,tx,ty);}const at=go139(m,dt,330+m.t*20);send();if(f&&(at||Math.hypot(m.x-tx,m.y-ty)<14)){const o={e:'n1w',track:pickTrack139(m),id:m.id,n:f.room.n,f:f.mi,ps:W.get(f).slice(0,2),T:clk12()+.05};mpTx(o);MP.ev.n1w(o);}}
 /* ---------- осада началась ---------- */
-MP.ev.n1w=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m||m.ph==='siege')return;const Q=MP.all[d.n],f=Q&&mpBy9(Q.furn,d.f);m.ph='siege';m.t=0;m.f=f;m.ps=d.ps;m.T=d.T;m.aw=null;MP.duos=[];N141.kn=0;N141.cd=0;
+MP.ev.n1w=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m||m.ph==='siege')return;m.track=d.track??m.track;const Q=MP.all[d.n],f=Q&&mpBy9(Q.furn,d.f);m.ph='siege';m.t=0;m.f=f;m.ps=d.ps;m.T=d.T;m.aw=null;MP.duos=[];N141.kn=0;N141.cd=0;
  if(d.ps.includes(MP.me)&&!MP.ghost&&f){P.hidden=f;N139.mv=null;siege139(m,f);Object.assign(N139.g,{mp:1,ps:d.ps,T:d.T,pr:{},k:d.ps.length>1?1.35:1,out:0,sn:0,sb:0,look:0,away:0,aw:0});N139.g.x=(d.ps.indexOf(MP.me)?1:-1)*(d.ps.length>1?34:0);}
  else{N141.w={m,f,T:d.T,ps:d.ps,bar:1,b:{},kick:0,look:0,in:1,away:0,aw:0,end:0};N139.mv=.42;mus139(Math.max(0,clk12()-d.T));if(!MP.ghost)gameLater(()=>{if(N141.w&&P.hidden)toast('Выйдешь из шкафа — он бросит их и погонится за тобой',3600);},3200);}};
 {const _d=mpDuoOn;mpDuoOn=function(d){if(N139.g||N141.w)return;return _d(d);};}
@@ -33177,7 +33244,7 @@ Object.assign(MPD0,{dart:'rush',fume:'rush',necro:'rush'});Object.assign(M3C,{da
 MP.ticks.push(()=>{for(const b of MP.bodies)if(b.m&&b.m.fake&&!b.m.v&&KIND139[b.k])b.m.v=b.k;if(N141.w&&(!MON.list.includes(N141.w.m)&&!N141.w.end||MP.st!=='run')){N141.w=null;N139.mv=null;mus139(null,.3);}});
 /* музыка соседей: если её оборвало паузой вкладки, включаем снова с нужного места */
 MP.ticks.push(dt=>{const w=N141.w;if(!w||!w.end)return;w.et+=dt;if(w.et>(w.end===1?1.300:5.200)||MP.ghost||!P.hidden&&w.et>.5)N141.w=null;});
-MP.ticks.push(()=>{const w=N141.w;if(!w||w.end)return;const u=clk12()-w.T;if(!N139.mus&&N139.b.mus&&u>=0&&u<N139.len-1&&tNow>N141.tx){N141.tx=tNow+1;mus139(u);}});
+MP.ticks.push(()=>{const w=N141.w;if(!w||w.end)return;const u=clk12()-w.T;if(!N139.mus&&u>=0&&u<N139.len-1&&tNow>N141.tx){N141.tx=tNow+1;mus139(u);}});
 
 /* ---------- спина: рисунок собран из его же кожи; когти держат створки ---------- */
 function back139(g,f,t,o){const D=N139.D&&N139.D.necro;if(!D||!D.back||!N139.ok)return;const I=n=>o.sm&&N139.sm['necro_'+n]||N139.img['necro_'+n],al=g.globalAlpha,k=o.k||0;g.save();g.scale(f,f*(1-.05*k));g.imageSmoothingQuality='high';
@@ -33215,8 +33282,8 @@ CX.over.push((g,t)=>{if(MP.st!=='run')return;for(const R of MP.R.values()){if(!R
 MP.ev.n1c2=(d,R)=>{if(R.x<-1e5)return;const D=Math.hypot(R.x-P.x,R.y-P.y);if(D>T*13)return;const v=.09*(1-D/(T*13));for(let i=0;i<2;i++)nz18(.13,v,'bandpass',640+Math.random()*220,1.600,i*.21,{dec:1.500});MON.fx.push({k:'smoke',x:R.x,y:R.y-34,vx:8,vy:-14,t:0,life:1.200,r:6,c:'130,190,120'});};
 {let c0=0;MP.ticks.push(()=>{if(MP.st!=='run')return;const c=N139.cgh||0;if(N139.bl>1&&c>c0+.5)mpTx({e:'n1c2'},false);c0=c;});}
 /* ---------- кто отстал, вернулся во вкладку или перезашёл: организатор раз в секунду повторяет, где Некрозис ---------- */
-{let q=0;MP.ticks.push(dt=>{if(MP.st!=='run'||!mpHost()||(q-=dt)>0)return;q=1.100;const m=MON.list.find(m=>m.mp&&m.k==='necro'&&!m.dead);if(m&&m.ph!=='leave')mpTx({e:'n1st',id:m.id,n:m.n,T0:m.T0,ph:m.ph,f:m.f&&m.f.room?[m.f.room.n,m.f.mi]:0,ps:m.ps,T:m.T,a:m.aw?m.aw.p:0},false);});}
-MP.ev.n1st=d=>{if(!run141()||MP.going||mpHost())return;let m=MON.list.find(m=>m.id===d.id);if(!m){if(d.ph==='maul')return;MP.ev.n1({id:d.id,n:d.n,T:d.T0});m=MON.list.find(m=>m.id===d.id);if(!m)return;}/* монстра мог вернуть общий список: тогда осада есть, а мини-игры нет */if(d.ph==='siege'&&m.ph==='siege'&&d.f&&!(N139.g&&N139.g.m===m)&&!(N141.w&&N141.w.m===m)){if((m.dz=(m.dz||0)+1)>1){m.dz=0;m.mp=1;m.ph='hunt';MP.ev.n1w({id:m.id,n:d.f[0],f:d.f[1],ps:d.ps||[],T:d.T});}return;}m.dz=0;const late=['warn','quiet','far'];if(m.ph===d.ph||late.includes(m.ph)&&late.includes(d.ph)){m.ds=0;if(m.ph==='siege'&&!!m.aw!==!!d.a){if((m.da=(m.da||0)+1)>1){m.da=0;MP.ev.n1a({id:m.id,p:d.a||(m.aw||{}).p,on:d.a?1:0});}}else m.da=0;return;}if(m.ph==='maul'||m.ph==='leave'||(m.ds=(m.ds||0)+1)<2)return;m.ds=0;if(d.ph==='siege'&&d.f){MP.ev.n1w({id:m.id,n:d.f[0],f:d.f[1],ps:d.ps||[],T:d.T});return;}if(d.ph!=='maul'){m.ph=d.ph;m.t=0;}};
+{let q=0;MP.ticks.push(dt=>{if(MP.st!=='run'||!mpHost()||(q-=dt)>0)return;q=1.100;const m=MON.list.find(m=>m.mp&&m.k==='necro'&&!m.dead);if(m&&m.ph!=='leave')mpTx({e:'n1st',track:m.track,id:m.id,n:m.n,T0:m.T0,ph:m.ph,f:m.f&&m.f.room?[m.f.room.n,m.f.mi]:0,ps:m.ps,T:m.T,a:m.aw?m.aw.p:0},false);});}
+MP.ev.n1st=d=>{if(!run141()||MP.going||mpHost())return;let m=MON.list.find(m=>m.id===d.id);if(!m){if(d.ph==='maul')return;MP.ev.n1({track:d.track,id:d.id,n:d.n,T:d.T0});m=MON.list.find(m=>m.id===d.id);if(!m)return;}/* монстра мог вернуть общий список: тогда осада есть, а мини-игры нет */if(d.ph==='siege'&&m.ph==='siege'&&d.f&&!(N139.g&&N139.g.m===m)&&!(N141.w&&N141.w.m===m)){if((m.dz=(m.dz||0)+1)>1){m.dz=0;m.mp=1;m.ph='hunt';MP.ev.n1w({track:d.track,id:m.id,n:d.f[0],f:d.f[1],ps:d.ps||[],T:d.T});}return;}m.dz=0;const late=['warn','quiet','far'];if(m.ph===d.ph||late.includes(m.ph)&&late.includes(d.ph)){m.ds=0;if(m.ph==='siege'&&!!m.aw!==!!d.a){if((m.da=(m.da||0)+1)>1){m.da=0;MP.ev.n1a({id:m.id,p:d.a||(m.aw||{}).p,on:d.a?1:0});}}else m.da=0;return;}if(m.ph==='maul'||m.ph==='leave'||(m.ds=(m.ds||0)+1)<2)return;m.ds=0;if(d.ph==='siege'&&d.f){MP.ev.n1w({track:d.track,id:m.id,n:d.f[0],f:d.f[1],ps:d.ps||[],T:d.T});return;}if(d.ph!=='maul'){m.ph=d.ph;m.t=0;}};
 
 
 /* ================= 142. КАК ЛОВЯТ НОВЫЕ ТРОЕ (видят друзья) =================
