@@ -557,6 +557,8 @@ html.god-theme.gev-on #radio-win .rd-brand::before{color:#ff4d79}
 .tig-rating{font-size:10px;color:var(--star-gold);flex-shrink:0}
   .online-badge{font-size:10px;font-weight:700;color:#4ade80;flex-shrink:0;white-space:nowrap}
 .online-badge:empty{display:none}
+.onl-game{font-size:10px;font-weight:700;color:#4ade80;margin-top:2px;overflow-wrap:anywhere}
+.onl-game:empty{display:none}
 .store-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
 .store-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:rgba(255,255,255,0.03)}
 .store-icon{width:48px;height:48px;border-radius:12px;object-fit:cover;flex-shrink:0;background:linear-gradient(150deg,#334155,#1e293b);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
@@ -2191,6 +2193,7 @@ html.god-theme .ed-save{background:rgba(0,0,0,.96)}
 <div class="admin-section-title">Сейчас в сети</div>
 <div id="online-count" style="font-size:11px;color:var(--text-dim);margin-bottom:9px"></div>
 <div id="online-list"></div>
+<div id="online-guests"></div>
 <button class="btn small" style="margin-top:7px" onclick="loadOnlineUsers()">🔄 Обновить</button>
 </div>
 <div id="admin-tab-content" style="display:none">
@@ -3613,7 +3616,8 @@ async function loadInstalledGames(){
 }
 
 /* ===== Онлайн в играх (Supabase Realtime Presence) ===== */
-const ONLINE={ch:null,ready:false,cur:null,counts:{},sess:null};
+const ONLINE={ch:null,ready:false,cur:null,counts:{},guests:{},by:{},titles:null,sess:null};
+function onlineMeta(){return{game_id:ONLINE.cur,uid:onlineUid(),guest:!currentUser};}
 function guestPub(id){let a=0x811c9dc5,b=0x01000193;for(let i=0;i<id.length;i++){const c=id.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=Math.imul(b^c,2246822519)>>>0;}return a.toString(16).padStart(8,'0')+b.toString(16).padStart(8,'0');}
 function onlineUid(){return currentUser?.id||(currentGuestData?.id?'g'+guestPub(currentGuestData.id):null)||ONLINE.sess;}
 function initGamesOnline(){
@@ -3624,18 +3628,23 @@ function initGamesOnline(){
     ONLINE.sess=k;
     ONLINE.ch=sb.channel('games-online',{config:{presence:{key:k}}});
     ONLINE.ch.on('presence',{event:'sync'},()=>{
-      const per={};
-      Object.values(ONLINE.ch.presenceState()).forEach(metas=>metas.forEach(m=>{
+      const per={},gs={},by={};
+      Object.entries(ONLINE.ch.presenceState()).forEach(([key,metas])=>metas.forEach(m=>{
         if(!m||!m.game_id)return;
-        (per[m.game_id]=per[m.game_id]||new Set()).add(m.uid||'?');
+        const uid=String(m.uid||key),guest=m.guest===true||uid[0]==='g';
+        (per[m.game_id]=per[m.game_id]||new Set()).add(uid);
+        if(guest)(gs[m.game_id]=gs[m.game_id]||new Set()).add(uid);else (by[uid]=by[uid]||new Set()).add(m.game_id);
       }));
+      ONLINE.guests={};Object.keys(gs).forEach(g=>{ONLINE.guests[g]=gs[g].size;});
+      ONLINE.by=by;
       const c={};Object.keys(per).forEach(g=>{c[g]=per[g].size;});
       ONLINE.counts=c;
       applyOnlineBadges();
+      applyAdminPlaying();
     }).subscribe(status=>{
       if(status==='SUBSCRIBED'){
         ONLINE.ready=true;
-        if(ONLINE.cur)ONLINE.ch.track({game_id:ONLINE.cur,uid:onlineUid()});
+        if(ONLINE.cur)ONLINE.ch.track(onlineMeta());
       }else if(status==='CLOSED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
         ONLINE.ready=false;
       }
@@ -3646,15 +3655,27 @@ function trackGameOnline(gameId){
   ONLINE.cur=gameId||null;
   if(!ONLINE.ch)initGamesOnline();
   if(!ONLINE.ch||!ONLINE.ready)return;
-  clearTimeout(ONLINE.t);const wait=Math.max(0,(ONLINE.last||0)+6500-Date.now());ONLINE.t=setTimeout(()=>{if(!ONLINE.ch||!ONLINE.ready)return;ONLINE.last=Date.now();try{if(ONLINE.cur)ONLINE.ch.track({game_id:ONLINE.cur,uid:onlineUid()});else ONLINE.ch.untrack();}catch(e){console.error(e);}},wait);
+  clearTimeout(ONLINE.t);const wait=Math.max(0,(ONLINE.last||0)+6500-Date.now());ONLINE.t=setTimeout(()=>{if(!ONLINE.ch||!ONLINE.ready)return;ONLINE.last=Date.now();try{if(ONLINE.cur)ONLINE.ch.track(onlineMeta());else ONLINE.ch.untrack();}catch(e){console.error(e);}},wait);
 }
 function applyOnlineBadges(){
   const c=ONLINE.counts;let top=null,max=0;
   Object.keys(c).forEach(g=>{if(c[g]>max){max=c[g];top=g;}});
   document.querySelectorAll('.online-badge[data-game]').forEach(el=>{
-    const g=el.dataset.game,n=c[g]||0;
-    el.textContent=n>0?('👥 '+n+(g===top&&max>=2?' 🔥':'')):'';
+    const g=el.dataset.game,n=c[g]||0,q=ONLINE.guests[g]||0;
+    el.textContent=n>0?('👥 '+n+(q?' (гостей: '+q+')':'')+(g===top&&max>=2?' 🔥':'')):'';
+    el.title=n>0?'Сейчас играют: '+n+(q?', из них гостей: '+q:''):'';
   });
+}
+/* админка → Онлайн: кто во что играет, обновляется само */
+function onlineTitle(g){return(ONLINE.titles&&ONLINE.titles[g])||'игра';}
+function applyAdminPlaying(){
+  document.querySelectorAll('#online-list .onl-game[data-uid]').forEach(el=>{
+    const l=[...(ONLINE.by[el.dataset.uid]||[])];
+    el.textContent=l.length?'🎮 Играет: '+l.map(onlineTitle).join(', '):'';
+  });
+  const box=document.getElementById('online-guests');if(!box)return;
+  const L=Object.entries(ONLINE.guests).sort((a,b)=>b[1]-a[1]);
+  box.innerHTML=L.length?'<div style="font-size:11px;color:var(--text-dim);margin:10px 0 5px">Гости в играх: <b style="color:var(--glow-cyan)">'+L.reduce((s,x)=>s+x[1],0)+'</b></div>'+L.map(([g,n])=>'<div class="online-item"><div class="user-online-dot online"></div><div style="flex:1;min-width:0;font-size:11px;font-weight:600">👤 Гостей: '+n+'<div class="onl-game">🎮 '+(n>1?'Играют: ':'Играет: ')+escHtml(onlineTitle(g))+'</div></div></div>').join(''):'';
 }
   
 /* пока одна игра открывается или уже открыта, вторую не запускаем: иначе нижняя остаётся в своём меню, играет музыку и рисует кадры */
@@ -4432,7 +4453,12 @@ async function adminGuestToAccount(){const q=document.getElementById('gm-guest')
 async function saveUserEdits(ban){const userId=document.getElementById('edit-user-id').value,name=document.getElementById('edit-user-name').value.trim(),email=document.getElementById('edit-user-email').value.trim(),pass=document.getElementById('edit-user-pass').value,role=document.getElementById('edit-user-role').value,level=document.getElementById('edit-user-level').value.trim(),banUntil=document.getElementById('edit-user-ban-until').value,banReason=document.getElementById('edit-user-ban-reason').value.trim();const errEl=document.getElementById('edit-user-error');errEl.textContent='';if(!name){errEl.textContent='Никнейм не может быть пустым';return;}if(pass&&pass.length<6){errEl.textContent='Пароль минимум 6 символов';return;}const update={username:name,role,boosty_level:level||null};if(ban){update.is_banned=true;update.ban_until=banUntil?new Date(banUntil).toISOString():null;update.ban_reason=banReason||null;}const{error}=await sb.from('profiles').update(update).eq('id',userId);if(error){errEl.textContent=error.message;return;}await sb.from('planets').update({username:name}).eq('user_id',userId);if(email||pass){try{await sb.rpc('admin_update_user',{p_user_id:userId,p_email:email||null,p_password:pass||null});}catch(e){}}const rData={user_id:userId,updated_at:new Date().toISOString()};document.querySelectorAll('#user-restrictions-panel .toggle-btn').forEach(btn=>{rData[btn.dataset.key]=btn.classList.contains('on');});await sb.from('user_restrictions').upsert(rData,{onConflict:'user_id'});closeModal('edit-user-modal');showToast(ban?'🔒 Заблокирован':'✅ Обновлён');await loadAdminUsers();loadPlanets();}
 async function unbanUser(){const userId=document.getElementById('edit-user-id').value;await sb.from('profiles').update({is_banned:false,ban_until:null,ban_reason:null}).eq('id',userId);closeModal('edit-user-modal');showToast('🔓 Разблокирован');await loadAdminUsers();loadPlanets();}
 async function adminDeleteUser(userId,username){if(!confirm('Полностью удалить @'+username+'?'))return;try{await sb.rpc('delete_user_completely',{target_user_id:userId});}catch(e){await Promise.all([sb.from('chat_messages').delete().eq('user_id',userId),sb.from('support_tickets').delete().eq('user_id',userId),sb.from('decorations').delete().eq('user_id',userId),sb.from('planets').delete().eq('user_id',userId),sb.from('user_presence').delete().eq('user_id',userId),sb.from('user_restrictions').delete().eq('user_id',userId),sb.from('news_reactions').delete().eq('user_id',userId)]);await sb.from('profiles').delete().eq('id',userId);}showToast('🗑️ @'+username+' удалён');await loadAdminUsers();await loadPlanets();}
-async function loadOnlineUsers(){const fiveMin=new Date(Date.now()-5*60*1000).toISOString();const{data}=await sb.from('user_presence').select('*').gte('last_seen',fiveMin).order('last_seen',{ascending:false});const online=(data||[]).filter(p=>p.is_online);document.getElementById('online-count').innerHTML='В сети: <b style="color:var(--glow-cyan)">'+online.length+'</b>';const el=document.getElementById('online-list');if(!online.length){el.innerHTML='<div style="color:var(--text-dim);font-size:11px">Никого нет</div>';return;}const ids=online.map(p=>p.user_id);const{data:profiles}=await sb.from('profiles').select('id,role,boosty_level').in('id',ids);const pm={};(profiles||[]).forEach(p=>{pm[p.id]=p;});el.innerHTML=online.map(p=>{const pr=pm[p.user_id]||{};return'<div class="online-item"><div class="user-online-dot online"></div><div style="flex:1"><div style="font-size:11px;font-weight:600">@'+escHtml(p.username)+'</div>'+(pr.boosty_level?'<div style="font-size:9px;color:var(--star-gold)">⭐'+escHtml(pr.boosty_level)+'</div>':'')+'</div><span class="role-badge '+(pr.role||'visitor')+'">'+(pr.role||'visitor').toUpperCase()+'</span></div>';}).join('');}
+async function loadOnlineUsers(){const fiveMin=new Date(Date.now()-5*60*1000).toISOString();const{data}=await sb.from('user_presence').select('*').gte('last_seen',fiveMin).order('last_seen',{ascending:false});const online=(data||[]).filter(p=>p.is_online);
+  if(!ONLINE.titles){const{data:gt}=await sb.from('games').select('id,title');if(gt)ONLINE.titles=Object.fromEntries(gt.map(g=>[g.id,g.title]));}
+  /* играет, но отметка «в сети» устарела: всё равно показываем */
+  const miss=Object.keys(ONLINE.by).filter(u=>/^[0-9a-f-]{36}$/i.test(u)&&!online.some(p=>p.user_id===u));
+  if(miss.length){const{data:mp}=await sb.from('profiles').select('id,username').in('id',miss);(mp||[]).forEach(p=>online.push({user_id:p.id,username:p.username}));}
+  document.getElementById('online-count').innerHTML='В сети: <b style="color:var(--glow-cyan)">'+online.length+'</b>';const el=document.getElementById('online-list');if(!online.length){el.innerHTML='<div style="color:var(--text-dim);font-size:11px">Никого нет</div>';applyAdminPlaying();return;}const ids=online.map(p=>p.user_id);const{data:profiles}=await sb.from('profiles').select('id,role,boosty_level').in('id',ids);const pm={};(profiles||[]).forEach(p=>{pm[p.id]=p;});el.innerHTML=online.map(p=>{const pr=pm[p.user_id]||{};return'<div class="online-item"><div class="user-online-dot online"></div><div style="flex:1"><div style="font-size:11px;font-weight:600">@'+escHtml(p.username)+'</div>'+(pr.boosty_level?'<div style="font-size:9px;color:var(--star-gold)">⭐'+escHtml(pr.boosty_level)+'</div>':'')+'<div class="onl-game" data-uid="'+escHtml(p.user_id)+'"></div></div><span class="role-badge '+(pr.role||'visitor')+'">'+(pr.role||'visitor').toUpperCase()+'</span></div>';}).join('');applyAdminPlaying();}
 let visitDays=14;
 async function loadVisitStats(n){
   if(n)visitDays=n;
