@@ -32818,7 +32818,7 @@ function bdFount(g,x,y,t,lit,dm,stamp,B){const k=1.620,top=-80*k+6;/* перел
 const N139={ok:0,w:null,img:{},sm:{},D:null,raw:null,b:{},puffs:[],bl:0,col:null,g:null,h:null,cur:null,V:null,mus:null,tk:0,intro:5.517,end:45.517,len:51.03,beat:.34483};
 const KIND139={dart:{n:'Хэйл',c:'70,140,255',g:'70,140,255'},/* где дым, там пожарная тревога: лампы красные, а сам он и дым зелёные */fume:{n:'Абандемор',c:'255,46,34',g:'130,235,90'},necro:{n:'Некрозис',c:'176,84,255',g:'176,84,255'}};
 // Все три записи идут в сетке 174 BPM. «Защёлка» уже есть в mon139.json.
-const tracks139=[{gain:1},{file:'necro-andra.mp3',gain:.75},{file:'necro-hinge.mp3',gain:1}];
+const tracks139=[{gain:1},{file:'necro-andra.mp3',gain:.75},{file:'necro-hinge.mp3?v=2',gain:1}];
 const rollTrack139=()=>Math.floor(Math.random()*tracks139.length);
 function pickTrack139(m){
  if(!Number.isInteger(m.track)||!tracks139[m.track])m.track=m.mp?0:rollTrack139();
