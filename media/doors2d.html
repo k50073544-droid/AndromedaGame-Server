@@ -7194,7 +7194,7 @@ function upRush(m,dt){m.t+=dt;const amb=m.k==='ambush';
 }
 /* ---------- Шушук: только в тёмных комнатах ---------- */
 function shushTick(dt){const R=RUN.rooms[RUN.cur];if(MON.shRoom!==RUN.cur){MON.shRoom=RUN.cur;MON.shT=3+Math.random()*4;}
-  if(!R||!R.dark&&!md('g9')||P.hidden||chRunning()||monBusy()||!roomHasWardrobe(R)||MON.list.some(m=>m.k==='shush')){MON.shT=Math.max(MON.shT,3);return;}
+  if(!R||!R.dark&&!(R.sh145>tNow)&&!md('g9')||P.hidden||chRunning()||monBusy()||!roomHasWardrobe(R)||MON.list.some(m=>m.k==='shush')){MON.shT=Math.max(MON.shT,3);return;}
   MON.shT-=dt;if(MON.shT>0)return;MON.shT=6+Math.random()*7;if(Math.random()<0.7)shushSpawn(false);}
 function shushSpawn(force){
   /* появляется сбоку или сзади — не там, куда Извилина уже смотрит */
@@ -27040,7 +27040,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 02:54'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 03:13'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -30095,7 +30095,7 @@ MP.ev.mx=d=>{if(MP.big12&&MP.big12.id===d.id)MP.big12=null;};
 let st12=5,sr12=0;
 function shush12(){const L=crew12().filter(q=>{const R=MP.all[q.n];return R&&!q.hid&&q.n>=tn12()-1;}),D=L.filter(q=>MP.all[q.n].dark),A=D.length?D:L,q=A[Math.floor(Math.random()*A.length)];if(!q)return false;st12=9+Math.random()*7;if(q.me)shushSpawn(false);else mpTx({e:'sh12'},true,q.pid);return true;}
 MP.ev.sh12=()=>{if(run12()&&!MP.ghost&&!P.hidden&&state==='play'&&!CX.script&&!MON.list.some(m=>m.k==='shush'))shushSpawn(false);};
-{const _t=shushTick;shushTick=function(dt){if(!MP.run)return _t(dt);if(!mpHost()||!run12()||chz12())return;const n=tn12(),R=MP.all[n];if(sr12!==n){sr12=n;st12=4+Math.random()*4;}if(!R||!R.dark&&!md('g9')||monBusy()||!roomHasWardrobe(R)){st12=Math.max(st12,3);return;}st12-=dt;if(st12>0)return;st12=6+Math.random()*7;if(Math.random()<.7)shush12();};}
+{const _t=shushTick;shushTick=function(dt){if(!MP.run)return _t(dt);if(!mpHost()||!run12()||chz12())return;const n=tn12(),R=MP.all[n];if(sr12!==n){sr12=n;st12=4+Math.random()*4;}if(!R||!R.dark&&!(R.sh145>tNow)&&!md('g9')||monBusy()||!roomHasWardrobe(R)){st12=Math.max(st12,3);return;}st12-=dt;if(st12>0)return;st12=6+Math.random()*7;if(Math.random()<.7)shush12();};}
 
 /* ---------- вещь достаётся одному: кто первый у организатора ---------- */
 const own12=new Map();let got12=new Map();
@@ -32855,10 +32855,10 @@ function puff139(m){const P1=N139.puffs,L=P1[P1.length-1];if(L&&L.m===m&&Math.hy
 const pa139=p=>p.t<=0?0:Math.min(1,p.t/.5)*Math.min(1,(p.l-p.t)/(p.l*.55));
 function puffs139(dt){tick144(dt);for(const p of N139.puffs){p.t+=dt;p.a+=p.s*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}N139.puffs=N139.puffs.filter(p=>p.t<p.l);
  if(N139.bl>0){N139.bl=Math.max(0,N139.bl-dt);N139.cgh=(N139.cgh||0)-dt;if(N139.cgh<=0&&N139.bl>1){N139.cgh=2.8+Math.random()*3;const n=2+(Math.random()*2|0);for(let i=0;i<n;i++)nz18(.13,.1,'bandpass',620+Math.random()*260,1.600,i*.21,{dec:1.500});}}
- if(P.hidden||state!=='play'||MP.st!=='off'&&(MP.ghost||MP.safe))return;let s=0;for(const p of N139.puffs)if(Math.hypot(p.x-P.x,p.y-P.y+10)<p.r*.62)s+=pa139(p);if(s>.55){if(N139.bl<=0){N139.cgh=.2;toast('Кхе-кхе! Дальше вытянутой руки ничего не видно',2400);}N139.bl=20;}}
+ if(P.hidden||state!=='play'||MP.st!=='off'&&(MP.ghost||MP.safe))return;let s=0;for(const p of N139.puffs){const q=Math.hypot(p.x-P.x,p.y-P.y+10)/(p.r*.95);if(q<1)s+=pa139(p)*(1-q*q);}if(s>.16){if(N139.bl<=0){N139.cgh=.2;toast('Кхе-кхе! Дальше вытянутой руки ничего не видно',2400);}N139.bl=20;}}
 
 /* ---------- призыв ---------- */
-function call139(v,near){if(MP.st!=='off'){toast('Новых монстров пока проверяем только в одиночном забеге',2200);return;}if(!admNeedRun())return;if(CX.on||CX.pocket||CX.sew||bqRoom()||chRunning()){toast('Здесь не получится. Позови в обычной комнате',2200);return;}if(monBusy()&&v!=='heart'){toast('Сначала дождись, пока уйдёт прошлый монстр');return;}
+function call139(v,near){if(MP.st!=='off'){toast('Новых монстров пока проверяем только в одиночном забеге',2200);return;}if(!admNeedRun())return;if(CX.pocket||CX.sew||CX.script||bqRoom()||chRunning()){toast('Здесь не получится. Позови в обычной комнате',2200);return;}if(monBusy()&&v!=='heart'){toast('Сначала дождись, пока уйдёт прошлый монстр');return;}if(CX.on&&v==='necro'&&!roomHasWardrobe(RUN.rooms[RUN.cur])){toast('В этой комнате нет шкафа, от Некрозиса не спастись. Позови в другой',2400);return;}
  if(!N139.ok)toast('Загружаю нового монстра…',1500);load139().then(()=>{snd139();if(mode!=='run'||state!=='play'||monBusy()&&v!=='heart')return;
   if(v==='heart'){N139.h={w:.3};return;}
   if(v!=='necro'){const hs=hideDist(),wn=Math.max(3.8,Math.min(7.5,2.9+(hs==null?320:hs)/100));MON.list.push({k:'rush',v,big:true,g125:1,fc:1,ph:'wait',t:0,delay:.2,warn:wn,passes:1,pass:0,x:-1e9,y:0,dir:1,spd:660*(v==='dart'?3:.5)*(md('g5')?2:1),hit:false,x2:0});MON.since=0;return;}
@@ -32946,7 +32946,7 @@ function ui139(c,g,t,U){const a=Math.min(1,Math.max(0,(g.t-.9)/1))*(1-Math.min(1
 
 /* ---------- после: сердце ---------- */
 /* вышел из шкафа: сначала напряжение (звон, дыхание, всё глухо), потом прихватывает сердце, потом отпускает */
-function heart139(dt){const h=N139.h;N139.hs=1;if(!h)return;if(h.w<0){if(!P.hidden){h.w=h.w0=3.900+Math.random()*1.100;h.v=0;h.nb=.5;h.p=9;h.br=.3;h.f=0;nerve143(0);}return;}
+function heart139(dt){const h=N139.h;N139.hs=1;if(!h)return;if(h.w<0){if(P.hidden)return;nerve143(0);one139('spot',.35);shake=Math.max(shake,7);h.w=h.w0=0;h.t=0;h.a=5.500+Math.random()*1.500;h.b=4+Math.random()*3;h.nb=0;h.p=9;h.v=0;h.v0=.75;h.br=.15;h.f=0;h.now=1;}
  const beat=(vol,iv)=>{h.nb=iv;h.p=0;one139('heart',vol);};h.p+=dt;h.nb-=dt;
  if(h.w>0){h.w-=dt;const k=h.w0?1-Math.max(0,h.w)/h.w0:0;h.v=h.w0?.16+.44*k:0;N139.hs=1-.34*h.v/.6;if(h.w0){if(h.nb<=0)beat(.25+.55*k,.86-.4*k);nerve143(dt,h,k);}if(h.w>0)return;h.w=0;h.t=0;h.a=3+Math.random()*2;h.b=4+Math.random()*3;h.nb=0;h.p=9;h.v0=h.v;}
  h.t+=dt*(h.q||1);const u=h.t<h.a?0:Math.min(1,(h.t-h.a)/h.b);h.v=Math.max(Math.min(1,h.t/.5),h.v0||0)*(1-u)*(h.k||1);N139.hs=1-.62*h.v;/* не до песен и зевоты */S25.idle=Math.min(S25.idle,.3);S29.idle=Math.min(S29.idle,.3);if(P.boost>0)P.boost=Math.max(0,P.boost-dt*h.v*3);nerve143(dt,h,1);
@@ -33059,7 +33059,7 @@ const hid141=q=>{if(q.me)return P.hidden;if(!q.hid)return null;const Q=MP.all[q.
 {const _c=call139;call139=function(v,near){if(MP.st==='off')return _c(v,near);if(!run141()||MP.going||MP.end){toast('Монстров зовут уже в отеле',1800);return;}if(v==='heart'){load139().then(()=>{snd139();N139.h={w:.3};});return;}const k=near?'siege':v;if(mpHost())start141(k);else mpTx({e:'n1ask',v:k});};}
 MP.ev.n1ask=d=>{if(mpHost()&&(KIND139[d.v]||d.v==='siege'))start141(d.v);};MP.ev.n1pre=()=>{load139().then(()=>snd139()).catch(()=>{});};MP.ev.n1say=d=>toast(d.s,2400);
 const say141=s=>{toast(s,2400);mpTx({e:'n1say',s});};
-function start141(v){if(!run12()||chz12()||CX.on||bqRoom()){say141('Здесь не получится. Позови в обычной комнате');return;}if(monBusy()||N141.nx){say141('Сначала дождись, пока уйдёт прошлый монстр');return;}const n=tn12(),R=MP.all[n];if(!R||R.gala||R.type==='biglib'){say141('Здесь не получится. Позови в обычной комнате');return;}
+function start141(v){if(!run12()||chz12()||CX.pocket||CX.sew||CX.script||bqRoom()){say141('Здесь не получится. Позови в обычной комнате');return;}if(monBusy()||N141.nx){say141('Сначала дождись, пока уйдёт прошлый монстр');return;}const n=tn12(),R=MP.all[n];if(!R||R.gala||R.type==='biglib'){say141('Здесь не получится. Позови в обычной комнате');return;}
  const cap=R.furn.filter(f=>ward141(f)&&!f.jackNow&&!sideOf(R,f)).length*2;if((v==='necro'||v==='siege')&&cap<crew12().length){say141('В этой комнате не хватит шкафов на всех, Некрозис не придёт');return;}
  mpTx({e:'n1pre'});N141.nx=v;load139().then(()=>{snd139();gameLater(()=>{N141.nx=null;if(!run12()||monBusy())return;
   if(v==='dart'||v==='fume'){/* эти двое летают по правилам Шквала, меняется только вид и скорость */const p=Array.prototype.push,L=MON.list;L.push=function(m){delete L.push;m.v=v;m.fc=1;m.spd=660*(v==='dart'?3:.5)*(md('g5')?2:1);return p.call(L,m);};try{monSpawn('rush',R,{force:true,now:true});}finally{delete L.push;}return;}
@@ -33303,7 +33303,7 @@ function ear143(f,sec){if(!mix||!AC)return;try{if(!NV143.lp||NV143.lp.context!==
 function nerve143(dt,h,k){if(!h){ear143(750,.35);os18('sine',5200,5150,3.200,.03,.1,{att:.15});os18('sine',7350,7300,2.400,.014,.1,{att:.2});return;}
  if(!h.op&&k>=1){h.op=1;ear143(1300,1.500);}
  h.br=(h.br==null?.2:h.br)-dt;if(h.br<=0&&h.v>.1){const q=Math.min(1,h.v);h.bi=!h.bi;h.br=(h.bi?.5:.62)+(1-q)*.5;/* вдох выше и короче, выдох ниже */nz18(h.bi?.4:.52,(.1+.16*q),'bandpass',h.bi?1150:620,1.100,0,{att:.12,f1:h.bi?1700:380});}
- /* показалось: шорох, стук где-то далеко, лампа моргнула */if(h.w>0&&h.w0){const at=v=>k>=v&&h.f<v;if(at(.42)){one139('bang2',.12);shake=Math.max(shake,2);MON.flick=Math.max(MON.flick,.7);}if(at(.74)){nz18(.5,.09,'bandpass',420,1.200,0,{att:.2});MON.flick=Math.max(MON.flick,.5);}h.f=k;}}
+ /* показалось: шорох, стук где-то далеко, лампа моргнула */if(h.now){const u=h.t/6,at=v=>u>=v&&h.f<v;k=u;if(at(.42)){one139('bang2',.12);shake=Math.max(shake,2);MON.flick=Math.max(MON.flick,.7);}if(at(.74)){nz18(.5,.09,'bandpass',420,1.200,0,{att:.2});MON.flick=Math.max(MON.flick,.5);}h.f=k;}}
 /* отпустило: длинный выдох, звук возвращается, тёплый свет */
 function relief143(o){NV143.rl={t:0,o:o||0};ear143(20000,1.300);nz18(1.700,.2,'bandpass',900,.7,.05,{att:.25,f1:260});for(const[f,d,v]of[[174.6,.55,.07],[220,.6,.055],[261.6,.68,.05],[329.6,.78,.04]])os18('sine',f,f,2.600,v,d,{att:.7});for(const[f,d,v]of[[130.8,2.350,.075],[196,2.400,.055],[261.6,2.480,.05],[329.6,2.560,.045],[392,2.700,.03]])os18('sine',f,f,3.200,v,d,{att:.8});later133(o?'n_calm':'n_relief',3,1.300,6);}
 MP.ticks.push(dt=>tick143(dt));
@@ -33385,7 +33385,7 @@ function step144(p,v){const Q=pan144(p);if(!Q)return;const a=Q.a,o=a.createOscil
 const in144=()=>N139.bl>0&&!P.hidden&&mode==='run'&&(MP.st==='off'||!MP.ghost);
 function tick144(dt){const S=FG144,on=in144();if(N139.puffs.length&&!S.tx)tex144();if(!(N139.bl>0)){if(S.t>0){S.t=0;S.H=[];hum144(false);if(S.deaf){S.deaf=0;if(!N139.h&&!N139.g){ear143(20000,1.600);nz18(1.300,.13,'bandpass',820,.7,.1,{att:.25,f1:280});}}}return;}
  if(!on){hum144(false);S.H=[];if(S.deaf&&P.hidden&&!N139.g&&!N139.h){S.deaf=0;ear143(20000,.6);}return;}
- S.t+=dt;const k=Math.min(1,S.t/1.400),deep=E92(S.t,1.200,3)*E92(N139.bl,1.500,4.500);if(!S.deaf&&!N139.h){S.deaf=1;ear143(820,1.100);nz18(1.200,.3,'lowpass',500,.8,0,{att:.35,f1:180});}
+ S.t+=dt;const k=Math.min(1,.35+S.t/.7),deep=E92(S.t,1.200,3)*E92(N139.bl,1.500,4.500);if(!S.deaf&&!N139.h){S.deaf=1;ear143(820,.45);nz18(1.200,.3,'lowpass',500,.8,0,{att:.35,f1:180});}
  hum144(true);if(S.snd)S.snd.g.gain.setTargetAtTime(.17*k*Math.min(1,N139.bl/3),S.snd.a.currentTime,.3);
  /* дыхание частое и тяжёлое */S.br-=dt;if(S.br<=0){S.bi=!S.bi;S.br=S.bi?.62:.86;nz18(S.bi?.46:.66,.13,'bandpass',S.bi?1050:560,1.100,0,{att:.14,f1:S.bi?1500:340});}
  /* клубы отстают от бега и тянутся следом */const vx=(P.x-(S.px==null?P.x:S.px))/Math.max(dt,.001),vy=(P.y-(S.py==null?P.y:S.py))/Math.max(dt,.001);S.px=P.x;S.py=P.y;if(Math.hypot(vx,vy)<900){S.w[0]+=(vx-S.w[0])*Math.min(1,dt*2.500);S.w[1]+=(vy-S.w[1])*Math.min(1,dt*2.500);}
@@ -33398,7 +33398,7 @@ function tick144(dt){const S=FG144,on=in144();if(N139.puffs.length&&!S.tx)tex144
 
 /* ---------- рисунок ---------- */
 function man144(g,x,y,z,t,q){/* высокий, руки до колен, голова медленно падает набок */const a=B92(q.t,0,q.d),sw=Math.sin(t*.7+q.s)*1.500,L=q.d>0?q.t/q.d:0;g.save();g.translate(x,y);g.scale(z,z);g.globalAlpha*=Math.min(1,a*1.500)*.9;const fl=g.createLinearGradient(0,-50,0,34);fl.addColorStop(0,'#020503');fl.addColorStop(.62,'#020503');fl.addColorStop(1,'rgba(2,5,3,0)');g.fillStyle=fl;g.strokeStyle='#020503';g.lineCap='round';g.beginPath();g.moveTo(-8,34);g.quadraticCurveTo(-7,-12,-9,-42);g.quadraticCurveTo(0,-52,9,-42);g.quadraticCurveTo(7,-12,8,34);g.lineTo(3,34);g.lineTo(0,4);g.lineTo(-3,34);g.fill();g.fillStyle='#020503';g.lineWidth=5;for(const s of[-1,1]){g.beginPath();g.moveTo(s*8,-41);g.quadraticCurveTo(s*15,-22,s*12+sw,2);g.lineTo(s*11+sw,8);g.stroke();}g.save();g.translate(0,-50);g.rotate(.12*Math.sin(t*.5+q.s)+.55*E92(L,.35,.7));g.beginPath();g.ellipse(0,-9,7.500,10.500,0,0,7);g.fill();g.restore();g.restore();}
-function fog144(t){if(!in144()||state==='menu')return;const S=FG144,X=tex144(),K=5,w=Math.ceil(W/K)+2,h=Math.ceil(H/K)+2;let c=S.c;if(!c)c=S.c=mkC(w,h);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const g=c.getContext('2d'),z=ZOOM/K,px=((P.x-cam.x)*ZOOM+W/2)/K,py=((P.y-20-cam.y)*ZOOM+H/2)/K,on=E92(S.t,0,1.300),bl=N139.bl,off=1-Math.min(1,bl/4.200),lung=.5+.5*Math.sin(t*4.100),gx=-cam.x*z,gy=-cam.y*z,wx=-S.w[0]*z*.16,wy=-S.w[1]*z*.16;
+function fog144(t){if(!in144()||state==='menu')return;const S=FG144,X=tex144(),K=5,w=Math.ceil(W/K)+2,h=Math.ceil(H/K)+2;let c=S.c;if(!c)c=S.c=mkC(w,h);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const g=c.getContext('2d'),z=ZOOM/K,px=((P.x-cam.x)*ZOOM+W/2)/K,py=((P.y-20-cam.y)*ZOOM+H/2)/K,on=.4+.6*E92(S.t,0,.55),bl=N139.bl,off=1-Math.min(1,bl/4.200),lung=.5+.5*Math.sin(t*4.100),gx=-cam.x*z,gy=-cam.y*z,wx=-S.w[0]*z*.16,wy=-S.w[1]*z*.16;
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);
  /* глубина: у героя мутно-зелёная, к краям почти чёрная */{const q=g.createRadialGradient(px,py,2,px,py,Math.max(w,h)*.62);q.addColorStop(0,'#2c4631');q.addColorStop(.4,'#1b2f20');q.addColorStop(1,'#060c07');g.fillStyle=q;g.fillRect(0,0,w,h);}
  lay144(g,X.dark,gx*.82+t*1.700,gy*.82-t*.9,1.050*z/.24,0,.72);lay144(g,X.lite,gx-t*2.600,gy+Math.sin(t*.23)*9,.62*z/.24,.35,.5);
@@ -33410,11 +33410,25 @@ function fog144(t){if(!in144()||state==='menu')return;const S=FG144,X=tex144(),K
  g.globalCompositeOperation='source-over';for(let i=0;i<9;i++){const a=i*.698+t*(i%2?.34:.22),d=R*(.74+.2*Math.sin(t*.9+i*1.700)),r=R*(.3+.16*Math.sin(t*1.300+i*2.600)),x=px+Math.cos(a)*d+wx,y=py+Math.sin(a)*d*.9+wy,o=g.createRadialGradient(x,y,0,x,y,r);o.addColorStop(0,'rgba(38,60,42,.62)');o.addColorStop(.5,'rgba(32,52,36,.3)');o.addColorStop(1,'rgba(30,48,34,0)');g.fillStyle=o;g.fillRect(x-r,y-r,r*2,r*2);}g.globalCompositeOperation='destination-out';
  /* под конец рвётся на клочья */if(off>0){lay144(g,X.tear,gx+t*3,gy-t*2,.72*z/.24,.6,Math.min(1,off*1.350));}
  /* дым проходит и перед лицом */g.globalCompositeOperation='source-over';const nr=(1-off)*on;lay144(g,X.wisp,gx*1.420+t*7.500+wx*3,gy*1.420-t*3.300+wy*3,.95*z/.24,.5,.17*nr);lay144(g,X.lite,px-t*5+wx*3,py+t*2.200+wy*3,1.300*z/.24,-t*.05,.13*nr);
- const A=Math.min(1,E92(S.t,0,.5)*1)*Math.min(1,bl/1.600),am=prefs.camMotion?1:.2,sx=Math.sin(t*.83)*5*am*on,sy=Math.cos(t*.61)*4*am*on;ctx.save();ctx.globalAlpha=A;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(c,0,0,w,h,sx-K,sy-K,w*K,h*K);
+ const A=E92(S.t,-.12,.16)*Math.min(1,bl/1.600),am=prefs.camMotion?1:.2,sx=Math.sin(t*.83)*5*am*on,sy=Math.cos(t*.61)*4*am*on;ctx.save();ctx.globalAlpha=A;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(c,0,0,w,h,sx-K,sy-K,w*K,h*K);
  /* края: темнота сжимается с каждым вдохом */{const q=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*(.34-.03*lung),W/2,H/2,Math.max(W,H)*.6);q.addColorStop(0,'rgba(0,3,1,0)');q.addColorStop(1,'rgba(0,3,1,'+(.6+.12*lung)*on*(1-off)+')');ctx.fillStyle=q;ctx.fillRect(0,0,W,H);}ctx.restore();}
 {const _q=monReset;monReset=function(){_q();FG144.t=0;FG144.H=[];hum144(false);if(FG144.deaf){FG144.deaf=0;ear143(20000,.4);}};}
 {const _l=loop;let p0=0;loop=function(t){/* пауза, меню, гибель: гул не висит */if(FG144.snd&&(paused||state!=='play'||mode!=='run')){hum144(false);}return _l(t);};}
 {const _d=die;die=function(){hum144(false);FG144.H=[];FG144.t=0;if(FG144.deaf){FG144.deaf=0;ear143(20000,.5);}return _d.apply(this,arguments);};}
+
+
+/* ================= 145. КТО ХОДИТ ПО КОМПЛЕКСУ 33 =================
+   Из монстров отеля сюда спускаются только эти. Число — как часто. Когда новых выпустим в игру, сюда добавятся fume и necro. */
+const CXM145={ambush:4,shush:4};
+cxMonster=function(R,o){const C=CX.mc||(CX.mc={}),W0=Object.assign({},CXM145);/* три раза подряд один и тот же не приходит */if((C.row||0)>=2)delete W0[CX.lastMon];const k=rndW(W0);
+ if(k==='shush'){/* он крадётся за тобой по комнате: первый раз точно, дальше как повезёт */R.sh145=tNow+28;MON.since=0;gameLater(()=>{if(CX.on&&!CX.pocket&&!CX.script&&!monBusy()&&!P.hidden&&(MP.run?tn12():RUN.cur)===R.n)monSpawn('shush',R,{force:true});},1800+Math.random()*2200);}
+ else if(!monSpawn(k,R,o))return false;C.row=CX.lastMon===k?(C.row||1)+1:1;CX.lastMon=k;C[k]=(C[k]||0)+1;return true;};
+const in145=()=>mode==='run'&&CX.on&&!CX.pocket;
+/* местных обитателей (Попрыгун) не трогаем, а гостиничные остаются в отеле. Вызов из админки и модификаторы работают */
+{const _h=hideTick;hideTick=function(dt){if(in145()&&!md('x4')){MON.hideT=0;MON.hideW=false;return;}return _h(dt);};
+ const _j=jackTry;jackTry=function(){if(in145()&&!MON.force.jack)return false;return _j.apply(this,arguments);};
+ const _s=spiderTry;spiderTry=function(){if(in145()&&!MON.force.spider)return false;return _s.apply(this,arguments);};
+ let last=null;CX.ticks.push(()=>{if(!in145()){last=null;return;}const R=RUN.rooms[RUN.cur];if(!R||R===last)return;last=R;if(R.ok145)return;R.ok145=1;for(const f of R.furn)if(f.mimic&&!md('g8'))f.mimic=false;for(const w of M.wall||[])if(w.k==='fakedoor'&&w.room===R)w.gone=1;});}
 
 })();
 </script>
