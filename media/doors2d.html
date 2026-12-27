@@ -27040,7 +27040,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 11:22'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 11:32'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -32897,7 +32897,7 @@ function way139(m,tx,ty){const s=tl139(m.x,m.y),e=tl139(tx,ty),F=furnTiles16(),p
 function go139(m,dt,sp){let L=sp*dt;while(L>0&&m.way&&m.way.length){const w=m.way[0],dx=w[0]-m.x,dy=w[1]-m.y,d=Math.hypot(dx,dy);if(d<=L){m.x=w[0];m.y=w[1];L-=d;m.way.shift();}else{m.vx=dx/d;m.vy=dy/d;m.x+=m.vx*L;m.y+=m.vy*L;L=0;}}return!m.way||!m.way.length;}
 function spot139(m){m.ph='spot';m.t=0;m.seen=1;one139('spot',1.150);shake=Math.max(shake,13);MON.flick=1;N139.col={c:KIND139.necro.c,a:1};if(navigator.vibrate)try{navigator.vibrate([80,40,200]);}catch(e){}}
 function up139(m,dt){m.t+=dt;const C=KIND139.necro.c,lit=a=>{MON.flick=Math.max(MON.flick,a);N139.col={c:C,a};};
- if(m.ph==='warn'){const k=Math.min(1,m.t/m.warn);lit(.25+.75*k);rumbleAdd(.12+.35*k,85);if(m.t>=m.warn){m.ph='quiet';m.t=0;MON.flick=0;}return;}
+ if(m.ph==='warn'){const k=Math.min(1,m.t/m.warn);lit(.2+.8*k);rumbleAdd(.12+.35*k,85);if(m.t>=m.warn){m.ph='quiet';m.t=0;MON.flick=0;}return;}
  if(m.ph==='quiet'){MON.flick=0;if(m.t>=10){m.ph='far';m.t=0;}return;}
  if(m.ph==='far'){/* ещё за несколько комнат: слышно глухо, всё громче */if(m.t>5)lit((m.t-5)/3*.5);if(m.t>=7.5){m.ph='come';m.t=0;m.dir=1;rushStart(m);}return;}
  if(m.ph==='come'){lit(.8);m.s+=430*dt;const p=pathAt(m,m.s),dx=p[0]-m.x,dy=p[1]-m.y,l=Math.hypot(dx,dy);if(l>.01){m.vx=dx/l;m.vy=dy/l;}m.x=p[0];m.y=p[1];rumbleAdd(.6,120);const d=Math.hypot(m.x-P.x,m.y-P.y);if(d<620)shake=Math.max(shake,(1-d/620)*6);if(rm139(m.x,m.y)===roomAtP()||m.s>=m.len)spot139(m);return;}
@@ -32917,9 +32917,9 @@ const u139=()=>Math.max(.62,Math.min(W,H)/720);
 /* Правила сняты покадрово с образца (45 с видео): удар каждые 1,4–2,4 с в долю музыки, примерно каждый пятый — двойной; удар отшвыривает круг
    на 0,45–1,7 высоты экрана (скорость гаснет за десятые доли секунды, грести обратно можно сразу) и заново наполняет шкалу; снаружи шкала пустеет
    за 2,2 с, внутри наполняется за четверть секунды; внутри — это когда центр круга в кружке. */
-const PN139={R:29,r:15,dr:2.200,fill:.25,out:11.500,/* G — на сколько отлетает круг от сдвига руки, D — как быстро он останавливается */G:1.410,D:2.050,hold:800,edge:1600,xl:.89,Ls:1,k:1,fl:1,un:.8,cr:0,cd:0,rp:0,as:0},
-/* телефон: пальцем так далеко и точно, как мышью, не поводишь. Круг отлетает ближе, стик тянет сильно и сразу, кружок чуть шире, шкала тает медленнее */
-PT139=Object.assign({},PN139,{D:9,hold:7500,fing:.3,dr:2.500,xl:.58,Ls:.65,k:1.350,fl:.4,un:.35,/* у центра круг цепляется: палец не успевает затормозить сам */cr:120,cd:20,/* первые удары слабее; тянешь примерно к центру — ведёт точнее */rp:.35,as:.4}),pn139=g=>TOUCH&&!(g&&g.pc)?PT139:PN139,gap139=()=>{const q=Math.random();return N139.beat*(q<.25?4:q<.45?5:q<.85?6:7);};
+const TINT139=.18,PN139={R:29,r:15,dr:2.200,fill:.25,out:11.500,/* G — на сколько отлетает круг от сдвига руки, D — как быстро он останавливается */G:1.410,D:2.050,hold:800,edge:1600,xl:.89,Ls:1,k:1,fl:1,un:.8,cr:0,cd:0,rp:0,as:0},
+/* телефон: пальцем так далеко и точно, как мышью, не поводишь. Круг отлетает ближе, стик тянет ровно, но круг тяжёлый: разгоняется и тормозит не сразу; кружок чуть шире, шкала тает медленнее */
+PT139=Object.assign({},PN139,{D:6,hold:3300,fing:.3,dr:2.500,xl:.58,Ls:.65,k:1.350,fl:.4,un:.35,/* у центра круг цепляется: палец не успевает затормозить сам */cr:90,cd:8,/* первые удары слабее; тянешь примерно к центру — ведёт точнее */rp:.2,as:.2}),pn139=g=>TOUCH&&!(g&&g.pc)?PT139:PN139,gap139=()=>{const q=Math.random();return N139.beat*(q<.25?4:q<.45?5:q<.85?6:7);};
 const lim139=(U,g)=>[Math.min(W/2-PN139.r*U,H*pn139(g).xl),H/2-PN139.r*U],in139=(g,U)=>Math.hypot(g.x,g.y)<=PN139.R*(g.k||1)*pn139(g).k*U?1:0;
 /* когда следующий удар: hit() зовётся в нужный миг, пропущенные кадры ритм не сбивают */
 /* шкала тает с первой секунды; пока идёт вступление и ударов ещё нет — вдвое медленнее, чтобы успеть взяться за управление */
@@ -33045,7 +33045,7 @@ function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==
  const t=V.a.currentTime,q=Math.max(0,1-d/MVX.FAR),v=fix!=null?fix:(.06*(q>0?1:0)+.94*Math.pow(q,2.1))*Math.min(1,q*6),hid=P.hidden?1:0;V.v=v;V.g.gain.setTargetAtTime(v*(hid&&fix==null?.8:1),t,.06);V.lp.frequency.setTargetAtTime(fix!=null?(m.ph==='siege'?900:16000):Math.min(hid?1500:16000,260+15000*Math.pow(q,3.2)),t,.07);if(V.p)V.p.pan.setTargetAtTime(m.x>-1e8&&fix==null?Math.max(-.8,Math.min(.8,(m.x-P.x)/620)):0,t,.05);}
 
 /* ---------- всё вместе ---------- */
-{const _u=monUpdate;monUpdate=function(dt){for(const m of MON.list.slice())if(m.k==='necro'){up139(m,dt);if(state!=='play'&&state!=='code'){N139.tk=performance.now();return;}}_u(dt);puffs139(dt);heart139(dt);if(N139.col&&(N139.col.a-=dt*2)<=0)N139.col=null;N139.tk=performance.now();const L=MON.list.find(m=>m.k==='necro');if(L&&(L.ph==='quiet'||L.ph==='siege'))MON.dim=0;else if(MON.list.some(m=>m.v))MON.dim=Math.min(MON.dim,N139.ln&&!P.hidden?.12:.46);};
+{const _u=monUpdate;monUpdate=function(dt){for(const m of MON.list.slice())if(m.k==='necro'){up139(m,dt);if(state!=='play'&&state!=='code'){N139.tk=performance.now();return;}}_u(dt);puffs139(dt);heart139(dt);if(N139.col&&(N139.col.a-=dt*2)<=0)N139.col=null;N139.tk=performance.now();const L=MON.list.find(m=>m.k==='necro');if(L&&(L.ph==='quiet'||L.ph==='siege'))MON.dim=0;};
  const _r=upRush;upRush=function(m,dt){if(!m.v)return _r(m,dt);N139.cur=m.v;try{_r(m,dt);}finally{N139.cur=null;}if(m.ph==='warn'||m.ph==='run')N139.col={c:KIND139[m.v].c,a:m.ph==='run'?1:.3+.7*Math.min(1,m.t/m.warn)};if(m.v==='fume'&&m.ph==='run')puff139(m);};
  const _k=killBy;killBy=function(k){return _k(N139.cur&&k==='rush'?N139.cur:k);};
  const _d=drawRush;drawRush=function(g,m,t){if(!m.v)return _d(g,m,t);if(N139.ok)world139(g,m,t);};
@@ -33053,22 +33053,12 @@ function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==
  const _s=monShift;monShift=function(dx,dy){_s(dx,dy);dy=dy||0;for(const p of N139.puffs){p.x-=dx;p.y-=dy;p.x0-=dx;p.y0-=dy;}for(const m of MON.list)if(m.way)for(const p of m.way){p[0]-=dx;p[1]-=dy;}};
  const _q=monReset;monReset=function(){_q();N139.puffs=[];N139.bl=0;N139.h=null;N139.hs=1;N139.col=null;if(N139.g)off139(.1);};
  const _t=die;die=function(){N139.h=null;N139.hs=1;N139.bl=0;if(N139.g)off139(.1);return _t.apply(this,arguments);};
- /* мигают сами лампы, каждая вразнобой: погасла — её свет на полу и стенах пропал, зажглась — светит цветом того, кто идёт.
-    Меняем только оттенок и только по форме света лампы: тёмное остаётся тёмным, сквозь стены цвет не попадает */
- function lamps139(g,t,C,hw,hh){const a=Math.min(1,C.a),q=.3*Math.min(2,ZOOM),w=Math.ceil(hw*2*q),h=Math.ceil(hh*2*q);let c=N139.lc;if(!c)c=N139.lc=[mkC(w,h),mkC(w,h)];const X0=cam.x-hw,Y0=cam.y-hh,Z=c.map(k=>{if(k.width!==w||k.height!==h){k.width=w;k.height=h;}const z=k.getContext('2d');z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='source-over';z.clearRect(0,0,w,h);z.setTransform(q,0,0,q,-X0*q,-Y0*q);return z;});let n=0,on=0,of=0;const glow=[];
-  for(const l of M.lights){if(l.exit||l.rn==null||!lightOn(l)||!l.poly||l.lamp&&l.lamp.off9||Math.abs(l.x-cam.x)>hw+l.r||Math.abs(l.y-cam.y)>hh+l.r)continue;const v=l.gx!=null?losVis15(l.gx,l.py||l.gy):0;n++;
-   const off=H92(Math.floor(t*13+l.x*.37),(l.x*3+l.y*7|0)%977)<.3+.25*a,z=Z[off?1:0],G=z.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r*1.080),k=off?.62+.33*a:.6+.38*a,C1=off?'4,2,7':C.c;if(off)of=1;else on=1;for(const[p,f]of[[0,1],[.6,.9],[1,0]])G.addColorStop(p,'rgba('+C1+','+(k*f).toFixed(3)+')');
-   z.save();z.beginPath();for(const p of l.poly)z.lineTo(p[1],p[2]);z.closePath();z.clip();z.fillStyle=G;z.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2);z.restore();if(!off&&v>.05)glow.push([l,v]);}
-  if(on&&LOS15.ok){const L=LOS15;Z[0].globalCompositeOperation='destination-out';Z[0].imageSmoothingEnabled=true;for(let i=0;i<2;i++)Z[0].drawImage(L.lc,L.gx0,L.gy0,L.gw*L.CS,L.gh*L.CS);}
-  g.save();g.imageSmoothingEnabled=true;const put=(k,m,al)=>{g.globalCompositeOperation=m;g.globalAlpha=al;g.drawImage(c[k],X0,Y0,w/q,h/q);};if(of)put(1,'source-over',.8);if(on){put(0,'color',1);/* лампа вспыхивает чуть ярче обычного */put(0,'color-dodge',.28*a);}
-  g.globalAlpha=1;g.globalCompositeOperation='lighter';for(const[l,v]of glow)mGlow(g,l.gx,l.gy,(l.gr||24)*1.500,C.c,.75*a*v);g.restore();N139.ln=n;}
- const _w=drawWorldOver;drawWorldOver=function(t){_w(t);if(mode!=='run'||!M)return;const g=g0,C=N139.col,hw=W/ZOOM/2+100,hh=H/ZOOM/2+100;
-  if(C&&!P.hidden)lamps139(g,t,C,hw,hh);
+ const _w=drawWorldOver;drawWorldOver=function(t){_w(t);if(mode!=='run'||!M)return;const g=g0,hw=W/ZOOM/2+100,hh=H/ZOOM/2+100;
   if(N139.puffs.length){/* дым рисуем на свой маленький холст и вырезаем вокруг героя круг на вытянутую руку */const q=.34*Math.min(2,ZOOM),w=Math.ceil(hw*2*q),h=Math.ceil(hh*2*q),im=smk139().g;let any=0;let c=N139.pc;if(!c)c=N139.pc=mkC(w,h);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const z=c.getContext('2d');z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='source-over';z.globalAlpha=1;z.clearRect(0,0,w,h);for(const p of N139.puffs){const X=p.x-cam.x,Y=p.y-cam.y;if(Math.abs(X)>hw||Math.abs(Y)>hh)continue;const a=pa139(p);if(a<.02)continue;any=1;const r=p.r*(.7+.75*Math.min(1,p.t/2.5)),C=Math.cos(p.a)*q,S=Math.sin(p.a)*q;z.setTransform(C,S,-S,C,(X+hw)*q,(Y+hh)*q);z.globalAlpha=a;z.drawImage(im,-r,-r,r*2,r*2);}
    if(any){z.setTransform(q,0,0,q,0,0);z.globalAlpha=1;if(!P.hidden){z.globalCompositeOperation='destination-out';const X=P.x-cam.x+hw,Y=P.y-20-cam.y+hh,r=T*1.45,k=z.createRadialGradient(X,Y,r*.3,X,Y,r);k.addColorStop(0,'rgba(0,0,0,.94)');k.addColorStop(.6,'rgba(0,0,0,.62)');k.addColorStop(1,'rgba(0,0,0,0)');z.fillStyle=k;z.fillRect(X-r,Y-r,r*2,r*2);}g.save();g.imageSmoothingEnabled=true;g.drawImage(c,cam.x-hw,cam.y-hh,w/q,h/q);g.restore();}}};
  const _m=monScreen;monScreen=function(t){const C=N139.col;
   fog144(t);
-  _m(t);/* ламп рядом нет или сидишь в шкафу — о том, кто идёт, говорит лёгкий отсвет */if(C&&!N139.g&&(P.hidden||!N139.ln)){const s=Math.sin(t*21)+Math.sin(t*33)>.1?1:.2;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba('+C.c+','+.11*Math.min(1,C.a)*s+')';ctx.fillRect(0,0,W,H);ctx.restore();}
+  _m(t);/* свет мигает в точности как у Шквала и Маятника (MON.dim), только цвет другой */if(C&&!N139.g&&MON.flick>.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba('+C.c+','+TINT139*Math.min(1,C.a)*(1-Math.min(.85,MON.dim))+')';ctx.fillRect(0,0,W,H);ctx.restore();}
   const h=N139.h;if(h&&h.v>0){const b=Math.exp(-h.p*6),v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*(.2-.05*b),W/2,H/2,Math.max(W,H)*.6);v.addColorStop(0,'rgba(10,0,4,'+(.3+.12*b)*h.v+')');v.addColorStop(.7,'rgba(30,0,8,'+(.72+.1*b)*h.v+')');v.addColorStop(1,'rgba(4,0,2,'+.96*h.v+')');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);}};
  /* пауза, выход, смена забега: музыка не остаётся висеть */
  const _l=loop;loop=function(t){try{const g=N139.g;if(g&&(!MON.list.includes(g.m)||mode!=='run'||state==='menu'))off139(.1);else if(g){const q=performance.now()-N139.tk>700||paused&&MP.st==='off';if(q&&N139.mus)mus139(null,.05);else if(!q&&!N139.mus&&g.t<N139.len-1)mus139(g.t);if(q&&document.body.classList.contains('n139'))document.body.classList.remove('n139');else if(!q&&!document.body.classList.contains('n139'))document.body.classList.add('n139');}voice139();}catch(e){if(!N139.er){N139.er=1;console.error('новые монстры',e);}}return _l(t);};}
@@ -33159,7 +33149,7 @@ function on141(m,ph){if(ph==='spot'){one139('spot',1.1);shake=Math.max(shake,13)
 MP.ev.n1s=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m||m.ph===d.ph)return;m.ph=d.ph;m.t=0;on141(m,d.ph);};
 MP.ev.n1p=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m)return;const[ox,oy]=mpGlob(),x=d.x-ox,y=d.y-oy;m.q=[x,y];if(Math.hypot(x-m.x,y-m.y)>T*8){m.x=x;m.y=y;}m.vx=d.vx;m.vy=d.vy;};
 {const _u=up139;up139=function(m,dt){if(!m.mp)return _u(m,dt);if(!run141()){m.dead=true;return;}m.t+=dt;const C=KIND139.necro.c,lit=a=>{MON.flick=Math.max(MON.flick,a);N139.col={c:C,a};},H1=mpHost(),u=clk12()-m.T0;
- if(m.ph==='warn'||m.ph==='quiet'||m.ph==='far'){if(u<9.5){m.ph='warn';const k=Math.max(0,u/9.5);lit(.25+.75*k);rumbleAdd(.12+.35*k,85);return;}if(u<19.5){m.ph='quiet';MON.flick=0;return;}m.ph='far';m.t=Math.min(7.5,u-19.5);if(m.t>5)lit((m.t-5)/3*.5);if(u>=27&&H1){m.dir=1;rushStart(m);ph141(m,'come');}return;}
+ if(m.ph==='warn'||m.ph==='quiet'||m.ph==='far'){if(u<9.5){m.ph='warn';const k=Math.max(0,u/9.5);lit(.2+.8*k);rumbleAdd(.12+.35*k,85);return;}if(u<19.5){m.ph='quiet';MON.flick=0;return;}m.ph='far';m.t=Math.min(7.5,u-19.5);if(m.t>5)lit((m.t-5)/3*.5);if(u>=27&&H1){m.dir=1;rushStart(m);ph141(m,'come');}return;}
  /* позиция: у организатора настоящая, у остальных догоняет присланную */const send=()=>{if((m.sn=(m.sn||0)-dt)<=0){m.sn=.09;const g=glob141(m.x,m.y);mpTx({e:'n1p',id:m.id,x:g[0],y:g[1],vx:+m.vx.toFixed(2),vy:+m.vy.toFixed(2)},false);}},pup=()=>{if(m.q){const k=Math.min(1,dt*13);m.x+=(m.q[0]-m.x)*k;m.y+=(m.q[1]-m.y)*k;}};
  if(m.ph==='come'){lit(.8);rumbleAdd(.6,120);if(H1&&m.path){m.s+=430*dt;const p=pathAt(m,m.s),dx=p[0]-m.x,dy=p[1]-m.y,l=Math.hypot(dx,dy);if(l>.01){m.vx=dx/l;m.vy=dy/l;}m.x=p[0];m.y=p[1];send();const r=rm139(m.x,m.y);if(crew12().some(q=>q.n===r)||m.s>=m.len)ph141(m,'spot');}else{pup();if(H1&&!m.path)ph141(m,'spot');}const d=Math.hypot(m.x-P.x,m.y-P.y);if(d<620)shake=Math.max(shake,(1-d/620)*6);return;}
  if(m.ph==='spot'){lit(1);if(H1){send();if(m.t>=.75)ph141(m,'hunt');}else pup();return;}
