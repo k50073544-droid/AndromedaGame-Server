@@ -3704,6 +3704,8 @@ async function openInstalledGame(gameId,streamOpts){
       showToast('🔒 Эта игра пока недоступна');
       return;
     }
+    /* гость без аккаунта тоже ходит в «Отель» вместе: для этого нужен его гостевой профиль */
+    if(g.code?.type==='doors2d'&&!currentUser&&!currentGuestData?.id){try{const gp=await getGuestProfile();if(gp)currentGuestData=gp;}catch(_){}if(document.getElementById('pg-frame'))return;}
     let html=g.code?.html||'<div style="color:#fff;padding:20px">Игра пуста</div>';if(g.code?.htmlUrl){try{const _u=mediaPath(g.code.htmlUrl);const _r=await fetch(_u,{cache:'no-cache'});if(_r.ok)html=await _r.text();else showToast('⚠️ Файл игры не найден: '+g.code.htmlUrl);}catch(_e){showToast('⚠️ Не удалось загрузить игру');}}
     html=applyTextures(html,g.code?.textures||{});
     try{if(window.RIFT&&RIFT.markHtml)html=await RIFT.markHtml(g,html);}catch(_){}
@@ -3821,7 +3823,7 @@ if(streamOpts&&streamOpts.stream&&window.STREAMS)html=STREAMS.injectCapture(html
     };
     if(g.code?.type==='doors2d')window.addEventListener('message',onHotelEgg);
     /* «Отель» вместе: две комнаты по три человека. Кого пускать, решает сервер (hotel_mp_who), здесь только связь */
-    const hotelCoop=g.code?.type==='doors2d'&&currentUser&&window.HOTELCOOP?HOTELCOOP.start({sb,ice:window.HOTEL_ICE||[],send:m=>toGame(m)}):null;
+    const hotelCoop=g.code?.type==='doors2d'&&(currentUser||currentGuestData?.id)&&window.HOTELCOOP?HOTELCOOP.start({sb,guest:()=>currentUser?null:currentGuestData?.id||null,ice:window.HOTEL_ICE||[],send:m=>toGame(m)}):null;
     const onHotelCoop=e=>{if(hotelCoop&&e.data?.type==='coop'&&(e.source===iframe.contentWindow||e.source===frameWin))hotelCoop.on(e.data);};
     if(hotelCoop)window.addEventListener('message',onHotelCoop);
     // Личные досье. В iframe нет доступа к localStorage, аккаунты разделяет хост.
@@ -15960,7 +15962,7 @@ window.freshProfileThrottled=function(){
 <link rel="stylesheet" href="media/hotel-launch.css?v=1">
 <script src="media/hotel-launch.js?v=2" defer></script>
 <script src="media/promo-admin.js?v=1" defer></script>
-<script src="media/hotel-coop.js?v=5" defer></script>
+<script src="media/hotel-coop.js?v=6" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
 <script src="media/game-skin.js?v=6" defer></script>
 <script src="media/snow.js?v=8" defer></script>

@@ -2,12 +2,12 @@
 (function(){'use strict';
 const CLOSED={ok:false,message:'closed'};
 function start(o){
-  /* o: sb, frame, ice, send(msg) — сообщение в игру */
+  /* o: sb, frame, ice, send(msg) — сообщение в игру, guest() — id гостя, если человек без аккаунта */
   const sb=o.sb,pid=Math.random().toString(36).slice(2,8)+'-'+Date.now().toString(36).slice(-5);
   let hiT=0,room=0,sid=null,ch=null,chOk=false,beat=0,dead=false,uid=null,look=0,ask=0;
   const peers=new Map();/* pid → {pc,r,u,open,init,ice:[],t,name,uid} */
   const tell=(ev,d)=>{if(!dead)o.send(Object.assign({type:'coop',ev},d||{}));};
-  const rpc=async(fn,a)=>{let tm;try{const r=await Promise.race([sb.rpc('hotel_mp_'+fn,a||{}),new Promise((_,j)=>{tm=setTimeout(()=>j(new Error('timeout')),12000);})]);clearTimeout(tm);if(r&&!r.error&&r.data)return r.data;return{ok:false,message:'net',detail:String(r&&r.error&&r.error.message||'')};}catch(e){clearTimeout(tm);return{ok:false,message:'net'};}};
+  const rpc=async(fn,a)=>{let tm;try{const r=await Promise.race([(()=>{const g=o.guest&&o.guest();return g?sb.rpc('hotel_mp_guest',{p_guest:g,p_fn:fn,p_args:a||{}}):sb.rpc('hotel_mp_'+fn,a||{});})(),new Promise((_,j)=>{tm=setTimeout(()=>j(new Error('timeout')),12000);})]);clearTimeout(tm);if(r&&!r.error&&r.data)return r.data;return{ok:false,message:'net',detail:String(r&&r.error&&r.error.message||'')};}catch(e){clearTimeout(tm);return{ok:false,message:'net'};}};
   /* ---------- сигналинг и запасной канал ---------- */
   /* сколько прошло через сервер сайта: у него есть дневной и месячный предел */const US={m:0,b:0};
   const cast=(to,k,d)=>{if(!ch||!chOk)return false;try{ch.send({type:'broadcast',event:'c',payload:{f:pid,t:to,k,d}});const n=Math.max(1,peers.size);US.m+=1+n;US.b+=n*(160+(d&&d.d?d.d.length:d?JSON.stringify(d).length:0));return true;}catch(e){return false;}};
