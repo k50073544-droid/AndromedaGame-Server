@@ -27040,7 +27040,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 19:29'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 23:51'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -33598,6 +33598,33 @@ pickTry=function(c,d){const hasP=held()==='lockpick'||inBagOnly('lockpick');if(!
  const _a=actionInfo,_d=doAction;actionInfo=function(o){if(kf(o))return{ic:'key',lb:'Отпереть ключом',ok:true};return _a(o);};
  doAction=function(){if(LK147.on)return;if(state==='play'&&!CH.lock&&!CX.stuck&&!CX.leech){const o=target();if(kf(o))fromBag('key');}return _d.apply(this,arguments);};}
 ITEM_INFO.lockpick='Вскрывает подсобки и сундуки, но замок придётся подбирать самому, штифт за штифтом. Ключ открывает сразу. Выход отмычкой не открыть.';
+
+
+/* ================= 148. МОЛЧАЛИВЫЕ ГЕРОИ: говорят редко и ничего не подсказывают =================
+   Правило: реплика не говорит игроку, что делать (шкаф, стол, рычаг, «замри»), и не предупреждает о монстре.
+   Просто так — раз в полторы-две минуты и не больше одной за комнату; важное (начало, круглая комната, друг упал) — отдельно. */
+const Q148={
+ /* монстры, ловушки, замки, «пора лечиться» — это всё подсказки, игрок разбирается сам */
+ no:/^(v_|t_|d_|ht_|lb_|hide$|low$|cx_alarm$|sw_(hop|shield|gate)$|r_(biglib|antelib|closets|chase_intro)$|r_cx_(auto|gun|hall|laser|heat|mine|chasm|bear|steam|volt|gas|cam|press|dark|combo|ride|fact|drift|rot|tiles|gates|mix|pil)$)/,
+ hint:/шкаф|прячь|прячем|прятаться|спрят|под стол|за стол|замри|замер|не шевел|не дыш|ищем|поищ|рычаг|предохранит|глаза в пол|оглян|оберн|стучим|тумбочк|крестик|на цыпочк|крад[её]мся|тише|шепта|слышит|держимся|не попадай|укрыти|за спиной|ни шагу|терпел/i,
+ big:/^(n\d|cn\d|n_|start$|again$|night$|ny$|m_|fdead$|frev$|a_hunter$|bk_in$|cx_in$|hm_|bd_start$|bd_ten$|i_master$)/,
+ last:-1e9,wait:0,room:-1,yell:-1e9,pet:-1e9,amb:-1e9};
+for(const k in L133){if(Q148.no.test(k)){delete L133[k];continue;}L133[k]=L133[k].map(a=>a.filter(s=>!Q148.hint.test(s)));if(!L133[k].some(a=>a.length))delete L133[k];}
+for(const id in Q133){delete Q133[id].blink;for(const k in Q133[id]){const a=Q133[id][k].filter(s=>!Q148.hint.test(s));if(a.length)Q133[id][k]=a;else delete Q133[id][k];}}
+/* вместе говорят по очереди: чем больше друзей, тем реже каждый */
+const n148=()=>MP.st==='run'?1+.6*Math.max(0,MP.R.size):1;
+function may148(k){const Q=Q148,d=tNow-Q.last;if(Q.big.test(k))return d>14;const z=zone134();return d>Q.wait&&(z==='bk'||z==='hm'||RUN.cur!==Q.room);}
+function did148(){Q148.last=tNow;Q148.wait=rn131(85,135)*n148();Q148.room=RUN.cur;}
+{const _t=tell133;tell133=function(k,p,o){if(!L133[k]||!may148(k))return false;const r=_t(k,p,o);if(r)did148();return r;};
+ const _l=later133;later133=function(k,p,dl,ttl,o){if(L133[k])_l(k,p,(dl||0)+(MP.st==='run'?Math.random()*1.8:0),ttl,o);};
+ /* друг только что сказал — помолчим */
+ const _c=cxSay;cxSay=function(a,t,d){if(a&&a.pid&&a!==ME&&a!==P&&MP.st==='run'){const Q=Q148;if(Q.last+Q.wait<tNow+40){Q.last=tNow;Q.wait=40;}}return _c(a,t,d);};
+ /* вскрик в погоне: один-два за всю погоню */
+ const _y=yell134;yell134=function(k,d){if(!L133[k]||tNow-Q148.yell<40*n148()||tNow-Q148.last<8)return false;const r=_y(k,d);if(r){Q148.yell=tNow;did148();}return r;};
+ const _p=petTalk133;petTalk133=function(k){if(tNow-Q148.pet<110*n148()||tNow-Q148.last<6)return false;const r=_p(k);if(r)Q148.pet=tNow;return r;};
+ const _d=dlg133;dlg133=function(d){_d(d);TK133.dlg=Math.max(TK133.dlg,rn131(190,280));Q148.last=tNow+8;Q148.wait=Math.max(Q148.wait,60);};
+ const _a=mpAmbOn;mpAmbOn=function(d){if(MP.st==='run'){if(tNow-Q148.amb<150||tNow-Q148.last<20)return;Q148.amb=tNow;did148();}return _a(d);};
+ const _s=startRun;startRun=function(){Object.assign(Q148,{last:-1e9,wait:0,room:-1,yell:-1e9,pet:tNow-70,amb:tNow});const r=_s.apply(this,arguments);TK133.dlg=rn131(90,150);return r;};}
 
 })();
 </script>
