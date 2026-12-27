@@ -27040,7 +27040,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 13:56'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 19:03'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -33525,8 +33525,8 @@ const lit146=()=>!dark146()||cand146()||mate146();
    Замок в разрезе. Держишь — отмычка поднимает штифт, отпускаешь — штифт встаёт, если его щель попала на золотую линию.
    Промах гнёт отмычку; третий изгиб — минус одно применение. Мир вокруг не ждёт: монстры ходят, как ходили. */
 const LK147={on:false,CW:602,W:560,H:262,el:null,cv:null,g:null,raf:0},LKY=128,LKR=186,LKX=46;
-/* сложность растёт с комнатами: штифтов 3–5, допуск уже, пружина туже */
-function lkMake147(n,door){const k=Math.min(1,Math.max(0,(n||0)/90)),N=Math.min(5,3+(door?1:0)+(n>=15?1:0)),L=[];let pv=0;for(let i=0;i<N;i++){let need;do need=15+Math.random()*25;while(Math.abs(need-pv)<5);pv=need;L.push({need,l:0,v:0,set:0,jt:0,g:0,dr:0});}return{pins:L,tol:4.1-.9*k,v:49+13*k,slip:n>=45};}
+/* сложность растёт с комнатами: штифтов 2–3, допуск уже, пружина туже */
+function lkMake147(n,door){const k=Math.min(1,Math.max(0,(n||0)/90)),N=door||n>=15?3:2,L=[];let pv=0;for(let i=0;i<N;i++){let need;do need=15+Math.random()*25;while(Math.abs(need-pv)<5);pv=need;L.push({need,l:0,v:0,set:0,jt:0,g:0,dr:0});}return{pins:L,tol:4.1-.9*k,v:49+13*k,slip:n>=45};}
 const lkIt147=()=>{const s=inv.hot[inv.sel];return s&&s.id==='lockpick'?s:null;};
 const lkOn147=()=>{const S=LK147;return S.c?S.c.locked:S.d?S.d.st==='super':true;};
 function lkBuild147(){const S=LK147;if(S.el)return;const st=document.createElement('style');st.textContent='#lk147{inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(ellipse at 50% 48%,rgba(6,3,2,.8) 0,rgba(6,3,2,.52) 55%,rgba(6,3,2,.22) 100%);touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}#lk147.on{display:flex}#lk147 canvas{display:block;filter:drop-shadow(0 14px 26px rgba(0,0,0,.75))}#lk147 p{margin:0;padding:0 14px;max-width:560px;text-align:center;font:600 13px/1.45 Georgia,"Times New Roman",serif;color:#ecd9a8;text-shadow:0 1px 4px #000;min-height:19px;pointer-events:none}#lk147 button{padding:9px 22px;border-radius:8px;border:1px solid #8c7038;background:linear-gradient(180deg,#33240f,#170f06);color:#f0e2c2;font:700 13px Georgia,serif;cursor:pointer}body.lk147 #joy,body.lk147 #act,body.lk147 #actCap,body.lk147 #snk,body.lk147 #hotwrap,body.lk147 #goal,body.lk147 #pcHelp{opacity:0!important;pointer-events:none!important}@media (max-height:400px){body.lk147 #hudL{opacity:0!important}#lk147{gap:4px}#lk147 button{position:absolute;top:10px;left:14px;padding:8px 16px}#lk147 p{font-size:12px}}';document.head.appendChild(st);
