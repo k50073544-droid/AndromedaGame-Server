@@ -4621,6 +4621,7 @@ function CAPTURE_FN(){
       /* в снимке анимации стоят на первом кадре: плитки 2048 были нулевого размера */
       var na=document.createElement('style');na.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';(clone.querySelector('head')||clone).appendChild(na);
       if(bd){bd.style.minHeight=H+'px';bd.style.boxSizing='border-box';}
+      /* слои фона рисуются отдельно, под снимком */var br=clone.querySelectorAll('[data-bgr]');for(var bi=0;bi<br.length;bi++)br[bi].parentNode.removeChild(br[bi]);
       if(document.querySelector('canvas[data-bg]')){clone.style.setProperty('background','none','important');if(bd)bd.style.setProperty('background','none','important');}
       var xml=new XMLSerializer().serializeToString(clone);
       var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+xml+'</foreignObject></svg>';
@@ -15932,7 +15933,7 @@ window.freshProfileThrottled=function(){
 <script src="media/promo-admin.js?v=1" defer></script>
 <script src="media/hotel-coop.js?v=5" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
-<script src="media/game-skin.js?v=1" defer></script>
+<script src="media/game-skin.js?v=2" defer></script>
 <script src="media/snow.js?v=8" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
 <script src="media/brush.js?v=11" defer></script>
