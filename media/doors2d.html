@@ -7037,7 +7037,7 @@ function freeNear(x,y){if(!blocked(x,y,P.r)){P.x=x;P.y=y;return true;}
   for(let r=6;r<=T*2.4;r+=6)for(let a=0;a<16;a++){const A=a/16*Math.PI*2,nx=x+Math.cos(A)*r,ny=y+Math.sin(A)*r;if(!blocked(nx,ny,P.r)){P.x=nx;P.y=ny;return true;}}return false;}
 const DEATH={
   rush:['Тебя унёс Шквал','Свет замигал и загудело? Сразу прячься в шкаф или под кровать — Шквал пролетит мимо.'],
-  ambush:['Маятник вернулся','Он пролетает туда и обратно несколько раз. Выходи, только когда свет перестанет мигать зелёным.'],
+  ambush:['Маятник вернулся','Он пролетает туда и обратно несколько раз. Выходи, только когда свет совсем перестанет мигать.'],
   shush:['Шушук укусил','Услышала «пс-с»? Повернись к нему лицом — он испугается и сбежит.'],
   clock:['Часовщик заметил движение','Когда бьют часы и открывается глаз — замри и не двигайся, пока он не закроется.'],
   shadow:['Отражение догнало тебя','Твоя тень идёт по твоим следам. Не стой на месте — или спрячься, и она потеряет тебя.'],
@@ -7091,7 +7091,7 @@ const MSPAWN={
   clock:{w:5,min:9,cd:6,need:R=>R.furn.some(f=>f.k==='clock'&&f.room===R)},
   shadow:{w:3.5,min:18,cd:7}
 };
-const MHINT={rush:'Свет мигает и гудит… ПРЯЧЬСЯ в шкаф или под кровать!',ambush:'Зелёный свет и гул… прячься и не выходи раньше времени!',
+const MHINT={rush:'Свет мигает и гудит… ПРЯЧЬСЯ в шкаф или под кровать!',ambush:'Свет мигает, гул сильнее обычного… прячься и не выходи раньше времени!',
   shush:'«Пс-с!» — повернись к Шушуку лицом!',clock:'Часы затикали… когда пробьют — ЗАМРИ!',shadow:'За тобой идёт твоё Отражение… не стой на месте!'};
 function monReset(){MON.list=[];MON.since=0;MON.lastK={};MON.shT=10;MON.hideT=0;MON.hideW=false;MON.flick=0;MON.green=0;MON.dim=0;MON.fx=[];MON.anim=[];MON.force={};rumble(0);}
 function monBusy(){return MON.list.some(m=>m.big);}
@@ -7345,7 +7345,7 @@ function dynLit(dg,x,y,r,a){if(r<2)return;const gr=dg.createRadialGradient(x,y,0
 /* экран: мерцание, вспышка урона, «ЗАМРИ», кино-полосы, титры босса */
 function monScreen(t){
   if(MON.dim>0.01){ctx.fillStyle='rgba(2,1,3,'+Math.min(0.85,MON.dim)+')';ctx.fillRect(0,0,W,H);}
-  if(MON.green>0.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(30,140,70,'+(0.07*MON.green)+')';ctx.fillRect(0,0,W,H);ctx.restore();}
+  
   const low=mode==='run'&&state==='play'&&HP.v<(HP.max<100?HP.max*.35:35)&&!ADM.god;
   const fa=Math.max(HP.flash*0.55,low?0.16+0.1*Math.sin(t*5):0);
   if(fa>0.01){const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.72);v.addColorStop(0,'rgba(160,20,20,0)');v.addColorStop(1,'rgba(150,18,22,'+fa+')');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);}
@@ -27040,7 +27040,7 @@ hopRing=function(g,s,t){const now=tNow,dt=Math.max(0,Math.min(.1,now-(s.wt77==nu
 /* ================= 78. ПРОВЕРКА КАДРОВ: измеритель для админки =================
    Только смотрит со стороны: время кадра, сколько из него занял код и сколько рисование.
    Качество, скорость, забег и случайности не трогает. Пока выключен — в игровом цикле его нет вовсе. */
-const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 11:32'};
+const FM={on:false,view:0,side:0,rec:null,last:null,name:'',model:'',gpu:null,cost:0,tick:0,build:'27.12 11:55'};
 {const N=600,RI=new Float32Array(N),RJ=new Float32Array(N),RD=new Float32Array(N),HZN=60,RH=new Uint32Array(HZN);let ri=0,rn=0,hn=0,hzv=0,prev=0,rafT=0,pj=0,pd=0,dms=0,eJ=0,eD=0,eG=0,base=null,baseL=null,own=0,ownN=0,hudT=0,secT=0,secN=0,live=0;
 const now=()=>performance.now(),f1=v=>v>=100?String(Math.round(v)):v.toFixed(1),two=n=>String(n).padStart(2,'0'),mmss=ms=>Math.floor(ms/60000)+':'+two(Math.floor(ms/1000)%60);
 /* запись: счётчики на весь замер и отдельно по каждой комнате */
@@ -32917,7 +32917,7 @@ const u139=()=>Math.max(.62,Math.min(W,H)/720);
 /* Правила сняты покадрово с образца (45 с видео): удар каждые 1,4–2,4 с в долю музыки, примерно каждый пятый — двойной; удар отшвыривает круг
    на 0,45–1,7 высоты экрана (скорость гаснет за десятые доли секунды, грести обратно можно сразу) и заново наполняет шкалу; снаружи шкала пустеет
    за 2,2 с, внутри наполняется за четверть секунды; внутри — это когда центр круга в кружке. */
-const TINT139=.18,PN139={R:29,r:15,dr:2.200,fill:.25,out:11.500,/* G — на сколько отлетает круг от сдвига руки, D — как быстро он останавливается */G:1.410,D:2.050,hold:800,edge:1600,xl:.89,Ls:1,k:1,fl:1,un:.8,cr:0,cd:0,rp:0,as:0},
+const PN139={R:29,r:15,dr:2.200,fill:.25,out:11.500,/* G — на сколько отлетает круг от сдвига руки, D — как быстро он останавливается */G:1.410,D:2.050,hold:800,edge:1600,xl:.89,Ls:1,k:1,fl:1,un:.8,cr:0,cd:0,rp:0,as:0},
 /* телефон: пальцем так далеко и точно, как мышью, не поводишь. Круг отлетает ближе, стик тянет ровно, но круг тяжёлый: разгоняется и тормозит не сразу; кружок чуть шире, шкала тает медленнее */
 PT139=Object.assign({},PN139,{D:6,hold:3300,fing:.3,dr:2.500,xl:.58,Ls:.65,k:1.350,fl:.4,un:.35,/* у центра круг цепляется: палец не успевает затормозить сам */cr:90,cd:8,/* первые удары слабее; тянешь примерно к центру — ведёт точнее */rp:.2,as:.2}),pn139=g=>TOUCH&&!(g&&g.pc)?PT139:PN139,gap139=()=>{const q=Math.random();return N139.beat*(q<.25?4:q<.45?5:q<.85?6:7);};
 const lim139=(U,g)=>[Math.min(W/2-PN139.r*U,H*pn139(g).xl),H/2-PN139.r*U],in139=(g,U)=>Math.hypot(g.x,g.y)<=PN139.R*(g.k||1)*pn139(g).k*U?1:0;
@@ -33056,9 +33056,9 @@ function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==
  const _w=drawWorldOver;drawWorldOver=function(t){_w(t);if(mode!=='run'||!M)return;const g=g0,hw=W/ZOOM/2+100,hh=H/ZOOM/2+100;
   if(N139.puffs.length){/* дым рисуем на свой маленький холст и вырезаем вокруг героя круг на вытянутую руку */const q=.34*Math.min(2,ZOOM),w=Math.ceil(hw*2*q),h=Math.ceil(hh*2*q),im=smk139().g;let any=0;let c=N139.pc;if(!c)c=N139.pc=mkC(w,h);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const z=c.getContext('2d');z.setTransform(1,0,0,1,0,0);z.globalCompositeOperation='source-over';z.globalAlpha=1;z.clearRect(0,0,w,h);for(const p of N139.puffs){const X=p.x-cam.x,Y=p.y-cam.y;if(Math.abs(X)>hw||Math.abs(Y)>hh)continue;const a=pa139(p);if(a<.02)continue;any=1;const r=p.r*(.7+.75*Math.min(1,p.t/2.5)),C=Math.cos(p.a)*q,S=Math.sin(p.a)*q;z.setTransform(C,S,-S,C,(X+hw)*q,(Y+hh)*q);z.globalAlpha=a;z.drawImage(im,-r,-r,r*2,r*2);}
    if(any){z.setTransform(q,0,0,q,0,0);z.globalAlpha=1;if(!P.hidden){z.globalCompositeOperation='destination-out';const X=P.x-cam.x+hw,Y=P.y-20-cam.y+hh,r=T*1.45,k=z.createRadialGradient(X,Y,r*.3,X,Y,r);k.addColorStop(0,'rgba(0,0,0,.94)');k.addColorStop(.6,'rgba(0,0,0,.62)');k.addColorStop(1,'rgba(0,0,0,0)');z.fillStyle=k;z.fillRect(X-r,Y-r,r*2,r*2);}g.save();g.imageSmoothingEnabled=true;g.drawImage(c,cam.x-hw,cam.y-hh,w/q,h/q);g.restore();}}};
- const _m=monScreen;monScreen=function(t){const C=N139.col;
+ const _m=monScreen;monScreen=function(t){
   fog144(t);
-  _m(t);/* свет мигает в точности как у Шквала и Маятника (MON.dim), только цвет другой */if(C&&!N139.g&&MON.flick>.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba('+C.c+','+TINT139*Math.min(1,C.a)*(1-Math.min(.85,MON.dim))+')';ctx.fillRect(0,0,W,H);ctx.restore();}
+  _m(t);/* свет мигает чёрным, у всех одинаково: MON.dim, как у Шквала */
   const h=N139.h;if(h&&h.v>0){const b=Math.exp(-h.p*6),v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*(.2-.05*b),W/2,H/2,Math.max(W,H)*.6);v.addColorStop(0,'rgba(10,0,4,'+(.3+.12*b)*h.v+')');v.addColorStop(.7,'rgba(30,0,8,'+(.72+.1*b)*h.v+')');v.addColorStop(1,'rgba(4,0,2,'+.96*h.v+')');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);}};
  /* пауза, выход, смена забега: музыка не остаётся висеть */
  const _l=loop;loop=function(t){try{const g=N139.g;if(g&&(!MON.list.includes(g.m)||mode!=='run'||state==='menu'))off139(.1);else if(g){const q=performance.now()-N139.tk>700||paused&&MP.st==='off';if(q&&N139.mus)mus139(null,.05);else if(!q&&!N139.mus&&g.t<N139.len-1)mus139(g.t);if(q&&document.body.classList.contains('n139'))document.body.classList.remove('n139');else if(!q&&!document.body.classList.contains('n139'))document.body.classList.add('n139');}voice139();}catch(e){if(!N139.er){N139.er=1;console.error('новые монстры',e);}}return _l(t);};}
@@ -33070,7 +33070,7 @@ lunges.dart=[.42,-.06,.17,1.62,'90,150,255'];lunges.fume=[-.3,.16,.4,1.5,'120,23
  const _p=casePortrait;casePortrait=function(c,id){if(!KIND139[id])return _p(c,id);_p(c,id);if(!N139.ok)load139().then(()=>{if(c.isConnected)_p(c,id);}).catch(()=>{});};}
 /* ---------- досье: стоят рядом со Шквалом и Маятником, но дела закрыты, пока монстров проверяют ---------- */
 for(const k in KIND139)caseNames[k]=KIND139[k].n;caseIds.splice(caseIds.indexOf('ambush')+1,0,'dart','fume','necro');
-DEATH.dart=['Хэйл пронёсся сквозь тебя','Он втрое быстрее Шквала. Свет замигал синим — прячься сразу, а не когда услышишь крик.'];DEATH.fume=['Абандемор дополз до тебя','Свет мигает красным, как при пожаре. Он медленный, но за ним остаётся дым. Пережди в укрытии и не выходи в дым.'];DEATH.necro=['Некрозис нашёл тебя','Свет мигал фиолетовым, а потом стало тихо? Он уже идёт. Спасает только шкаф, под кроватью найдёт. Держи круг в центре, пока он не уйдёт.'];
+DEATH.dart=['Хэйл пронёсся сквозь тебя','Он втрое быстрее Шквала. Свет замигал — прячься сразу, а не когда услышишь крик.'];DEATH.fume=['Абандемор дополз до тебя','Он медленный, но за ним остаётся дым. Пережди в укрытии и не выходи в дым.'];DEATH.necro=['Некрозис нашёл тебя','Свет мигал, а потом стало тихо? Он уже идёт. Спасает только шкаф, под кроватью найдёт. Держи круг в центре, пока он не уйдёт.'];
 /* пока троих проверяют, дело видят только администраторы: карточка, записи и редактор те же, что у остальных. Игрокам — «Дело закрыто» */
 {const T1=id=>!!KIND139[id],_pc=pageCount;pageCount=function(id){return T1(id)&&!files.admin?0:_pc(id);};const _pk=pageKnown;pageKnown=function(id,n){return T1(id)?!!files.admin:_pk(id,n);};const _lc=learnCase;learnCase=function(id,b){if(T1(id))return;return _lc(id,b);};
  const _rc=caseRecord;caseRecord=function(id){if(!T1(id)||files.admin)return _rc(id);const num=caseIds.indexOf(id),code=String(num+1).padStart(2,'0'),l=$('caseLeft'),r=$('caseRight');l.innerHTML=caseHeader('Досье',code)+'<div class="caseEmpty big"><b>?</b>Дело закрыто.</div>'+caseNav(caseBtn('index','← Архив'),fall?caseBtn('run','Итоги забега'):'');r.classList.remove('gone');r.innerHTML=caseHeader('Записи отеля','Дело № '+code)+'<div class="caseEmpty big"><b>✦</b>Опечатано</div>'+caseNav('<small>Материалов пока нет</small>',caseBtn(caseIds[(num+1)%caseIds.length],'Дальше →'));};
