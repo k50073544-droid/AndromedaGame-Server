@@ -32941,7 +32941,7 @@ function game139(m,dt){const g=N139.g;if(!g||g.m!==m){m.ph='leave';m.t=0;leave13
  phys139(g,dt,U);
  g.in=in139(g,U);if(g.in)g.vis=1;if(run139(g)){g.bar=g.in?Math.min(1,g.bar+dt/PN139.fill):g.bar-dt/pn139(g).dr/slow139(g);}else g.bar=Math.min(1,g.bar+dt);
  if(g.bar<=0){if(ADM.god){hurt(1,'necro');g.bar=1;toast('Не удержался. Бессмертие спасло, продолжаем',1500);return;}done139(false);}}
-function done139(win){const g=N139.g;if(!g)return;const m=g.m;off139(win?1.2:.12);if(!win){P.hidden=null;P.x=g.f.x+g.f.w/2;P.y=g.f.y+g.f.h+16;freeNear(P.x,P.y);kill139(m);return;}m.ph='leave';m.t=0;leave139(m);N139.h={w:-1};}
+function done139(win){const g=N139.g;if(!g)return;const m=g.m;off139(win?1.2:.12);if(!win){P.hidden=null;P.x=g.f.x+g.f.w/2;P.y=g.f.y+g.f.h+16;freeNear(P.x,P.y);N139.close=1;kill139(m);N139.close=0;return;}m.ph='leave';m.t=0;leave139(m);N139.h={w:-1};}
 function off139(sec){N139.g=null;document.body.classList.remove('n139');mus139(null,sec);}
 /* джойстик: стоит слева внизу, а если ткнуть в другом месте — встаёт под палец */
 const JR139=()=>Math.max(46,Math.min(66,Math.min(W,H)*.16)),JB139=()=>{const R=JR139();return[Math.max(R+26,W*.13),H-R-26];};
@@ -33066,27 +33066,36 @@ function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==
 /* ---------- скример и портрет ---------- */
 for(const k of['dart','fume','necro'])JSF[k]=function(g,S,t,u,pass){if(!N139.ok)return;const H1=N139.D[k].base[3],f=S*(k==='fume'?.86:.9)/Math.max(H1,N139.D[k].base[2]),op=Math.min(1,(u==null?.5:u)*2.6),sh=pass===1&&u<.36&&u>.34?0:S*.006*op;if(pass!==0){g.save();g.globalCompositeOperation='lighter';mGlow(g,0,0,S*.62,KIND139[k].g,.24);g.restore();}g.save();g.translate(Math.sin(t*53)*sh,Math.cos(t*47)*sh);face139(g,k,f,t,{mo:.2+1.0*easeOB(op),fl:op,ea:3,gl:.6,ca:.35,cs:12,tilt:Math.sin(t*9)*.03});g.restore();};
 lunges.dart=[.42,-.06,.17,1.62,'90,150,255'];lunges.fume=[-.3,.16,.4,1.5,'120,230,110'];lunges.necro=[0,-.1,.36,1.72,'176,84,255'];
-/* ---------- скример Некрозиса: влетаем прямо в пасть ---------- */
-{const _j=jumpscare;jumpscare=function(k,o){o=o||{};if(k==='necro'&&!o.dur)o=Object.assign({},o,{dur:o.lethal?1.8:1.5});_j(k,o);if(k==='necro')SCR.bit=false;};
-const c01=v=>Math.max(0,Math.min(1,v));
-/* кольцо зубов остриями внутрь */
-const ring=(g,r,n,rot,a)=>{g.globalAlpha=a;g.fillStyle='#d9cfc0';g.strokeStyle='#1a0612';g.lineWidth=r*.02;for(let i=0;i<n;i++){const q=rot+i*6.283/n,h=6.283/n*.42,L=r*(i%2?.62:.74);g.beginPath();g.moveTo(Math.cos(q-h)*r,Math.sin(q-h)*r);g.lineTo(Math.cos(q)*L,Math.sin(q)*L);g.lineTo(Math.cos(q+h)*r,Math.sin(q+h)*r);g.closePath();g.fill();g.stroke();}g.lineWidth=r*.16;g.strokeStyle='#23061a';g.beginPath();g.arc(0,0,r*1.06,0,7);g.stroke();};
-/* челюсть на весь экран: dir=1 верхняя, -1 нижняя */
-const jaw=(g,edge,dir)=>{const n=7,w=W/n,h=H*.17,far=dir>0?-20:H+20;g.fillStyle='#07010a';g.fillRect(0,Math.min(far,edge-dir*h),W,Math.abs(edge-dir*h-far));g.fillStyle='#e4dac8';g.strokeStyle='#23061a';g.lineWidth=H*.012;const o=dir>0?0:w/2;for(let i=-1;i<=n;i++){const l=h*(i%2?.7:1.05),x=i*w+o;g.beginPath();g.moveTo(x,edge-dir*h);g.lineTo(x+w*.5,edge-dir*h+dir*l);g.lineTo(x+w,edge-dir*h);g.fill();g.stroke();}};
+/* ---------- скример Некрозиса: камера резко наезжает на рот ---------- */
+{const _j=jumpscare;jumpscare=function(k,o){o=o||{};if(k==='necro'&&!o.dur)o=Object.assign({},o,{dur:o.lethal?1.4:1.1});_j(k,o);};
 const _d=drawJumpscare;drawJumpscare=function(t){if(SCR.k!=='necro'||!N139.ok)return _d(t);jsTick(0);if(!SCR.k)return _d(t);
- const g=ctx,D=N139.D.necro,u=SCR.t,T1=SCR.dur,S=Math.min(W,H),am=prefs.camMotion?1:.35;
- const pop=easeOB(c01(u/.18)),mo=.1+1.55*easeOB(c01((u-.12)/.34)),v=c01((u-.48)/(T1-.72)),c=sstep(0,.55,v);
- const f=S*.9/Math.max(D.base[3],D.base[2]),[a,b]=D.band,st=.92+.42*mo,dy=(b-a)*(st-1),d=D.thr,y=d[1]+d[3]*.45,Y=y>=b?y+dy:y>a?a+(y-a)*st:y;
- const mx=f*(d[0]+d[2]/2),my=f*(Y-dy*.45),z=(.45+.62*pop+.1*c01(u/.5))*Math.exp(Math.pow(v,1.8)*Math.log(16)*am);
- g.save();g.globalAlpha=SCR.lethal?1:1-sstep(T1-.16,T1,u);g.fillStyle='#030106';g.fillRect(0,0,W,H);
- const al=g.globalAlpha;
- g.save();g.translate(W/2+mx*(1-c),H/2+my*(1-c));g.scale(z,z);g.translate(-mx,-my);face139(g,'necro',f,t,{mo,fl:1,ea:0,gl:.8,ca:0,tilt:-.02*Math.sin(t*6.1)});g.restore();
- /* горло: темнота смыкается, мимо проносятся кольца зубов */
- const q=sstep(.3,.72,v);if(q>0){const R=Math.hypot(W,H)/2,gr=g.createRadialGradient(W/2,H/2,0,W/2,H/2,R);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.35,'rgba(28,2,30,.9)');gr.addColorStop(1,'rgba(70,8,52,.55)');g.globalAlpha=al*q;g.fillStyle=gr;g.fillRect(0,0,W,H);
-  g.save();g.translate(W/2,H/2);const ph=[0,1,2,3,4].map(i=>(u*2.4+i/5)%1).sort((x,y)=>x-y);for(const p of ph)ring(g,S*.09*Math.exp(p*3),14,p*.7,al*q*Math.min(1,p*3));g.restore();g.globalAlpha=al;}
- /* пасть захлопывается за спиной */
- const s=sstep(T1-.3,T1-.19,u);if(s>0){jaw(g,H*.52*s,1);jaw(g,H-H*.52*s,-1);if(s>=1&&!SCR.bit){SCR.bit=true;try{SND.chomp();}catch(e){}shake=Math.max(shake,16);}}
- const end=sstep(T1-.14,T1-.04,u);if(end>0){g.globalAlpha=al*end;g.fillStyle='#000';g.fillRect(0,0,W,H);}
+ const g=ctx,D=N139.D.necro,u=SCR.t,T1=SCR.dur,S=Math.min(W,H),v=Math.max(0,Math.min(1,u/(T1-.1))),e=v*v*(3-2*v);
+ const f=S*.9/Math.max(D.base[3],D.base[2]),mo=.6+.9*easeOB(Math.min(1,u/.3)),[a,b]=D.band,st=.92+.42*mo,dy=(b-a)*(st-1),d=D.thr,y=d[1]+d[3]*.45,Y=y>=b?y+dy:y>a?a+(y-a)*st:y;
+ const mx=f*(d[0]+d[2]/2),my=f*(Y-dy*.45),z=.85*Math.pow(9/.85,prefs.camMotion?e:e*.4),c=sstep(0,.55,v);
+ g.save();g.globalAlpha=SCR.lethal?1:1-sstep(T1-.16,T1,u);g.fillStyle='#030106';g.fillRect(0,0,W,H);const al=g.globalAlpha;
+ g.save();g.translate(W/2+mx*(1-c),H/2+my*(1-c));g.scale(z,z);g.translate(-mx,-my);face139(g,'necro',f,t,{mo,fl:1,ea:0,gl:.6,ca:0,tilt:-.02*Math.sin(t*6.1)});g.restore();
+ const end=sstep(T1-.22,T1-.06,u);if(end>0){g.globalAlpha=al*end;g.fillStyle='#000';g.fillRect(0,0,W,H);}
+ g.restore();};}
+/* ---------- Некрозис: прорывается в шкаф, и мы влетаем в пасть ---------- */
+{const _j=jumpscare;jumpscare=function(k,o){_j(k,o);if(k==='necro'){SCR.close=!!N139.close;N139.close=0;SCR.hit=0;if(SCR.close)SCR.dur=1.8;}};
+const c01=v=>Math.max(0,Math.min(1,v)),HIT=[.08,.3,.52];
+/* створка изнутри шкафа; side: -1 левая, 1 правая */
+const door=(g,side,cracked)=>{const w=W*.62,h=H*1.3;g.save();g.scale(side,1);g.fillStyle='#24140b';g.fillRect(0,-h/2,w,h);g.strokeStyle='#0d0603';g.lineWidth=H*.012;for(let i=1;i<5;i++){g.beginPath();g.moveTo(w*i/5,-h/2);g.lineTo(w*i/5,h/2);g.stroke();}g.fillStyle='#4a2c16';g.fillRect(0,-h/2,W*.012,h);
+ if(cracked){g.strokeStyle='#b08a5a';g.lineWidth=H*.007;for(const y of[-.27,.02,.24]){g.beginPath();g.moveTo(0,y*H);for(let i=1;i<6;i++)g.lineTo(i*W*.035,(y+(i%2?.045:-.03)+i*.012)*H);g.stroke();}}g.restore();};
+const _d=drawJumpscare;drawJumpscare=function(t){if(SCR.k!=='necro'||!SCR.close||!N139.ok)return _d(t);jsTick(0);if(!SCR.k)return _d(t);
+ const g=ctx,D=N139.D.necro,u=SCR.t,T1=SCR.dur,S=Math.min(W,H);
+ while(SCR.hit<3&&u>=HIT[SCR.hit]){one139('bang'+(SCR.hit+1),1.2);SCR.hit++;if(navigator.vibrate)try{navigator.vibrate(60);}catch(e){}}
+ const k=c01((u-HIT[2])/.3),kk=k*k*(3-2*k),v=c01((u-.62)/(T1-.72)),e=v*v*(3-2*v),c=sstep(0,.55,v);
+ const f=S*.9/Math.max(D.base[3],D.base[2]),mo=.35+1.2*easeOB(c01((u-.5)/.35)),[a,b]=D.band,st=.92+.42*mo,dy=(b-a)*(st-1),d=D.thr,y=d[1]+d[3]*.45,Y=y>=b?y+dy:y>a?a+(y-a)*st:y;
+ const mx=f*(d[0]+d[2]/2),my=f*(Y-dy*.45),z=.85*Math.pow(12/.85,prefs.camMotion?e:e*.4);
+ g.save();g.globalAlpha=1;g.fillStyle='#030106';g.fillRect(0,0,W,H);
+ g.save();g.translate(W/2+mx*(1-c),H/2+my*(1-c));g.scale(z,z);g.translate(-mx,-my);face139(g,'necro',f,t,{mo,fl:1,ea:0,gl:.7,ca:0,tilt:-.02*Math.sin(t*6.1)});g.restore();
+ /* дверцы: два удара раздвигают щель, третий выламывает */
+ if(k<1){const gap=W*(u<HIT[0]?.008:u<HIT[1]?.04:.1),last=u<HIT[1]?HIT[0]:HIT[1],jolt=u<HIT[0]||k>0?0:Math.exp(-(u-last)*16)*Math.sin((u-last)*90)*H*.04;
+  for(const side of[-1,1]){g.save();g.translate(W/2+side*(gap/2+kk*W*.7)+jolt,H/2+kk*H*.12);g.rotate(side*kk*.55);g.scale(1+kk*.7,1+kk*.7);door(g,side,u>=HIT[1]);g.restore();}}
+ /* щепки */
+ if(k>0&&u<1.2){const p=u-HIT[2];g.fillStyle='#8a5c30';for(let i=0;i<22;i++){const q=i*2.4,r=p*H*(1.1+(i%5)*.35);g.save();g.translate(W/2+Math.cos(q)*r,H/2+Math.sin(q)*r+p*p*H*.6);g.rotate(q+p*9);const l=H*(.04+(i%4)*.015);g.beginPath();g.moveTo(-l,0);g.lineTo(l,-l*.14);g.lineTo(l*.3,l*.2);g.fill();g.restore();}}
+ const end=sstep(T1-.2,T1-.05,u);if(end>0){g.globalAlpha=end;g.fillStyle='#000';g.fillRect(0,0,W,H);}
  g.restore();};}
 {const _s=SND.scare;SND.scare=function(k,l){if(KIND139[k]&&N139.b.spot){one139(k==='necro'?'spot':'spot0',1.2);if(k!=='necro')one139(k,.7);return;}return _s.apply(this,arguments);};
  const _p=casePortrait;casePortrait=function(c,id){if(!KIND139[id])return _p(c,id);_p(c,id);if(!N139.ok)load139().then(()=>{if(c.isConnected)_p(c,id);}).catch(()=>{});};}
