@@ -4216,6 +4216,10 @@ const onMsg=async(e)=>{
       overlay.style.visibility='hidden';
       setTimeout(()=>{
         overlay.remove();
+        if(iframe.hasAttribute('data-hotel')){
+          refreshMapWhenVisible();
+          window.dispatchEvent(new Event('andra-hotel-closed'));
+        }
         if(iframe.pausedRadio===bgMusicAudio&&bgMusicAudio?.paused)bgMusicAudio.play().catch(()=>{});
         if(streamOpts&&streamOpts.stream&&window.STREAMS)STREAMS.hostStop();
         trackGameOnline(null);
@@ -4518,10 +4522,22 @@ async function resetAllGoldStars(){
 async function loadServerStats(){const[{count:pc},{count:uc},{count:tc},{count:dc},{count:cc}]=await Promise.all([sb.from('planets').select('*',{count:'exact',head:true}),sb.from('profiles').select('*',{count:'exact',head:true}),sb.from('support_tickets').select('*',{count:'exact',head:true}),sb.from('decorations').select('*',{count:'exact',head:true}),sb.from('chat_messages').select('*',{count:'exact',head:true})]);const{data:sizeRows,error:sizeErr}=await sb.rpc('get_db_size');if(sizeErr)console.error('get_db_size error:',sizeErr);const totalBytes=sizeErr?-1:(sizeRows||[]).reduce((s,r)=>s+Number(r.size_bytes||0),0);const totalMB=totalBytes/1024/1024;const limitMB=500;const pct=sizeErr?0:Math.min(100,Math.round(totalMB/limitMB*100));const color=pct>80?'var(--danger)':pct>50?'var(--star-gold)':'var(--success)';const sizeText=sizeErr?'ошибка: '+(sizeErr.message||'см.консоль'):(totalMB<1?(totalBytes/1024).toFixed(0)+' KB':totalMB.toFixed(1)+' MB');document.getElementById('server-stats').innerHTML='<div>👤 Пользователей: <b>'+(uc||0)+'</b></div><div>🪐 Планет: <b>'+(pc||0)+'</b></div><div>🌠 Декораций: <b>'+(dc||0)+'</b></div><div>💬 Сообщений: <b>'+(cc||0)+'</b></div><div>🎫 Тикетов: <b>'+(tc||0)+'</b></div><div style="margin-top:7px">💾 Занято: <b>'+sizeText+' / '+limitMB+' MB</b></div><div style="margin-top:4px;background:var(--glass-bg);border-radius:4px;height:6px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+color+';border-radius:4px"></div></div><div style="font-size:10px;margin-top:3px">'+pct+'%</div>';}
 </script>
 <script>
+// Изменения карты во время забега объединяем в одну загрузку после выхода.
+let planetRefreshPending=false;
+function refreshMapWhenVisible(){
+  if(!planetRefreshPending||document.getElementById('pg-frame')?.hasAttribute('data-hotel'))return;
+  planetRefreshPending=false;
+  loadPlanets();
+}
+function queueMapRefresh(){
+  planetRefreshPending=true;
+  clearTimeout(reloadTimer);
+  if(!document.getElementById('pg-frame')?.hasAttribute('data-hotel'))reloadTimer=setTimeout(refreshMapWhenVisible,600);
+}
 function initRealtime(){
   sb.channel('app-rt')
-    .on('postgres_changes',{event:'*',schema:'public',table:'planets'},()=>{clearTimeout(reloadTimer);reloadTimer=setTimeout(loadPlanets,600);})
-    .on('postgres_changes',{event:'*',schema:'public',table:'decorations'},()=>{clearTimeout(reloadTimer);reloadTimer=setTimeout(loadPlanets,600);})
+    .on('postgres_changes',{event:'*',schema:'public',table:'planets'},queueMapRefresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'decorations'},queueMapRefresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'site_settings'},()=>{checkMaintenance();loadMapLimits();loadBackground();loadBgMusic();loadFaviconInfo();loadSiteParams();})
     .on('postgres_changes',{event:'*',schema:'public',table:'user_restrictions'},payload=>{const row=(payload.new&&Object.keys(payload.new).length)?payload.new:payload.old;if(row&&currentUser&&row.user_id===currentUser.id)loadMyRestrictions();})
     .on('postgres_changes',{event:'*',schema:'public',table:'support_tickets'},payload=>{if(commPanelOpen&&currentPanelTab==='support')loadMyTickets();if(adminPanelOpen)loadAdminTickets();const isRealAdmin=currentProfile?.role==='admin'&&!testRestrictions;if(isRealAdmin){updateTicketBadge();}})
@@ -15962,12 +15978,12 @@ window.freshProfileThrottled=function(){
 <link rel="stylesheet" href="media/hotel-launch.css?v=1">
 <script src="media/hotel-launch.js?v=2" defer></script>
 <script src="media/promo-admin.js?v=1" defer></script>
-<script src="media/hotel-coop.js?v=6" defer></script>
+<script src="media/hotel-coop.js?v=7" defer></script>
 <script src="media/fpsboost-host.js?v=3" defer></script>
 <script src="media/game-skin.js?v=6" defer></script>
 <script src="media/snow.js?v=8" defer></script>
 <script src="media/newyear.js?v=1" defer></script>
-<script src="media/brush.js?v=11" defer></script>
+<script src="media/brush.js?v=12" defer></script>
 <link rel="stylesheet" href="media/nytree.css?v=9">
 <script src="media/nyloot.js?v=2" defer></script>
 <script src="media/nytree.js?v=11" defer></script>

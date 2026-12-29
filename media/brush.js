@@ -158,6 +158,16 @@
       loadFontsFor(); needBrushes(); refreshUI();
     } catch (e) {}
   }
+  // Под отелем оставляем Realtime, но не рисуем и не запускаем фоновую сверку.
+  function hotelOpen() { return document.getElementById('pg-frame')?.hasAttribute('data-hotel'); }
+  var pollDeferred = false;
+  function resumeMapBrush() {
+    dirty = true; ensureLoop();
+    if (pollDeferred && !document.hidden && !hotelOpen()) {
+      pollDeferred = false;
+      poll();
+    }
+  }
   function startNet() {
     try {
       rt = SB().channel('brush-rt').on('postgres_changes', { event: '*', schema: 'public', table: 'cosmos_strokes' }, function (p) {
@@ -165,7 +175,10 @@
         else if (p.eventType === 'DELETE' && p.old && p.old.id) { delStroke(p.old.id); refreshUI(); }
       }).subscribe();
     } catch (e) {}
-    pollT = setInterval(function () { if (!document.hidden) poll(); }, 15000);
+    pollT = setInterval(function () {
+      if (hotelOpen()) { pollDeferred = true; return; }
+      if (!document.hidden) { pollDeferred = false; poll(); }
+    }, 15000);
   }
   function isMyPending(row) { return false && row; }
 
@@ -458,7 +471,7 @@
     return (s.cache = { cvs: cvs, R: R });
   }
   function frame(ts) {
-    raf = 0; if (document.hidden || !cv) return;
+    raf = 0; if (document.hidden || !cv || hotelOpen()) return;
     var paused = false;
     if(!tmp && !active){
       const root=document.documentElement, cl=root.classList;
@@ -1251,13 +1264,15 @@
     mount(); css(); buildDock(); mountCap(); hookAdd();
     mountPanelBtn();
     window.addEventListener('resize', resize, { passive: true });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) { dirty = true; ensureLoop(); } });
+    window.addEventListener('andra-hotel-closed', resumeMapBrush);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) resumeMapBrush(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && active) setActive(false);
       else if ((e.key === 'b' || e.key === 'и') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || '')) && canDraw()) setActive(!active);
     });
     var tries = 0;
     timerUI = setInterval(function () {
+      if (hotelOpen()) return;
       refreshUI(); buildSettings(); mountPanelBtn(); loadAreas(); if (isAdmin()) buildAdmin(); if (!cbLoaded && me()) loadMine();
       if (++tries > 600) clearInterval(timerUI);
     }, 1000);

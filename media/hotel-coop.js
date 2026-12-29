@@ -10,50 +10,142 @@ function start(o){
   const rpc=async(fn,a)=>{let tm;try{const r=await Promise.race([(()=>{const g=o.guest&&o.guest();return g?sb.rpc('hotel_mp_guest',{p_guest:g,p_fn:fn,p_args:a||{}}):sb.rpc('hotel_mp_'+fn,a||{});})(),new Promise((_,j)=>{tm=setTimeout(()=>j(new Error('timeout')),12000);})]);clearTimeout(tm);if(r&&!r.error&&r.data)return r.data;return{ok:false,message:'net',detail:String(r&&r.error&&r.error.message||'')};}catch(e){clearTimeout(tm);return{ok:false,message:'net'};}};
   /* ---------- сигналинг и запасной канал ---------- */
   /* сколько прошло через сервер сайта: у него есть дневной и месячный предел */const US={m:0,b:0};
-  const cast=(to,k,d)=>{if(!ch||!chOk)return false;try{ch.send({type:'broadcast',event:'c',payload:{f:pid,t:to,k,d}});const n=Math.max(1,peers.size);US.m+=1+n;US.b+=n*(160+(d&&d.d?d.d.length:d?JSON.stringify(d).length:0));return true;}catch(e){return false;}};
+  const cast=(to,k,d)=>{if(!ch||!chOk)return false;try{ch.send({type:'broadcast',event:'c',payload:{f:pid,t:to,k,d}});const n=Math.max(1,peers.size);US.m+=1+n;US.b+=n*(160+(d&&d.d&&!d.extra?d.d.length:d?JSON.stringify(d).length:0));return true;}catch(e){return false;}};
   function openCh(s){closeCh();sid=s;ch=sb.channel('hotel-coop-'+s,{config:{broadcast:{self:false,ack:false}}});const me=ch;
     ch.on('broadcast',{event:'c'},m=>{if(ch===me)onCast(m&&m.payload);});
     ch.subscribe(st=>{if(ch!==me)return;if(st==='SUBSCRIBED'){chOk=true;cast('*','hi',0);/* что не ушло, пока канал открывался */for(const P of peers.values())if(!P.open)for(const q of P.sent.slice(-24))cast(P.id,'d',{o:pid,d:q[1]});}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')chOk=false;});}
-  function closeCh(){if(ch){const c=ch;ch=null;chOk=false;try{sb.removeChannel(c);}catch(e){}}for(const p of[...peers.keys()])drop(p);sid=null;}
+  function closeCh(){clearTimeout(batchTimer);batchTimer=nextCast=0;pending.clear();if(ch){const c=ch;ch=null;chOk=false;try{sb.removeChannel(c);}catch(e){}}for(const p of[...peers.keys()])drop(p);sid=null;}
   function onCast(m){if(!m||m.f===pid||m.t!==pid&&m.t!=='*')return;const P=peers.get(m.f);
     if(m.k==='hi'){const q=peers.get(m.f);/* незнакомый: он только что вошёл, сразу сверяем состав, чтобы он увидел всех, выходя из лифта */if(!q){const n=Date.now();if(n-hiT>700){hiT=n;pulse();}return;}if(!q.open&&q.init&&Date.now()-q.t>2500){offer(q);}return;}
-    if(m.k==='d'){if(m.d&&typeof m.d.d==='string')rx(m.d.o||m.f,m.d.d);return;}
+    if(m.k==='d'){
+      if(!m.d||typeof m.d.d!=='string')return;
+      rx(m.d.o||m.f,m.d.d);
+      if(P&&m.d.o===m.f&&Array.isArray(m.d.extra)){
+        for(const entry of m.d.extra.slice(0,20)){
+          if(Array.isArray(entry)&&(entry[0]==='*'||entry[0]===pid)&&typeof entry[1]==='string')rx(m.f,entry[1]);
+        }
+      }
+      return;
+    }
     if(!P)return;
     if(m.k==='offer')onOffer(P,m.d);else if(m.k==='answer')onAnswer(P,m.d);else if(m.k==='ice')for(const c of m.d)addIce(P,c);}
   /* ---------- прямые соединения: у каждой пары своё ---------- */
   function ensure(list){const live=new Set(list.map(m=>m.pid));for(const p of[...peers.keys()])if(!live.has(p))drop(p);
     for(const m of list){if(m.pid===pid)continue;let P=peers.get(m.pid);if(!P){P={id:m.pid,uid:m.uid,name:m.name,pc:null,r:null,u:null,open:false,init:pid>m.pid,ice:[],t:Date.now(),n:0,sent:[],ot:0};peers.set(m.pid,P);if(P.init)setTimeout(()=>{if(peers.get(P.id)===P&&!P.pc)offer(P);},500);}}}
-  function wipe(P){vDrop(P);for(const k of['r','u'])if(P[k]){try{P[k].onopen=P[k].onclose=P[k].onmessage=null;P[k].close();}catch(e){}P[k]=null;}if(P.pc){const q=P.pc;P.pc=null;try{q.onicecandidate=q.ondatachannel=q.onconnectionstatechange=null;q.close();}catch(e){}}P.open=false;P.ice=[];}
-  function drop(id){const P=peers.get(id);if(!P)return;wipe(P);peers.delete(id);tell('peer',{pid:id,on:false,gone:true});}
+  function wipe(P){vDrop(P);for(const k of['r','u'])if(P[k]){try{P[k].onopen=P[k].onclose=P[k].onmessage=null;P[k].close();}catch(e){}P[k]=null;}if(P.pc){const q=P.pc;P.pc=null;try{q.onicecandidate=q.ondatachannel=q.oniceconnectionstatechange=q.onconnectionstatechange=null;q.close();}catch(e){}}P.open=false;P.links=null;P.ice=[];}
+  function drop(id){const P=peers.get(id);if(!P)return;wipe(P);peers.delete(id);links();tell('peer',{pid:id,on:false,gone:true});}
   function mkpc(P){wipe(P);P.t=Date.now();const pc=P.pc=new RTCPeerConnection({iceServers:o.ice||[]});let buf=[],tm=0;
-    pc.onicecandidate=e=>{if(P.pc!==pc)return;if(e.candidate)buf.push(e.candidate.toJSON());clearTimeout(tm);tm=setTimeout(()=>{if(buf.length)cast(P.id,'ice',buf.splice(0));},e.candidate?160:0);};
+    pc.onicecandidate=e=>{if(P.pc!==pc)return;if(e.candidate)buf.push(e.candidate.toJSON());clearTimeout(tm);tm=setTimeout(()=>{if(P.pc===pc&&buf.length)cast(P.id,'ice',buf.splice(0));},e.candidate?160:0);};
     pc.ondatachannel=e=>{if(P.pc===pc)wire(P,e.channel);};
-    pc.onconnectionstatechange=()=>{if(P.pc!==pc)return;const s=pc.connectionState;if(s==='failed'||s==='closed'){lost(P);}};return pc;}
-  function lost(P){const was=P.open;wipe(P);if(was)tell('peer',{pid:P.id,on:false});P.t=Date.now();}
-  function wire(P,c){const k=c.label==='u'?'u':'r';P[k]=c;c.onmessage=e=>onData(P,e.data);c.onopen=()=>{if(P.r&&P.r.readyState==='open'&&P.u&&P.u.readyState==='open'&&!P.open){P.open=true;P.n=0;tell('peer',{pid:P.id,on:true});const q=P.sent.slice();for(const m of q)raw(P,m[1],1);setTimeout(()=>vWant(P),600);}};c.onclose=()=>{if(P[k]===c)lost(P);};if(c.readyState==='open')c.onopen();}
+    // При смене Wi-Fi каналы ещё могут быть открыты, хотя ICE уже потерял маршрут.
+    pc.onconnectionstatechange=pc.oniceconnectionstatechange=()=>{
+      if(P.pc!==pc)return;
+      const s=pc.connectionState,i=pc.iceConnectionState;
+      if(s==='failed'||s==='closed'||i==='failed'||i==='closed'){lost(P);return;}
+      if(s==='disconnected'||i==='disconnected'){
+        if(P.open){P.open=false;P.t=Date.now();links();tell('peer',{pid:P.id,on:false});}
+      }else if(!P.open&&(s==='connected'||i==='connected'||i==='completed'))connected(P);
+    };
+    return pc;
+  }
+  function lost(P){const was=P.open;wipe(P);if(was){links();tell('peer',{pid:P.id,on:false});}P.t=Date.now();}
+  function connected(P){
+    if(P.open||!P.pc||P.pc.connectionState==='disconnected'||P.pc.iceConnectionState==='disconnected'||
+       P.r?.readyState!=='open'||P.u?.readyState!=='open')return;
+    P.open=true;P.n=0;links();tell('peer',{pid:P.id,on:true});
+    const now=Date.now();
+    for(const [t,msg] of P.sent)if(now-t<15000)raw(P,msg,true);
+    setTimeout(()=>{if(peers.get(P.id)===P)vWant(P);},600);
+  }
+  function wire(P,c){
+    const k=c.label==='u'?'u':'r';P[k]=c;
+    c.onmessage=e=>onData(P,e.data);
+    c.onopen=()=>connected(P);
+    c.onclose=()=>{if(P[k]===c)lost(P);};
+    if(c.readyState==='open')connected(P);
+  }
   async function offer(P){try{P.n++;const pc=mkpc(P);wire(P,pc.createDataChannel('r',{ordered:true}));wire(P,pc.createDataChannel('u',{ordered:false,maxRetransmits:0}));const d=await pc.createOffer();await pc.setLocalDescription(d);if(P.pc===pc)cast(P.id,'offer',{s:pc.localDescription.sdp});}catch(e){}}
   async function onOffer(P,d){try{if(P.init)return;const pc=mkpc(P);await pc.setRemoteDescription({type:'offer',sdp:d.s});const a=await pc.createAnswer();await pc.setLocalDescription(a);if(P.pc!==pc)return;cast(P.id,'answer',{s:pc.localDescription.sdp});flush(P);}catch(e){}}
   async function onAnswer(P,d){try{if(!P.pc||P.pc.signalingState!=='have-local-offer')return;await P.pc.setRemoteDescription({type:'answer',sdp:d.s});flush(P);}catch(e){}}
   function addIce(P,c){if(P.pc&&P.pc.remoteDescription&&P.pc.remoteDescription.type)P.pc.addIceCandidate(c).catch(()=>{});else P.ice.push(c);}
   function flush(P){for(const c of P.ice.splice(0))if(P.pc)P.pc.addIceCandidate(c).catch(()=>{});}
   /* ---------- данные ---------- */
-  const raw=(P,s,rel)=>{const c=rel?P.r:P.u;if(!c||c.readyState!=='open')return false;if(!rel&&c.bufferedAmount>24000)return true;try{c.send(s);return true;}catch(e){return false;}};
-  function onData(P,s){if(typeof s!=='string')return;if(s[0]==='~'){try{vSig(P,JSON.parse(s.slice(1)));}catch(e){}return;}if(s[0]==='>'){/* просьба передать дальше: >кому|от кого|надёжно|данные */const a=s.indexOf('|'),b=s.indexOf('|',a+1),c=s.indexOf('|',b+1),to=s.slice(1,a),from=s.slice(a+1,b),rel=s.slice(b+1,c)==='1',d=s.slice(c+1);if(to===pid)rx(from,d);else{const Q=peers.get(to);if(Q&&Q.open)raw(Q,s,rel);else if(rel)cast(to,'d',{o:from,d});}return;}
+  const raw=(P,s,rel)=>{const c=rel?P.r:P.u;if(!c||c.readyState!=='open')return false;if(!rel&&c.bufferedAmount>4096)return true;try{c.send(s);return true;}catch(e){return false;}};
+  // Через третьего игрока можно посылать снимки только если у него
+  // действительно есть открытый канал до нужного адресата.
+  function links(){
+    const ids=[];
+    for(const P of peers.values())if(P.open)ids.push(P.id);
+    const msg='~'+JSON.stringify({k:'links',ids});
+    for(const P of peers.values())if(P.open)raw(P,msg,true);
+  }
+  function onData(P,s){if(typeof s!=='string')return;if(s[0]==='~'){try{const m=JSON.parse(s.slice(1));if(m.k==='links'&&Array.isArray(m.ids))P.links=m.ids.slice(0,3);else vSig(P,m);}catch(e){}return;}if(s[0]==='>'){/* просьба передать дальше: >кому|от кого|надёжно|данные */const a=s.indexOf('|'),b=s.indexOf('|',a+1),c=s.indexOf('|',b+1),to=s.slice(1,a),from=s.slice(a+1,b),rel=s.slice(b+1,c)==='1',d=s.slice(c+1);if(to===pid)rx(from,d);else{const Q=peers.get(to);if(Q&&Q.open&&raw(Q,s,rel))return;if(Q&&rel)cast(to,'d',{o:from,d});}return;}
     rx(P.id,s);}
   /* важные сообщения пронумерованы: после обрыва их можно послать ещё раз и другой дорогой, повтор получатель отбросит */
   let num=0;const seen=new Map();
   function fresh(from,s){if(s[0]!=='!')return s;const i=s.indexOf('|'),n=+s.slice(1,i);let q=seen.get(from);if(!q)seen.set(from,q=new Set());if(q.has(n))return null;q.add(n);if(q.size>900){let k=0;for(const v of q){q.delete(v);if(++k>300)break;}}return s.slice(i+1);}
   const rx=(from,s)=>{const d=fresh(from,s);if(d!=null)tell('rx',{from,d});};
-  function sendTo(P,d,rel){const n=Date.now();
-    if(rel){P.sent=P.sent.filter(q=>n-q[0]<15000).slice(-300);P.sent.push([n,d]);}
-    if(P.open&&raw(P,d,rel))return;
-    /* напрямую не вышло: через третьего игрока, а если и его нет — через сервер сайта, но реже */
-    let Q=null;for(const q of peers.values())if(q!==P&&q.open){Q=q;break;}
-    if(rel){if(Q)raw(Q,'>'+P.id+'|'+pid+'|1|'+d,1);else cast(P.id,'d',{o:pid,d});return;}
-    if(Q&&n-P.t>1200){raw(Q,'>'+P.id+'|'+pid+'|0|'+d,0);return;}
-    if(n-P.t>1800&&n-P.ot>(V.eco?520:220)){P.ot=n;cast(P.id,'d',{o:pid,d});}}
-  /* положение игрока тем, до кого нет прямой дороги, уходит одним сообщением на всех */
-  function all(d,rel){const n=Date.now(),L=[...peers.values()];if(!rel&&L.length>1&&L.every(P=>!P.open&&n-P.t>1800)){if(n-L[0].ot>(V.eco?520:220)){for(const P of L)P.ot=n;cast('*','d',{o:pid,d});}return;}for(const P of L)sendTo(P,d,rel);}
+  // Резервный канал: одно окно на комнату, сохраняем последний снимок
+  // каждого типа. Пакеты монстров больше не вытесняют позицию и пинг.
+  const pending=new Map();
+  let batchTimer=0,nextCast=0;
+  function flushBatch(){
+    batchTimer=0;
+    if(!chOk||!room){pending.clear();return;}
+    const now=Date.now(),gap=V.eco?520:220;
+    const batch=[];
+    for(const [key,q] of pending){
+      if(now-q.at>gap*2||q.to!=='*'&&!peers.has(q.to)){pending.delete(key);continue;}
+      batch.push(q);
+    }
+    if(!batch.length)return;
+    const first=batch.find(q=>q.to==='*'&&q.k==='s')||batch.find(q=>q.to==='*')||batch[0];
+    const out={o:pid,d:first.d}; // d понимают и старые версии игры
+    pending.delete(first.key);
+    for(const q of batch){
+      if(q!==first&&(first.to==='*'||first.to===q.to)){
+        (out.extra||(out.extra=[])).push([q.to,q.d]);
+        pending.delete(q.key);
+      }
+    }
+    cast(first.to,'d',out);
+    nextCast=Math.max(now,nextCast)+gap;
+    if(pending.size)batchTimer=setTimeout(flushBatch,nextCast-now);
+  }
+  function reserve(to,d){
+    if(!chOk)return;
+    const match=/^\{"e":"(\w+)"/.exec(d),k=match?match[1]:'s',key=to+'|'+k,now=Date.now();
+    if(!pending.has(key)&&pending.size>=20)return;
+    pending.set(key,{to,d,k,key,at:now});
+    // С проверкой связи уходит и вся очередь игры. Разрешаем занять половину
+    // следующего окна, не увеличивая среднюю частоту рассылки.
+    const early=k==='pi'||k==='po',wait=nextCast-now-(early?(V.eco?230:110):0);
+    if(wait<=0){clearTimeout(batchTimer);flushBatch();}
+    else if(!batchTimer||early){
+      clearTimeout(batchTimer);
+      batchTimer=setTimeout(flushBatch,wait);
+    }
+  }
+  function all(d,rel,to){
+    const now=Date.now();
+    let fallback=null;
+    for(const P of peers.values()){
+      if(to&&P.id!==to)continue;
+      if(rel){P.sent=P.sent.filter(q=>now-q[0]<15000).slice(-300);P.sent.push([now,d]);}
+      if(P.open&&raw(P,d,rel))continue;
+      let sent=false;
+      for(const q of peers.values()){
+        if(q!==P&&q.open&&q.links&&q.links.includes(P.id)){
+          sent=raw(q,'>'+P.id+'|'+pid+'|'+(rel?1:0)+'|'+d,rel);
+          if(sent)break;
+        }
+      }
+      if(sent)continue;
+      if(rel)cast(P.id,'d',{o:pid,d});
+      else fallback=fallback?'*':P.id;
+    }
+    if(fallback)reserve(fallback,d);
+  }
   /* ---------- голос ----------
      Отдельное соединение на каждую пару: если звук оборвётся, игра этого не заметит. Договариваемся по уже открытому прямому каналу, сервер сайта в этом не участвует. */
   const V={mode:0,eco:0,vol:.8,mute:new Set(),mic:null,asking:0,talk:0,ctx:null,head:0,rt:0,gain:{},lvl:{},err:'',tm:0};
@@ -100,7 +192,7 @@ function start(o){
   let bn=0,run=0;async function pulse(tick){if(!room)return;/* в походе состав почти не меняется: сверяемся вдвое реже */if(tick===1&&run&&(bn^=1))return;const um=US.m,ub=US.b;const r=await rpc('beat',{p_room:room,p_ch:o.charNow||null,p_m:um,p_b:ub});if(r.ok){US.m-=um;US.b-=ub;}if(!room)return;if(r.message==='limit'){tell('quota',{q:r.quota||{st:'closed'}});quit();tell('left',{why:'limit'});return;}if(r.ok)apply(r);else if(r.message==='out'||r.message==='closed'){const a=ask;quit();tell('left',{why:r.message==='closed'?'closed':a?'denied':'out'});}else tell('net',{bad:true});}
   let poll=0;
   async function on(d){if(dead)return;const id=d.id;const back=(r,x)=>tell('re',Object.assign({id,op:d.op},r,x||{}));
-    if(d.op==='tx'){if(d.r)d.d='!'+(++num)+'|'+d.d;if(d.to){const P=peers.get(d.to);if(P)sendTo(P,d.d,d.r);}else all(d.d,d.r);return;}
+    if(d.op==='tx'){if(d.r)d.d='!'+(++num)+'|'+d.d;all(d.d,d.r,d.to);return;}
     /* рисунки вещей: отдельный файл, чтобы обычный отель не тяжелел */
     if(d.op==='art'){try{const r=await fetch('media/hotel-coop-art.bin?v=1');if(r.ok)tell('art',{buf:await r.arrayBuffer()});}catch(e){}return;}
     if(d.op==='voice'){vMode(d);return;}
