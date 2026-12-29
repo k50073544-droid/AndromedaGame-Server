@@ -1980,10 +1980,19 @@
       if(key && e.target.isConnected) S.expanded[key]=e.target.open;
     },true);
     window.addEventListener('resize',()=>{el.frame=null;S.sig='';if(S.dec||S.menu)goTree();});
+    // Пока «Отель» закрывает карту, откладываем только фоновый опрос.
+    // Действия игрока, смена аккаунта и таймеры события работают как обычно.
+    var pendingHotelPoll = false;
+    function pollTree() {
+      if (document.visibilityState === 'hidden') return;
+      pendingHotelPoll = !!document.querySelector('#pg-frame[data-hotel]');
+      if (!pendingHotelPoll) load();
+    }
+    window.addEventListener('andra-hotel-closed', function () { if (pendingHotelPoll) pollTree(); });
     var tries = 0, last = whoId();
     (function w() {
       if (SBc() && (typeof camCentered==='undefined' || camCentered || tries>=12)) {
-        load(); setInterval(function () { if (document.visibilityState !== 'hidden') load(); }, 25000); setInterval(tick, 1000);
+        load(); setInterval(pollTree, 25000); setInterval(tick, 1000);
         setInterval(function () { var id = whoId(); if (id !== last) { last=id;
           S.hudSig=''; S.prizes=null; certClose();
           if(S.adOwner!==id){S.ad=null; S.adm=null; S.dirty=false; S.adOwner=null;}
@@ -1997,7 +2006,7 @@
          } }, 1500);
       } else if (tries++ < 80) setTimeout(w, 500);
     })();
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.ready) load(); });
+    document.addEventListener('visibilitychange', function () { if (S.ready) pollTree(); });
   }
 
   window.NYT = {

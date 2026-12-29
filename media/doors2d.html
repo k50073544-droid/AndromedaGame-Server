@@ -698,7 +698,7 @@ const T=48,R=2,TR=T*R,CAPF=0.22;
 let W=0,H=0,DPR=1,ZOOM=1.2,ROT=false;
 /* ---------- горизонтальная игра: на телефоне в портрете сцену поворачиваем боком ---------- */
 // Масштаб растрового кэша не должен пульсировать вместе с камерой.
-let roomZoom=ZOOM,dprCap=2,slowSamples=0,fastSamples=0;
+let roomZoom=ZOOM,dprCap=2;
 const boost=window.__fb;
 if(boost)boost.uses=true;
 function graphicsLevel(){
@@ -716,17 +716,6 @@ function fitCanvas(){
   const w=Math.max(1,Math.round(W*DPR)),h=Math.max(1,Math.round(H*DPR));
   if(cv.width!==w)cv.width=w;
   if(cv.height!==h)cv.height=h;
-}
-function adaptScale(rate){
-  // Пропуски во время загрузки комнаты не должны снижать детализацию всей игры.
-  slowSamples=rate<34?slowSamples+1:0;
-  fastSamples=rate>51?fastSamples+1:0;
-  const max=renderScale(),min=Math.min(max,TOUCH?1.5:1);
-  if(slowSamples>=2&&DPR>min)dprCap=Math.max(min,DPR-.25);
-  else if(fastSamples>=3&&DPR<max)dprCap=Math.min(max,DPR+.25);
-  else return;
-  slowSamples=fastSamples=0;
-  fitCanvas();
 }
 let deferCanvas=false,paused=false;
 function resize(){
@@ -11308,8 +11297,8 @@ $('admBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefa
 /* ================= режимы ================= */
 function resetPlayer(){inv.hot=[null,null,null,null];inv.bag=inv.bag.map(()=>null);inv.sel=0;P.hidden=null;P.face='right';P.stepT=0;P.x=M.spawn.x;P.y=M.spawn.y;cam.x=P.x;cam.y=P.y-T*0.5;clampCam();fx=[];got={gold:0,blue:0};renderInv();updHud();toggleInv(false);}
 function setMenuUi(on){
-  perfN=perfS=slowSamples=fastSamples=0;
-  if(on){dprCap=2;if(!paused)fitCanvas();}
+  perfN=perfS=0;
+  if(on){dprCap=prefs.gfx===4&&!TOUCH?3:2;if(!paused)fitCanvas();}
   document.body.classList.toggle('inmenu',!!on);}
 function hideOverlays(){setMenuUi(false);$('menu').classList.remove('on');$('over').classList.remove('on');$('load').style.display='none';}
 function startTutorial(){
@@ -11359,7 +11348,6 @@ function loop(now){
     perfS+=raw;
     if(perfS>2.5){
       FPS=Math.round(perfN/perfS);
-      if(!CX.sew||!TOUCH)qualityStep(FPS);
       perfN=perfS=0;
     }
   }
@@ -23846,8 +23834,6 @@ function sewDark(S,t,sx,sy,lead){const D=.34,w=Math.max(2,Math.round(W*D)),h=Mat
 function sewHud(g,S,t){if(S.ph!=='run'||fall)return;/* у рычагов полоса гаснет, чтобы не закрывать лампы */S.hud=(S.hud==null?1:S.hud)+((P.x>SEWL-1000?0:1)-(S.hud==null?1:S.hud))*.08;g.globalAlpha=S.hud<.03?0:S.hud;const w=Math.min(300,W*.42),x=W/2-w/2,y=Math.max(58,H*.115);g.fillStyle='rgba(8,8,6,.72)';rrp(g,x-9,y-8,w+18,16,8);g.fill();g.strokeStyle='rgba(190,170,110,.45)';g.lineWidth=1;g.stroke();g.fillStyle='rgba(255,255,255,.14)';g.fillRect(x,y-1.5,w,3);const px=x+w*Math.min(1,P.x/SEWL),mx=x+w*Math.max(0,(S.m.x+388)/SEWL);g.fillStyle='rgba(255,60,36,.75)';g.fillRect(x,y-1.5,Math.max(0,mx-x),3);g.fillStyle='#ff3b22';for(const o of[-3,0,3]){g.beginPath();g.arc(mx-3,y+o,1.8,0,7);g.fill();}g.fillStyle=cxWho()==='andra'?'#b06bff':cxWho()==='shini'?'#ff9ab0':'#49c9bd';g.beginPath();g.arc(px,y,4.4,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke();g.fillStyle='#ffd77a';g.fillRect(x+w-2,y-5,4,10);g.globalAlpha=1;
   const n=S.near;if(n>.05)VL.near=.5*n*(.8+.2*Math.sin(t*8));}
 CX.ticks.push(dt=>{if(CX.sew&&mode==='run')sewTick(dt);});
-/* погоня должна идти ровно: если телефон не успевает, сразу убавляем число пикселей, а не через пять секунд */
-{let n=0,t0=0,cut=0;CX.ticks.push(()=>{if(!CX.sew||mode!=='run'){if(cut){dprCap=cut;cut=0;fitCanvas();}n=0;return;}if(!TOUCH)return;const w=performance.now();if(!n){t0=w;n=1;return;}if(w-t0>4000){n=0;return;}if(++n<36)return;const ms=(w-t0)/(n-1);n=0;if(ms>21&&DPR>1.25){cut=cut||dprCap;dprCap=Math.max(1.25,DPR-.25);slowSamples=fastSamples=0;fitCanvas();}});}
 /* в боковой панели и рюкзаке ничего не ломаем, если канализации нет */
 
 /* ================= 44. БУНКЕР, МАСТЕР-КЛЮЧ, КОМНАТЫ ГЕРОЕВ ================= */
@@ -26603,19 +26589,8 @@ let SCA=null;{const _j=drawJumpscare;drawJumpscare=function(t){if(!SCR.k||SCR.k=
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=true;ctx.drawImage(c,0,0,cv.width,cv.height);ctx.restore();};}
 
 /* ---------- качество под любое устройство: меряем, помогает ли, и не дёргаем туда-сюда ---------- */
-const QG={slow:0,fast:0,bad:9,try:null,stay:0};
 const hzReal=()=>Math.max(60,HZ.hz);
 const frameGoal=()=>Math.min(TOUCH?60:120,hzReal());
-function qualityStep(rate){const max=renderScale(),min=Math.min(max,TOUCH?(W*H>550000?1:1.25):.8),goal=GQ.set?60:frameGoal();if(QG.stay>0)QG.stay--;
-  if(QG.try){const q=QG.try;if(++q.n<2)return;QG.try=null;/* точек меньше, а быстрее не стало: дело не в них, возвращаем чёткость до следующей проверки */if(rate<q.rate*1.06&&rate<goal*.86){QG.stay=12;QG.slow=QG.fast=0;QG.bad=9;dprCap=q.dpr;fitCanvas();qSave();return;}}
-  QG.slow=rate<goal*.86?QG.slow+1:0;QG.fast=rate>goal*.965?QG.fast+1:0;
-  if(!QG.stay&&DPR>min+.02&&(QG.slow>=2||QG.slow&&rate<goal*.5)){QG.bad=DPR;QG.try={dpr:dprCap,rate,n:0};dprCap=Math.max(min,DPR*Math.max(.72,Math.min(.9,Math.sqrt(rate/(goal*.98)))));}
-  else if(QG.fast>=5&&DPR<max-.02&&Math.min(max,DPR*1.12)<QG.bad-.02)dprCap=Math.min(max,DPR*1.12);
-  else return;QG.slow=QG.fast=0;fitCanvas();qSave();}
-/* найденную чёткость помним: в следующий раз устройство не начинает с рывков */
-function qSave(){try{lsSet('d2d_dpr2',JSON.stringify([Math.round(W*H/2e4),+dprCap.toFixed(2)]));}catch(e){}}
-setTimeout(()=>{try{const q=JSON.parse(lsGet('d2d_dpr2')||'null');if(q&&q[0]===Math.round(W*H/2e4)&&q[1]>=.8&&q[1]<2){dprCap=q[1];fitCanvas();}}catch(e){}},1200);
-
 /* строки меню паузы могут появиться позже — пересчитываем, чтобы кнопки не ушли за край */
 try{new ResizeObserver(()=>{if(!rest.hidden)layoutRest();}).observe($('restOptions'));}catch(e){}
 
@@ -27274,27 +27249,111 @@ const st=document.createElement('style');st.textContent='#fmHud{position:absolut
 /* ================= 79. ПОГОНИ БЕЗ ПРОСАДОК и УРОВНИ ГРАФИКИ ================= */
 /* set: 0 авто, 1 низкая, 2 средняя, 3 высокая. lv — что включено сейчас: 0 высокая, 1 средняя, 2 низкая */
 const ULT={on:false,k:1,bad:0};
-const GQ={set:0,lv:0,base:0,ch:0,no:-1,n:0,sum:0,prev:0,skip:0,slow:0,inCh:false,cn:0,cs:0,cw:0,out:0};
+const GQ={set:0,lv:0,base:0,ch:0,n:0,sum:0,worst:0,prev:0,slow:0,fast:0,inCh:false,
+  dpr:2,room:null,goal:0,settle:0,trial:null,hold:0};
 Object.assign(prefs,{gfx:0,gqb:0,gqc:0,gqk:0});
 const gqName=()=>['высокая','средняя','низкая'][GQ.lv],gqChase=()=>mode==='run'&&(chRunning()||cxRunning());
 /* 0 — всё, 1 — меньше искр и точек, 3 — ещё и без цветового фильтра страницы, пятен света от огня и дымки */
 graphicsLevel=()=>GQ.lv===2?3:GQ.lv;
 {const _r=renderScale;renderScale=function(){const v=_r();if(ULT.on)return ultDpr(v);if(!TOUCH&&!GQ.set&&W*H>3700000)return Math.max(.8,Math.sqrt(3700000/(W*H)));return GQ.lv===2?Math.min(v,TOUCH?1.25:1):GQ.lv===1&&TOUCH?Math.min(v,1.5):v;};}
 function gqSet(lv){lv=Math.max(0,Math.min(2,lv));if(GQ.lv===lv)return;GQ.lv=lv;document.body.classList.toggle('gfx1',lv>1);if(!paused)fitCanvas();else deferCanvas=true;gqNote();}
-function gqApply(){GQ.set=[0,1,2,3,4].includes(prefs.gfx)?prefs.gfx:0;if(TOUCH&&GQ.set>3)GQ.set=3;ultSet(GQ.set===4);/* в новый заход пробуем на ступень красивее, чем запомнили *//* пробуем красивее не каждый раз, а через два захода: иначе каждый новый поход начинался бы с рывков */if(prefs.gqk>0){if(!GQ.k0){GQ.k0=1;prefs.gqk--;}GQ.base=Math.max(0,Math.min(2,prefs.gqb|0));}else GQ.base=Math.max(0,Math.min(2,prefs.gqb|0)-1);GQ.ch=Math.max(GQ.base,Math.min(2,prefs.gqc|0));gqSet(GQ.set?3-GQ.set:gqChase()?GQ.ch:GQ.base);}
+function gqApply(){
+  const old=GQ.set;
+  GQ.set=[0,1,2,3,4].includes(prefs.gfx)?prefs.gfx:0;
+  if(TOUCH&&GQ.set>3)GQ.set=3;
+  ultSet(GQ.set===4);
+  if(old!==GQ.set||GQ.set)dprCap=GQ.set===4?3:2;
+  if(prefs.gqk>0&&!GQ.k0){GQ.k0=1;prefs.gqk--;}
+  GQ.base=Math.max(0,Math.min(2,prefs.gqb|0)-(prefs.gqk>0?0:1));
+  GQ.ch=Math.max(GQ.base,Math.min(2,prefs.gqc|0));
+  GQ.inCh=gqChase();GQ.dpr=dprCap;gqReset();
+  gqSet(GQ.set?Math.max(0,3-GQ.set):GQ.inCh?GQ.ch:GQ.base);
+  if(old!==GQ.set||DPR!==Math.min(dprCap,renderScale())){if(paused)deferCanvas=true;else fitCanvas();}
+}
 function gqSave(){const data=JSON.stringify({...prefs,skin:SK.pick});lsSet(prefKey,data);if(parent!==window)parent.postMessage({type:'andra-doors-settings',data},'*');}
 {const _l=loadPrefs;loadPrefs=function(raw){_l(raw);gqApply();};}
-/* авто: в погоне решаем за секунду, в обычных комнатах — только когда меньше точек уже не помогает */
-function gqTick(t){const d=t-GQ.prev;GQ.prev=t;if(paused||files.open||document.hidden||state!=='play'||!(d>0&&d<400)||scrCover()){GQ.n=GQ.sum=0;return;}
-  const C=gqChase();if(C!==GQ.inCh){GQ.inCh=C;GQ.n=GQ.sum=0;GQ.skip=C?20:40;if(C){GQ.cn=GQ.cs=GQ.cw=0;GQ.dpr=dprCap;if(!GQ.set)gqSet(Math.max(GQ.base,GQ.ch));}
-    else if(!GQ.set){GQ.out=150;/* погоня прошла ровно на этой ступени — в следующий раз попробуем красивее, но один раз */if(GQ.ch>GQ.base&&GQ.cn>600&&!GQ.cw&&GQ.no!==GQ.ch-1){GQ.ch--;}}}
-  if(!C&&GQ.out>0&&--GQ.out===0&&!GQ.set){if(GQ.dpr>dprCap)dprCap=GQ.dpr;gqSet(GQ.base);if(!paused)fitCanvas();}
-  if(GQ.set)return;if(GQ.skip>0){GQ.skip--;return;}GQ.n++;GQ.sum+=d;if(C)GQ.cn++;const N=C?48:150;/* при 20 кадрах полторы сотни набираются долго: решаем не позже чем за полторы секунды */if(GQ.n<N&&(GQ.sum<1500||GQ.n<12))return;
-  const g=1000/frameGoal(),ms=GQ.sum/GQ.n,slow=ms>g*1.17;GQ.n=GQ.sum=0;
-  if(C){if(!slow)return;GQ.cw++;GQ.skip=24;const min=TOUCH?1.25:.8;if(GQ.lv===1&&DPR>min+.03){dprCap=Math.max(min,DPR*(ms>g*1.6?.75:.87));fitCanvas();}
-    else if(GQ.lv<2){GQ.no=GQ.lv;gqSet(GQ.lv+1);if(GQ.ch<GQ.lv){GQ.ch=GQ.lv;prefs.gqc=GQ.ch;gqSave();}}
-    else if(TOUCH&&DPR>1.02){dprCap=Math.max(1,DPR-.12);fitCanvas();}}
-  else{GQ.slow=slow?GQ.slow+1:0;/* сильная просадка две проверки подряд: сразу на ступень проще */GQ.bad=ms>g*1.55?(GQ.bad||0)+1:0;if(GQ.bad>=2&&GQ.base<2&&GQ.out<=0){GQ.bad=GQ.slow=0;GQ.base++;if(GQ.ch<GQ.base)GQ.ch=GQ.base;prefs.gqb=GQ.base;prefs.gqc=GQ.ch;prefs.gqk=2;gqSet(GQ.base);gqSave();GQ.skip=60;return;}const min=Math.min(renderScale(),TOUCH?(W*H>550000?1:1.25):.8);if(GQ.slow>=2&&(QG.stay||DPR<=min+.03)&&GQ.base<2&&GQ.out<=0){GQ.slow=0;GQ.base++;if(GQ.ch<GQ.base)GQ.ch=GQ.base;prefs.gqb=GQ.base;prefs.gqc=GQ.ch;gqSet(GQ.base);gqSave();GQ.skip=60;}}}
+// Одна оценка для эффектов и разрешения, включая погоню в канализации.
+// Счётчик FPS работает независимо и показывает даже самые длинные кадры.
+function gqReset(){
+  GQ.prev=GQ.n=GQ.sum=GQ.worst=GQ.slow=GQ.fast=0;
+  GQ.trial=null;GQ.hold=0;
+}
+document.addEventListener('visibilitychange',gqReset);
+addEventListener('resize',gqReset);
+function gqLevel(level){
+  if(GQ.inCh)GQ.ch=level;
+  else{
+    // Если для погонь не было отдельного снижения, улучшаем их вместе с комнатами.
+    if(GQ.ch===GQ.base||GQ.ch<level)GQ.ch=level;
+    GQ.base=level;
+  }
+  prefs.gqb=GQ.base;prefs.gqc=GQ.ch;prefs.gqk=2;
+  gqSet(level);gqSave();
+}
+function gqTick(t){
+  if(GQ.set)return;
+  if(paused||files.open||document.hidden||state!=='play'||!izDone||scrCover()){
+    if(GQ.prev)gqReset();
+    return;
+  }
+  const C=gqChase(),goal=frameGoal();
+  if(C!==GQ.inCh){
+    gqReset();GQ.inCh=C;
+    if(C)GQ.dpr=dprCap;
+    else dprCap=GQ.dpr;
+    gqSet(C?GQ.ch:GQ.base);fitCanvas();
+  }
+  if(Math.abs(GQ.goal-goal)>3){GQ.goal=goal;gqReset();}
+  const d=t-GQ.prev,room=mode==='run'?RUN.cur:0;
+  // Не учитываем перестройку комнаты, смену вкладки и возвращение из паузы.
+  if(!GQ.prev||GQ.room!==room||d>1600){
+    if(!GQ.prev||d>1600)gqReset();
+    else GQ.trial=null; // В новой комнате стоимость отрисовки уже другая.
+    GQ.room=room;GQ.prev=t;GQ.settle=t+(C?100:240);return;
+  }
+  GQ.prev=t;
+  if(t<GQ.settle||d<=0)return;
+  GQ.sum+=d;GQ.n++;GQ.worst=Math.max(GQ.worst,d);
+  if(GQ.sum-GQ.worst<(C?600:1200)||GQ.n<5)return;
+  // Один рывок (в том числе сборка мусора) не повод убирать детали.
+  const rate=1000*(GQ.n-1)/(GQ.sum-GQ.worst);
+  GQ.sum=GQ.n=GQ.worst=0;
+  const slow=rate<goal*.86;
+  if(GQ.trial){
+    const q=GQ.trial;
+    if(slow&&rate<q.rate*1.06&&!q.retry){q.retry=true;return;}
+    GQ.trial=null;
+    if(slow&&rate<q.rate*1.06){
+      // Меньше пикселей не помогло. Не повторяем ту же пробу каждые две секунды.
+      dprCap=q.cap;GQ.hold=t+30000;fitCanvas();
+    }
+  }
+  GQ.slow=slow?GQ.slow+1:0;
+  GQ.fast=rate>=goal*.965?GQ.fast+1:0;
+  const max=renderScale(),min=Math.min(max,TOUCH?(W*H>550000?1:1.25):.8);
+  if(GQ.slow>=2){
+    const severe=rate<goal*.55;
+    if(GQ.lv===0&&(C||severe)){
+      // Два подряд тяжёлых окна. На ПК уменьшение эффектов само по себе
+      // не меняет число пикселей. Проверяем, поможет ли облегчить и этот кадр.
+      if(!TOUCH&&severe&&DPR>min+.02&&t>=GQ.hold){
+        GQ.trial={cap:dprCap,rate};dprCap=Math.max(min,DPR*.8);
+      }
+      gqLevel(1);
+    }else if(t>=GQ.hold&&DPR>min+.02){
+      GQ.trial={cap:dprCap,rate};
+      dprCap=Math.max(min,DPR*Math.max(.76,Math.min(.9,Math.sqrt(rate/goal))));
+      fitCanvas();
+    }else if(GQ.lv<2)gqLevel(GQ.lv+1);
+    else return;
+  }else if(GQ.fast>=10){
+    // Устойчивый запас позволяет вернуть качество без перезапуска.
+    if(DPR<max-.025){dprCap=Math.min(max,DPR*1.16);fitCanvas();}
+    else if(GQ.lv>(C?GQ.base:0))gqLevel(GQ.lv-1);
+    else return;
+  }else return;
+  GQ.slow=GQ.fast=0;GQ.settle=t+200;
+}
 {const _l=loop;loop=function(t){try{gqTick(t);}catch(e){if(!GQ.err){GQ.err=1;console.error('графика',e);}}return _l(t);};}
 /* в погоне второстепенное живое на телефоне обновляем через кадр сразу, не дожидаясь рывка */
 {const _l=load76;load76=function(ms){_l(ms);if(GQ.lv||TOUCH&&gqChase())V76.half=true;};}
@@ -27302,7 +27361,7 @@ function gqTick(t){const d=t-GQ.prev;GQ.prev=t;if(paused||files.open||document.h
 const GQN=['Подстраивается под устройство','Для слабых телефонов: почти без искр, проще туман и мелочи','Меньше искр, картинка чуть мягче','Все эффекты','Для мощных ПК: тени от каждой лампы, отражения в полу, сияние огня, двойная чёткость'];
 function gqNote(){const b=$('gfxNote');if(!b)return;const n=GQ.set?GQN[GQ.set]:GQN[0]+' · сейчас '+gqName();if(b.textContent!==n)b.textContent=n;for(const q of $('gfxSeg').children)q.classList.toggle('on',+q.dataset.g===GQ.set);}
 {const r=document.createElement('div');r.id='gfxRow';r.innerHTML='<div class="t"><span>Графика</span><div id="gfxSeg" role="group" aria-label="Графика"><button type="button" data-g="0">Авто</button><button type="button" data-g="1">Низкая</button><button type="button" data-g="2">Средняя</button><button type="button" data-g="3">Высокая</button>'+(TOUCH?'':'<button type="button" data-g="4">Ультра</button>')+'</div></div><small id="gfxNote"></small>';const hr=$('restOptions').querySelector('hr');hr.after(r);
- $('gfxSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;prefs.gfx=+b.dataset.g;prefsEdited=true;if(!prefs.gfx){prefs.gqb=prefs.gqc=0;GQ.no=-1;}gqApply();gqSave();gqNote();layoutRest();});
+ $('gfxSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;prefs.gfx=+b.dataset.g;prefsEdited=true;if(!prefs.gfx){prefs.gqb=prefs.gqc=prefs.gqk=0;dprCap=2;}gqApply();gqSave();gqNote();layoutRest();});
  const s=document.createElement('style');s.textContent='#gfxRow{grid-column:1/-1;padding:4px 0 6px}#gfxRow .t{display:flex;align-items:center;justify-content:space-between;gap:10px}#gfxSeg{display:flex;border:1px solid #775738;border-radius:10px;overflow:hidden;background:#100b08}#gfxSeg button{appearance:none;border:0;border-left:1px solid #4d3823;background:transparent;color:#cdb48c;font:600 13px Georgia,serif;padding:8px 9px;min-height:36px;cursor:pointer;touch-action:manipulation}#gfxSeg button:first-child{border-left:0}#gfxSeg button.on{background:linear-gradient(#ffe4a1,#cc9048);color:#361c0b}#gfxNote{display:block;margin-top:5px;text-align:left;font:500 12px/1.35 system-ui;color:#b89d76}#restCard.small #gfxRow{padding:1px 0 3px}#restCard.small #gfxSeg button{min-height:30px;padding:5px 8px}#cv{transition:filter .5s}#vig{display:none}';document.head.appendChild(s);}
 {const _p=restPage;restPage=function(c){gqNote();return _p(c);};}
 
@@ -27376,7 +27435,7 @@ function wallTent79(g,x,y,p,t){const r=p.r,run=chRunning(),near=Math.hypot(x-P.x
   for(const q of p.tt){const e=p.ext*(.9+.1*Math.sin(t*1.3+q.ph));if(e<.05||q.L*e<3)continue;let a=q.a;if(near)a+=angD14(Math.atan2(P.y-10-y,P.x-x),a)*(run?.42:.22);tDraw79(g,run||p.wh>.3?'с1':'с0',x,y,a,q.L*e,q.w*(.6+.4*e),p.ph79+q.ph,q.cs<0);}
   live76(g,box76(p,'край'),x-r*1.6,y-r*1.4,x+r*1.6,y+r*1.4,q=>crackLip14(q,x,y,p),'к');}
 /* новые комнаты и карта: ничего не держим лишнего */
-{const _a=FM.text;FM.text=r=>_a(r).replace(/(Чёткость игры: [^\n]*)/,'$1\nГрафика: '+(GQ.set?['','низкая','средняя','высокая'][GQ.set]:'авто, сейчас '+gqName()+(GQ.ch>GQ.base?', в погонях '+['высокая','средняя','низкая'][GQ.ch]:'')));}
+{const _a=FM.text;FM.text=r=>_a(r).replace(/(Чёткость игры: [^\n]*)/,'$1\nГрафика: '+(GQ.set?['','низкая','средняя','высокая','ультра'][GQ.set]:'авто, сейчас '+gqName()+(GQ.ch>GQ.base?', в погонях '+['высокая','средняя','низкая'][GQ.ch]:'')));}
 /* музыка меню не должна пережить меню: раз в секунду сверяемся (после обычного затухания) */
 {let at=0,bad=0;const _r=recoverMusic;recoverMusic=function(q){const n=performance.now();if(!q&&n-at>1000){at=n;const a=MUS.el.menu;if(a&&!a.paused&&mode==='run'&&state==='play'&&!CX.bkJ){if(++bad>1){bad=0;if(MUS.cur&&MUS.cur.a===a)musStop(.3);else a.pause();}}else bad=0;}return _r(q);};}
 try{if(!prefsEdited)loadPrefs(lsGet(prefKey)||'{}');}catch(e){}gqApply();gqNote();
@@ -27746,7 +27805,7 @@ function mpRx(from,s){let d;try{d=JSON.parse(s);}catch(e){return;}const R=MP.R.g
     }else{
       // Интервал замеряем только на ходу. Один зависший кадр не должен
       // раздувать задержку отрисовки на несколько секунд вперёд.
-      if((d[5]&1)&&(last[5]&1)&&gap<400)R.iv+=.2*(gap-R.iv);
+      if((d[5]&1)&&(last[5]&1)&&gap<950)R.iv+=.2*(gap-R.iv);
       const delta=Math.min(100,Math.abs(c-R.arrivalOffset));
       R.jit+=.12*(delta-R.jit);
       R.off=c<R.off?c:R.off+Math.min(3,(c-R.off)*.03);
@@ -27755,18 +27814,19 @@ function mpRx(from,s){let d;try{d=JSON.parse(s);}catch(e){return;}const R=MP.R.g
   }
   if(!d||typeof d.e!=='string')return;
   const f=MP.ev[d.e];if(f)try{f(d,R);}catch(e){console.error('coop '+d.e,e);}}
-MP.ev.hi=(d,R)=>{R.look=d.l||{};R.held=d.h;const g=!!d.g;R.ghost=g;if(d.b!==1)mpTx({e:'hi',b:1,l:MP.look,h:held(),ch:MP.ch,g:MP.ghost},true,R.pid);};
+MP.ev.hi=(d,R)=>{R.look=d.l||{};R.held=d.h;kt12=0;const g=!!d.g;R.ghost=g;if(d.b!==1)mpTx({e:'hi',b:1,l:MP.look,h:held(),ch:MP.ch,g:MP.ghost},true,R.pid);};
 MP.ev.look=(d,R)=>{R.look=d.l||{};R.pop=1;};MP.ev.h=(d,R)=>{R.held=d.h;};MP.ev.pi=(d,R)=>mpTx({e:'po',t:d.t},false,R.pid);
 
-/* ---------- отправка: до 20 раз в секунду на ходу, стоя — раз в полсекунды ---------- */
+/* ---------- отправка: на ходу до 20 раз в секунду, на месте сохраняем связь реже ---------- */
 let mpSk=null,mpSt=0,mpPi=0,mpHd=null;
 function mpPump(){
   if(MP.st==='off'||!MP.R.size)return;
   const n=mpNow();
-  if(n-mpPi>=(prefs.showPing?1000:2500)){mpPi=n;mpTx({e:'pi',t:n},false);}
+  // Для измерения пинга не нужен отдельный поток сообщений каждую секунду.
+  if(n-mpPi>=(prefs.showPing||state!=='play'?2400:MP.eco?6300:5400)){mpPi=n;mpTx({e:'pi',t:n},false);}
   if(!M||mode!=='run')return;
   if((state==='play'||state==='code')&&n-mpSt>=(MP.eco?158:46)){const ox=(M.gx0||0)*T,oy=(M.gy0||0)*T,run=P.moving&&(P.boost>0||chRunning()||MP.fast),fl=(P.moving?1:0)|(run?2:0)|(sneakOn()?4:0)|(P.hidden?8:0)|(MP.ghost?16:0)|(CH.lock?32:0)|(state==='code'?64:0),k=[Math.round(P.x+ox),Math.round(P.y+oy),MPF.indexOf(P.face),fl,Math.round(HP.v),RUN.cur,P.hidden?P.hidden.mi==null?-1:P.hidden.mi:-1,MP.pn||0,CX.sew?Math.round(CX.sew.pz||0):0];
-    if(!mpSk||n-mpSt>=(MP.eco?900:480)||k.some((v,i)=>v!==mpSk[i])){
+    if(!mpSk||n-mpSt>=(MP.eco?2100:1800)||k.some((v,i)=>v!==mpSk[i])){
       mpSk=k;mpSt=n;mpTx(['s',Math.round(n),...k],false);
     }
   }
@@ -27777,7 +27837,7 @@ setInterval(mpPump,25);
 /* ---------- где сейчас друзья: сглаживаем между снимками ---------- */
 function mpMove(dt){MP.t+=dt;if(!M)return;const n=mpNow(),ox=(M.gx0||0)*T,oy=(M.gy0||0)*T;for(const R of MP.R.values()){R.al+=((n-R.seen<6000?1:.35)-R.al)*Math.min(1,dt*4);if(!R.buf.length)continue;const B=R.buf;
     // Не прокручиваем движение назад, когда буфер растёт из-за нестабильной сети.
-    const delay=Math.max(55,Math.min(340,R.iv*1.1+R.jit*1.7));
+    const delay=Math.max(55,Math.min(460,R.iv*1.1+R.jit*1.7));
     const rt=R.rt=Math.min(B[B.length-1][1],Math.max(R.rt??-Infinity,n-R.off-delay));let a=B[0],b=null;for(let i=B.length-1;i>=0;i--)if(B[i][1]<=rt){a=B[i];b=B[i+1]||null;break;}
     let x=a[2],y=a[3];if(b){const u=Math.max(0,Math.min(1,(rt-a[1])/Math.max(1,b[1]-a[1])));if(Math.hypot(b[2]-a[2],b[3]-a[3])<T*4){x+=(b[2]-a[2])*u;y+=(b[3]-a[3])*u;}else if(u>.5){x=b[2];y=b[3];}}
     while(B.length>2&&B[1][1]<rt-400)B.shift();const s=b&&rt>(a[1]+b[1])/2?b:a,dx=x-R.gx,dy=y-R.gy,D=Math.hypot(dx,dy);R.vx=dx/Math.max(dt,.001);R.vy=dy/Math.max(dt,.001);R.gx=x;R.gy=y;R.x=x-ox;R.y=y-oy;R.face=MPF[s[4]]||'down';R.fl=s[5];R.hp=s[6];R.n=s[7];R.hid=s[8];R.z=(R.z||0)+((s[10]||0)-(R.z||0))*Math.min(1,dt*16);
@@ -28428,7 +28488,10 @@ const mpBt=(id,ic,top,lb,fn,hold)=>{const b=mpEl(id,'button',mpIc[ic],'mpb');b.t
 mpBt('mpEm','em',62,'Жесты и фразы',()=>mpEmoUi());mpBt('mpPg','pg',114,'Метка «сюда»',()=>mpPing());{const b=mpBt('mpRun','rn',0,'Бег',null,1);b.style.top='auto';b.style.bottom='122px';b.style.right='40px';b.style.width=b.style.height='54px';}{const b=mpBt('mpBk','bk',0,'К другу',()=>mpToFriend());b.style.top='auto';b.style.bottom='30px';b.style.right='26px';b.style.width=b.style.height='64px';}
 addEventListener('keydown',e=>{if(MP.st==='off'||e.repeat||!rest.hidden||CODE)return;const k=e.key.toLowerCase();if(MP.ui){if(k==='escape'){e.preventDefault();e.stopImmediatePropagation();if(MP.ui!=='end')mpCloseAll();}return;}if(state!=='play')return;if(k==='c'||k==='с')return;if(k==='z'||k==='я'){e.preventDefault();mpEmoUi();}else if(k==='x'||k==='ч'){e.preventDefault();mpPing();}else if((k==='r'||k==='к')&&MP.ghost){e.preventDefault();mpToFriend();}},true);
 const mpAc={};MPU.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.target===MPU&&MP.ui&&!['end','wait'].includes(MP.ui)){mpCloseAll();return;}if(!b||b.disabled)return;ac();const f=mpAc[b.dataset.a];if(f){try{SND.tick&&SND.tick();}catch(q){}f(b.dataset.v,b);}});for(const k of['pointerdown','pointermove','touchstart','touchmove','wheel'])MPU.addEventListener(k,e=>e.stopPropagation(),{passive:true});
-function mpOpen(n,html,o){MP.ui=n;MPU.className='on'+(o&&o.clear?' clear':'')+(H<430?' lo':'');MPU.innerHTML=html;P.moving=false;joy.id=null;joy.dx=joy.dy=0;for(const k in keys)keys[k]=false;}
+function mpChangePanel(n){
+  if(n!=='rooms'&&MP.ui==='rooms')mpPost({op:'watch',on:false});
+}
+function mpOpen(n,html,o){mpChangePanel(n);MP.ui=n;MPU.className='on'+(o&&o.clear?' clear':'')+(H<430?' lo':'');MPU.innerHTML=html;P.moving=false;joy.id=null;joy.dx=joy.dy=0;for(const k in keys)keys[k]=false;}
 function mpCloseAll(){if(!MP.ui)return;const u=MP.ui;MP.ui=null;MPU.className='';MPU.innerHTML='';if(u==='rooms'&&MP.st==='off')mpPost({op:'watch',on:false});if(u==='shop')mpLookSave();}
 mpAc.close=()=>mpCloseAll();const mpX='<button class="x" data-a="close" aria-label="Закрыть">✕</button>',mpCoin=n=>'<span class="coin"><i></i><span class="cn">'+(n==null?MP.coins:n)+'</span></span>';
 function mpMsg(s){if(state==='menu'||MP.ui)mpOpen('msg','<div class="pn sm"><div class="msg">'+mpEsc(s)+'</div><div class="ft"><span class="gr"></span><button class="go" data-a="close">Понятно</button><span class="gr"></span></div></div>');else toast(s,3200);}
@@ -28457,7 +28520,7 @@ function mpRoomsDraw(){const one=id=>{const r=(MP.rooms||[]).find(q=>q.id===id)|
   return '<div class="rm"><div class="nm"><span class="no">'+id+'</span><span class="st">'+st[0]+'<small>'+st[1]+'</small></span></div><div class="seats">'+[0,1,2].map(seat).join('')+'</div><div class="ft">'+(!n?'<span class="ck'+(pr?' on':'')+'" data-a="pv" data-v="'+id+'" role="switch"><i></i>Приватная</span>':'')+'<span class="gr"></span>'+btn+'</div></div>';};
  mpOpen('rooms','<div class="pn"><div class="hd"><h3>ВМЕСТЕ</h3><span class="sp">Две комнаты на весь отель, в каждой до трёх гостей. Пока вход только для администраторов.</span>'+mpCoin()+mpX+'</div><div class="rms">'+one(1)+one(2)+'</div><div class="ft" style="margin-top:9px"><button data-a="shop" data-v="mine">Гардероб</button><button data-a="shop" data-v="shop">Лавка</button><button data-a="quests">Задания дня</button><span class="gr"></span><span class="sp" style="font-size:11.5px;color:rgba(240,220,180,.62)">Походов: '+(MP.runs||0)+' · Лучшая комната: '+pad3(MP.best||0)+' · Спасено друзей: '+(MP.saves||0)+'</span></div></div>');}
 MP.onRooms=()=>{if(MP.ui==='rooms')mpRoomsDraw();};
-mpAc.pv=v=>{MP.pv=MP.pv||{};MP.pv[v]=!MP.pv[v];mpRoomsDraw();};mpAc.unask=()=>{MP.wait=0;mpPost({op:'leave'});mpRoomsDraw();};
+mpAc.pv=v=>{MP.pv=MP.pv||{};MP.pv[v]=!MP.pv[v];mpRoomsDraw();};mpAc.unask=()=>{MP.wait=0;mpPost({op:'leave'});mpPost({op:'watch',on:true});mpRoomsDraw();};
 mpAc.join=v=>{const id=+v;if(MP.busy)return;MP.busy=1;mpAsk('join',{room:id,private:!!(MP.pv&&MP.pv[id])}).then(r=>{MP.busy=0;if(!r.ok){mpMsg('Войти не получилось: '+mpWhy(r.message));return;}if(r.status==='ask'){MP.wait=id;if(MP.ui==='rooms')mpRoomsDraw();}});};
 mpAc.shop=v=>mpShop(v);mpAc.quests=()=>mpQuests();
 
@@ -29392,7 +29455,7 @@ let css='';const ID=/#(caseDesk|bookFit|folio|caseLeather|caseTabs|caseSpread|bo
 const s2=document.createElement('style');s2.textContent=css+'#ui2 .K-folio{will-change:auto}#ui2 .K-caseTabs [data-tab=index]{background:linear-gradient(#93402f,#5a1f18)}';document.head.append(s2);}
 const wide2=()=>{const z=Math.max(1,Math.min(1.7,H/430,W/860*1.12));document.documentElement.style.setProperty('--z',z.toFixed(3));return z;};
 /* ---------- открыть, закрыть, нажать ---------- */
-function open2(n,html,cls){MPU.className='';if(MPU.innerHTML)MPU.innerHTML='';emoOff2();wide2();const same=MP.ui2===n;MP.ui=MP.ui2=n;U2.className='on '+(cls||'');U2.innerHTML='<div class="zz">'+html+'</div>';U2.style.setProperty('--wood',wood2());if(!same){P.moving=false;joy.id=null;joy.dx=joy.dy=0;for(const k in keys)keys[k]=false;}paint2(U2);for(const e of U2.querySelectorAll('.sc2'))bar2(e);}
+function open2(n,html,cls){mpChangePanel(n);MPU.className='';if(MPU.innerHTML)MPU.innerHTML='';emoOff2();wide2();const same=MP.ui2===n;MP.ui=MP.ui2=n;U2.className='on '+(cls||'');U2.innerHTML='<div class="zz">'+html+'</div>';U2.style.setProperty('--wood',wood2());if(!same){P.moving=false;joy.id=null;joy.dx=joy.dy=0;for(const k in keys)keys[k]=false;}paint2(U2);for(const e of U2.querySelectorAll('.sc2'))bar2(e);}
 {const _c=mpCloseAll;mpCloseAll=function(){const u=MP.ui2;if(!u){emoOff2();return _c.apply(this,arguments);}MP.ui2=null;U2.className='';U2.innerHTML='';_c.apply(this,arguments);};mpAc.close=()=>mpCloseAll();
  const _o=mpOpen;mpOpen=function(n,html,o){if(MP.ui2){MP.ui2=null;U2.className='';U2.innerHTML='';}emoOff2();return _o(n,html,o);};}
 {let dn=null,mv=null;const st=(e,x)=>{e._y=Math.max(0,Math.min(e._m||0,x));e.firstElementChild.style.transform='translate3d(0,'+(-e._y).toFixed(1)+'px,0)';const b=e.querySelector('.br2');if(b)b.style.transform='translateY('+(e._m?e._y/e._m*(e.clientHeight-b.offsetHeight):0).toFixed(1)+'px)';};window.st2=st;
@@ -30259,9 +30322,16 @@ function go12(m,q,lag){const[ox,oy]=mpGlob();m.path=q.p.map(a=>[a[0]-ox,a[1]-oy]
 MP.ev.mr=(d,R)=>{const m=MON.list.find(q=>q.id===d.id);if(!m){mpTx({e:'mq',id:d.id},true,R.pid);return;}go12(m,d.p,(R.lag||60)/2000);};
 MP.ev.mq=(d,R)=>{const m=MON.list.find(q=>q.id===d.id);if(m&&mpHost())mpTx(pack12(m),true,R.pid);};
 /* раз в секунду организатор сверяет список: лишнего убираем, пропущенное просим */
-let ml12=0,rq12=0;const mis12=new Map();
+let ml12=0,rq12=0,empty12=0;const mis12=new Map();
 MP.ev.ml=(d,R)=>{const k=d.t+(R.lag||80)/2000-performance.now()/1000;po12=!pk12||Math.abs(k-po12)>.5?k:po12+(k-po12)*.15;pk12=1;if(!run12()||mpHost())return;const keep=[];for(const m of MON.list){if(!BIG12.includes(m.k)){keep.push(m);continue;}if(m.id&&d.L.includes(m.id)){mis12.delete(m.id);keep.push(m);continue;}const c=(mis12.get(m.id)||0)+1;if(m.id&&!d.c&&c<2&&m.ph!=='gone'){mis12.set(m.id,c);keep.push(m);}else mis12.delete(m.id);}if(keep.length!==MON.list.length)MON.list=keep;const no=d.L.find(id=>!MON.list.some(m=>m.id===id));if(no&&no!==d.o&&tNow-rq12>.9){rq12=tNow;mpTx({e:'mq',id:no},true,R.pid);}};
-MP.ticks.push(dt=>{if(!MP.run||MP.st!=='run')return;const h=mpHost();if(h&&run12()){const b=MP.big12;if(b&&(tNow-b.at>50||!crew12().some(q=>q.pid===b.tg)))MP.big12=null;if((ml12-=dt)<=0){ml12=.9;mpTx({e:'ml',t:clk12(),L:MON.list.filter(m=>m.id&&m.ph!=='gone'&&!m.dead).map(m=>m.id).concat(MP.big12?[MP.big12.id]:[]),o:MP.big12?MP.big12.id:0},false);}}
+MP.ticks.push(dt=>{if(!MP.run||MP.st!=='run')return;const h=mpHost();if(h&&run12()){const b=MP.big12;if(b&&(tNow-b.at>50||!crew12().some(q=>q.pid===b.tg)))MP.big12=null;if((ml12-=dt)<=0){
+    ml12=.9;
+    const L=MON.list.filter(m=>m.id&&m.ph!=='gone'&&!m.dead).map(m=>m.id).concat(MP.big12?[MP.big12.id]:[]);
+    // Для удаления исчезнувшего монстра нужны два подтверждения подряд.
+    // Дальше пустой список обновляем реже, при появлении сразу возвращаем обычный ритм.
+    empty12=L.length?0:empty12+1;
+    if(empty12<=2||empty12%4===0)mpTx({e:'ml',t:clk12(),L,o:MP.big12?MP.big12.id:0},false);
+  }}
  /* Отражение кончилось у того, за кем шло */const s=MON.list.find(m=>m.k==='shadow'&&m.id);if(s)MP.sh9=s.id;else if(MP.sh9){const id=MP.sh9;MP.sh9=null;if(!h)mpTx({e:'mx',id});}});
 MP.ev.mx=d=>{if(MP.big12&&MP.big12.id===d.id)MP.big12=null;};
 {const _b=monBusy;monBusy=function(){return _b()||!!(MP.run&&MP.big12);};
@@ -30298,7 +30368,7 @@ MP.ev.no12=d=>{const g=got12.get(d.k);got12.delete(d.k);if(!g||!g.length)return;
 }
 /* что несут друзья: ключ, лом, крестик */
 let kb12=-1,kt12=0;MP.ev.kb=(d,R)=>{R.kb=d.v;};
-MP.ticks.push(dt=>{if(MP.st!=='run')return;const v=(hasItem('key')?1:0)|(hasItem('crowbar')?2:0)|(hasItem('mpx')?4:0);if(v!==kb12||(kt12-=dt)<=0){kb12=v;kt12=5;mpTx({e:'kb',v});}});
+MP.ticks.push(dt=>{if(MP.st!=='run')return;const v=(hasItem('key')?1:0)|(hasItem('crowbar')?2:0)|(hasItem('mpx')?4:0);if(v!==kb12||(kt12-=dt)<=0){kb12=v;kt12=15;mpTx({e:'kb',v});}});
 const has12=b=>(!MP.ghost&&!!((kb12<0?0:kb12)&b))||mpAlive().some(R=>(R.kb||0)&b);
 /* запасной ключ у двери: один на команду и только если ни у кого его нет */
 {const _g=softGuard;let w=0;softGuard=function(dt){if(!MP.run)return _g(dt);if(!run12()||!mpHost())return;const n=tn12(),R=MP.all[n],d=R&&R.exitDoor,b=d&&(d.st==='super'?1:d.st==='locked'?2:0);if(!b||has12(b)||R.off==null){w=0;return;}w+=dt;if(w<4)return;const c=RUN.cur,x=P.x,y=P.y;RUN.cur=n;const g=MP.ghost;try{_g(2);}finally{RUN.cur=c;}};}
@@ -30834,9 +30904,6 @@ let DL120=0;
 /* ---------- включение: двойная чёткость, подробные свет, комнаты и мебель ---------- */
 function ultDpr(v){const d=window.devicePixelRatio||1,px=Math.max(1,W*H),top=Math.max(v,Math.min(3,Math.max(2,d),Math.sqrt(8.6e6/px)));return Math.max(v,top*ULT.k);}
 function ultSet(on){on=!!on&&!TOUCH;if(ULT.on===on)return;ULT.on=on;ULT.k=1;ULT.bad=0;FK=on?4:TOUCH?2.2:3;LMS=on?.8:TOUCH?.3:.42;lmKey='';ppKey='';if(on){ULT.cap=dprCap;dprCap=3;}else if(ULT.cap){dprCap=Math.min(2,ULT.cap);ULM.clear();ULT.c=ULT.wk='';}if(!paused)fitCanvas();else deferCanvas=true;}
-/* уровень выбран вручную: красоту не отключаем. Если ПК совсем не тянет, чуть снижаем только сглаживание */
-{const _q=qualityStep;qualityStep=function(rate){if(!ULT.on)return _q(rate);ULT.bad=rate<44?ULT.bad+1:0;if(ULT.bad>=3&&DPR>Math.max(1,window.devicePixelRatio||1)+.05){ULT.bad=0;ULT.k*=.84;fitCanvas();}};}
-
 /* ---------- тени от мебели: каждая лампа отбрасывает свои ---------- */
 const ULM=new Map(),ULN={rug:1,web:1};
 const ulTall=f=>/shelf|wardrobe|clock|statue|pillar|locker|filecab|flamp|plant|safe|fireplace/.test(f.k)?1:/bed|ctable|sofa|bench|crate|barrel/.test(f.k)?.5:.62;
