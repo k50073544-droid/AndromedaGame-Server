@@ -8373,6 +8373,7 @@ function chScreen(t){
 /* ---------- скример: лицо монстра на весь экран + резкий звук ---------- */
 const SCR={k:null,t:0,dur:0,lethal:false,sd:0};
 function jumpscare(k,o){o=o||{};document.body.classList.add('scare');SCR.k=k;SCR.t=0;SCR.lethal=!!o.lethal;SCR.dur=o.dur||(SCR.lethal?1.15:0.6);SCR.sd=Math.random()*1000;
+  SCR.wardrobe=k==='necro'&&SCR.lethal&&N139.wardrobeLoss?{first:true}:null;
   try{SND.scare(k,SCR.lethal);}catch(e){}shake=Math.max(shake,SCR.lethal?20:11);if(navigator.vibrate)try{navigator.vibrate(SCR.lethal?[60,40,120]:60);}catch(e){}}
 function jsTick(dt){if(!SCR.k)return;SCR.t+=dt;if(SCR.t>=SCR.dur){SCR.k=null;document.body.classList.remove('scare');}}
 /* смерть от монстра: сначала скример, потом экран смерти */
@@ -8393,6 +8394,12 @@ function drawJumpscare(t){
   if(!SCR.k)return;
   const g=ctx,id=SCR.k,f=JSF[id]||JSF.rush,u=SCR.t,k=Math.min(1,u/SCR.dur),S=Math.min(W,H);
   if(id==='hunter')return bellScare(g,S,k);
+  if(id==='necro'&&SCR.wardrobe&&N139.ok){
+    // Даже при позднем первом кадре показываем открытую пасть. Таймер крика не сдвигаем.
+    const elapsed=SCR.wardrobe.first?0:u;
+    SCR.wardrobe.first=false;
+    return wardrobeScare139(g,elapsed,elapsed/SCR.dur);
+  }
   const [dx,dy,hit,size,color]=lunges[id]||lunges.rush;
   const motion=prefs.camMotion?1:0,side=SCR.sd<500?-1:1;
   const start=id==='shadow'?.075:.026,attack=sstep(start,start+.097,u);
@@ -26602,7 +26609,9 @@ function lampsGone(){const gone=M.lights.filter(l=>{if(l.exit||l.rn==null)return
   for(const l of L)g.clearRect(l.x-l.r-3,l.y-l.r-3,l.r*2+6,l.r*2+6);g.beginPath();for(const l of L)g.rect(l.x-l.r-3,l.y-l.r-3,l.r*2+6,l.r*2+6);g.fillStyle='rgba(3,2,4,'+D+')';g.fill('nonzero');g.globalCompositeOperation='destination-out';for(const l of M.lights)if(lightOn(l)&&hit(l))lmLamp(g,l);g.restore();}
 
 /* ---------- скример закрывает весь экран: комнату под ним не рисуем ---------- */
-function scrCover(){const id=SCR.k;if(!id||id==='hunter'||fall)return false;const k=Math.min(1,SCR.t/SCR.dur),L=SCR.lethal;if(id==='boss')return k>.4&&(L||k<.54);if(SC26[id])return L||k<.85;return L||k<.6;}
+function scrCover(){const id=SCR.k;
+  if(id==='necro'&&SCR.wardrobe&&N139.ok)return true;
+  if(!id||id==='hunter'||fall)return false;const k=Math.min(1,SCR.t/SCR.dur),L=SCR.lethal;if(id==='boss')return k>.4&&(L||k<.54);if(SC26[id])return L||k<.85;return L||k<.6;}
 
 let SCC=null;function scrDraw(t){const K=TOUCH?.68:.8,w=Math.max(2,Math.ceil(cv.width*K)),h=Math.max(2,Math.ceil(cv.height*K));if(!SCC)SCC=mkG(w,h).getContext('2d',{alpha:false});const c=SCC.canvas;if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
   const c0=ctx,D0=DPR;ctx=SCC;DPR=D0*K;try{ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='#030203';ctx.fillRect(0,0,W+2,H+2);monScreen(t);}catch(e){console.error(e);}finally{ctx=c0;DPR=D0;}
@@ -30213,6 +30222,10 @@ function spawn12(_s,k,R,o){const f=o&&o.force;if(!mpHost()){if(f&&!MP.rx){mpTx({
 function clear12(){MON.list=MON.list.filter(m=>!m.big&&m.k!=='shush');MP.big12=null;MON.flick=MON.green=MON.dim=0;if(mpHost())mpTx({e:'ml',t:clk12(),L:[],c:1});}
 MP.ev.ask12=(d,R)=>{if(mpHost())monSpawn(d.k,null,{force:true});};
 MP.ev.mon=(d,R0)=>{if(!run12()||d.tg&&d.tg!==MP.me||MON.list.some(m=>m.id===d.id))return;const R=MP.all[d.n];if(!R)return;const m=Object.assign({},d.m,{x:-1e9,y:0,id:d.id,n:d.n,tg:d.tg});if(d.m.fi!=null){m.f=mpBy9(R.furn,d.m.fi);if(!m.f)return;}if(d.k==='shadow'){m.hist=[];m.t0=tNow;m.hid=0;}if(d.k==='clock'){m.lx=P.x;m.ly=P.y;m.du=d.du;m.T0=d.T0;m.cy=-1;}
+ // При переподключении повторный пакет mon может прийти без n1pre.
+ if(m.v==='dart'||m.v==='fume'||m.v==='necro'){
+  load139().then(()=>snd139()).catch(e=>console.warn('Загрузка монстра в коопе',e));
+ }
  m.t=(m.t||0)+Math.min(.3,(R0.lag||60)/2000);MON.list=MON.list.filter(q=>!BIG12.includes(q.k));MON.list.push(m);if(d.pt)go12(m,d.pt,(R0.lag||60)/2000);};
 /* начало каждого пролёта объявляет организатор: путь, направление и скорость у всех одни */
 function go12(m,q,lag){const[ox,oy]=mpGlob();m.path=q.p.map(a=>[a[0]-ox,a[1]-oy]);m.cum=[0];for(let i=1;i<m.path.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(m.path[i][0]-m.path[i-1][0],m.path[i][1]-m.path[i-1][1]));m.len=m.cum[m.cum.length-1];m.rooms=q.r;m.dir=q.d;m.spd=q.v;m.pass=q.i;m.s=q.d>0?Math.min(q.s,1):Math.max(q.s,m.len-1);m.ph='run';m.t=0;m.hit=false;m.wh=false;m.lg=Math.min(.4,lag);m.wt=0;const p=pathAt(m,m.s);m.x=p[0];m.y=p[1];m.vx=m.dir;m.vy=0;const lr=MP.all[m.rooms[m.rooms.length-1]];m.end=lr&&lr.exitDoor;}
@@ -33081,7 +33094,7 @@ function up139(m,dt){m.t+=dt;const C=KIND139.necro.c,lit=a=>{MON.flick=Math.max(
   if(!f&&Math.hypot(m.x-P.x,m.y-P.y)<24)kill139(m);return;}
  if(m.ph==='siege'){game139(m,dt);return;}
  if(m.ph==='leave'){lit(Math.max(0,.6-m.t*.25));const e=go139(m,dt,240);if(e||m.t>7)m.dead=true;}}
-function kill139(m){m.ph='leave';m.t=0;leave139(m);N139.cur='necro';try{killBy('necro');}finally{N139.cur=null;}}
+function kill139(m,wardrobe=false){m.ph='leave';m.t=0;leave139(m);kill141(wardrobe);}
 function leave139(m){const R=RUN.rooms[rm139(m.x,m.y)]||RUN.rooms[RUN.cur],d=R&&R.exitDoor;let q=null;if(d&&d.x!=null)q=doorC(d);else if(R&&R.entryDoor&&R.entryDoor.x!=null)q=doorC(R.entryDoor);m.way=q?way139(m,q[0],q[1]):[[m.x+300,m.y]];}
 
 /* ---------- мини-игра: удержать круг ---------- */
@@ -33126,7 +33139,7 @@ function game139(m,dt){const g=N139.g;if(!g||g.m!==m){m.ph='leave';m.t=0;leave13
  phys139(g,dt,U);
  g.in=in139(g,U);if(g.in)g.vis=1;if(run139(g)){g.bar=g.in?Math.min(1,g.bar+dt/PN139.fill):g.bar-dt/pn139(g).dr/slow139(g);}else g.bar=Math.min(1,g.bar+dt);
  if(g.bar<=0){if(ADM.god){hurt(1,'necro');g.bar=1;toast('Не удержался. Бессмертие спасло, продолжаем',1500);return;}done139(false);}}
-function done139(win){const g=N139.g;if(!g)return;const m=g.m;off139(win?1.2:.12);if(!win){P.hidden=null;P.x=g.f.x+g.f.w/2;P.y=g.f.y+g.f.h+16;freeNear(P.x,P.y);kill139(m);return;}m.ph='leave';m.t=0;leave139(m);N139.h={w:-1};}
+function done139(win){const g=N139.g;if(!g)return;const m=g.m;off139(win?1.2:.12);if(!win){P.hidden=null;P.x=g.f.x+g.f.w/2;P.y=g.f.y+g.f.h+16;freeNear(P.x,P.y);kill139(m,true);return;}m.ph='leave';m.t=0;leave139(m);N139.h={w:-1};}
 function off139(sec){N139.g=null;document.body.classList.remove('n139');mus139(null,sec);}
 /* джойстик: стоит слева внизу, а если ткнуть в другом месте — встаёт под палец */
 const JR139=()=>Math.max(46,Math.min(66,Math.min(W,H)*.16)),JB139=()=>{const R=JR139();return[Math.max(R+26,W*.13),H-R-26];};
@@ -33178,6 +33191,12 @@ function heart139(dt){const h=N139.h;N139.hs=1;if(!h)return;if(h.w<0){if(P.hidde
 
 /* ---------- звук ---------- */
 function one139(k,v){const b=N139.b[k];if(!b)return;try{const B=bus18(),s=B.a.createBufferSource(),g=B.a.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(B.dry);s.start();s.onended=()=>g.disconnect();}catch(e){}}
+// Резервный HTML-плеер не подключён к каналу музыки Web Audio.
+{const sync=syncPrefs;syncPrefs=function(){
+ sync();
+ const u=N139.mus;
+ if(u?.el)musLevel(u.el,u.vol,0);
+};}
 function mus139(at,sec){
  const U=N139.mus;
  if(U){
@@ -33197,16 +33216,16 @@ function mus139(at,sec){
  const extra=primeTrack139(pickTrack139(m));
  if(extra&&!extra.buffer&&!extra.failed)return;
  const track=extra?.buffer?extra.track:0, buffer=extra?.buffer||N139.b.mus;
- const vol=.95*tracks139[track].gain*(N139.mv==null?1:.6)*Math.max(prefs.volMusic,prefs.volFx*.85)/100;
+ const vol=.95*tracks139[track].gain*(N139.mv==null?1:.6);
  at=Math.max(0,Math.min(at,N139.len-.1));
  if(!buffer){
   if(N139.eno||!N139.raw?.mus)return;
   // Базовая запись доступна и до завершения декодирования Web Audio.
   try{
    const el=N139.el||(N139.el=new Audio('data:audio/mpeg;base64,'+N139.raw.mus));
-   el.volume=Math.min(1,vol);
+   musLevel(el,vol,0);
    try{el.currentTime=at;}catch(e){}
-   const p=el.play(),u=N139.mus={track,el,a:el,o:0,t:0};
+   const p=el.play(),u=N139.mus={track,el,vol,a:el,o:0,t:0};
    p?.catch(()=>{if(N139.mus===u){N139.eno=1;N139.mus=null;}});
   }catch(e){}
   return;
@@ -33217,7 +33236,7 @@ function mus139(at,sec){
   if(N139.mv!=null&&N139.mv<1){
    const q=a.createBiquadFilter();q.type='lowpass';q.frequency.value=1500;s.connect(q);q.connect(g);
   }else s.connect(g);
-  g.connect(mix.master);s.start(0,at);N139.mus={track,a,s,g,o:at,t:a.currentTime};
+  g.connect(mix.score);s.start(0,at);N139.mus={track,a,s,g,o:at,t:a.currentTime};
   s.onended=()=>g.disconnect();
  }catch(e){console.error(e);}
 }
@@ -33253,6 +33272,35 @@ function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==
 lunges.dart=[.43,-.08,.17,1.51,'90,150,255'];
 lunges.fume=[-.29,.13,.4,1.48,'120,230,110'];
 lunges.necro=[0,-.18,.32,1.5,'176,84,255'];
+// За створками пасть уже вплотную. Сначала видны глаза в глотке,
+// затем челюсти смыкаются, отскакивают и захлопываются в темноту.
+function wardrobeScare139(g,u,progress){
+ const S=Math.min(W,H),motion=prefs.camMotion?1:0;
+ const first=sstep(.10,.19,u)*(1-sstep(.20,.33,u));
+ const last=sstep(.50,.66,u),bite=first+last;
+ const recoil=sstep(.16,.29,u)*(1-sstep(.35,.52,u));
+ const shake=motion*(Math.exp(-u*16)+.8*Math.exp(-Math.abs(u-.19)*22)+Math.exp(-Math.abs(u-.63)*18));
+ const zoom=Math.min(W/455,H/345)*(1-.19*recoil*motion);
+ const x=W*.5+S*.018*shake*Math.sin(u*96),y=H*.5+S*.014*shake*Math.sin(u*115);
+ g.save();
+ g.globalAlpha=1;
+ g.fillStyle='#05020b';g.fillRect(0,0,W,H);
+ g.translate(x,y);
+ g.rotate(.034*shake*Math.sin(u*72));
+ g.translate(0,-65*zoom);
+ face139(g,'necro',zoom,u,{
+  mo:.96+.28*recoil-2.44*bite,fl:1-bite,ea:motion?3:0,
+  gl:.84-.58*bite,ca:.32,cs:13,aura:0,tilt:motion?0:-.02*Math.sin(u*6.1)
+ });
+ g.restore();
+ g.save();
+ const v=g.createRadialGradient(x,y,S*.18,x,y,S*.92);
+ v.addColorStop(0,'#0000');v.addColorStop(.64,'rgba(9,1,16,.36)');v.addColorStop(1,'#020104');
+ g.fillStyle=v;g.fillRect(0,0,W,H);
+ g.globalAlpha=.16*first+.84*sstep(.54,.72,u)+.16*sstep(.71,.95,progress);
+ g.fillStyle='#020103';g.fillRect(0,0,W,H);g.restore();
+}
+
 for(const k of ['dart','fume','necro'])JSF[k]=function(g,S,t,u,pass){
  if(!N139.ok){if(SCR.k===k)return JSF.rush(g,S,t,u,pass);return;}
  const live=SCR.k===k&&pass===1,motion=live&&prefs.camMotion;
@@ -33394,7 +33442,11 @@ const chunk141=(f,c,n,v)=>{for(let i=0;i<n;i++)MON.fx.push({k:'chunk',x:f.x+f.w*
 function maul141(m,dt,lit){lit(.9);const f=m.f,o=m.t-dt;if(!f)return;m.x=f.x+f.w/2;m.y=f.y+f.h+12;const D=Math.hypot(m.x-P.x,m.y-P.y),k=Math.max(.15,1-D/(T*14)),at=v=>o<v&&m.t>=v;
  if(at(.38)){knock139(f,1.12*k,1);one139('spot',.7*k);noise(.3,.4*k,700,0,1);!cx140(f)&&Foley.wood&&Foley.wood(110,.2*k,0);shake=Math.max(shake,14*k);chunk141(f,'122,74,36',16,240);}
  for(let i=0;i<6;i++)if(at(.75+i*.36)){knock139(f,.75*k,1+i%3);nz18(.12,.2*k,'bandpass',1500+300*(i%3),1.600,.03,{dec:1.500});for(let j=0;j<4;j++)os18('triangle',1500-j*110+Math.random()*200,1050-j*60,.05,.05*k,.05+j*.045,{att:.002});shake=Math.max(shake,8*k);chunk141(f,i%2?'122,74,36':'236,226,204',6,170);}}
-function kill141(){N139.cur='necro';try{killBy('necro');}finally{N139.cur=null;}}
+function kill141(wardrobe=false){
+ // Оставляем общий идентификатор для крика, статистики и досье.
+ N139.cur='necro';N139.wardrobeLoss=wardrobe;
+ try{killBy('necro');}finally{N139.cur=null;N139.wardrobeLoss=false;}
+}
 MP.ev.n1g=d=>{const m=MON.list.find(m=>m.id===d.id);if(m){(m.got||(m.got=[])).push(d.p);eat142(m,d.p);}};
 function hunt141(m,dt,send){/* жуёт на бегу: никого не хватает, но и не стоит */if(m.eat>0){m.eat-=dt;m.t=Math.max(0,m.t-dt);roam142(m,dt);send();if(m.eat<=0){m.way=null;m.rp=0;m.ro=null;}return;}const got=m.got||[],r=rm139(m.x,m.y),L=crew12().filter(q=>!got.includes(q.pid)&&Math.abs(q.n-(r>0?r:q.n))<=1),ex=[],W=new Map();for(const q of L){const f=hid141(q);if(ward141(f)){if(!W.has(f))W.set(f,[]);W.get(f).push(q.pid);}else ex.push(q);}
  let tx,ty,f=null;if(ex.length){ex.sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y));tx=ex[0].x;ty=ex[0].y;}else if(W.size){/* к тем, кого больше; поровну — к ближним */const B=[...W.entries()].sort((a,b)=>b[1].length-a[1].length||Math.hypot(a[0].x-m.x,a[0].y-m.y)-Math.hypot(b[0].x-m.x,b[0].y-m.y))[0];f=B[0];tx=f.x+f.w/2;ty=f.y+f.h+10;}else{ph141(m,'leave');return;}
@@ -33423,7 +33475,7 @@ MP.ev.n1b=d=>{const g=N139.g;if(g&&g.mp&&g.m.id===d.id)g.br=d.b;else if(N141.w&&
 function end141(m,w){const o={e:'n1e',id:m.id,w};mpTx(o);MP.ev.n1e(o);}
 MP.ev.n1e=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m||m.ph!=='siege')return;const g=N139.g,f=m.f,ps=m.ps||[];m.aw=null;m.t=0;m.way=null;
  /* шкаф разбит: на нём записано, чьи кости внутри */if(!d.w&&f){f.maw=ps.join();f.mawT=tNow;f.jackNow=true;HD125.key='';if(!mpHost())MPS.set(f,mpSig('f',f));}
- if(g&&g.m===m){off139(d.w?1.200:.12);if(d.w){N139.h={w:-1};if(ps.length<2||crew12().length>1)gameLater(()=>{if(N139.h)toast('Прихватит сердце — попроси друга тебя успокоить',3200);},2600);}else{P.hidden=null;P.x=g.f.x+g.f.w/2;P.y=g.f.y+g.f.h+16;freeNear(P.x,P.y);kill141();}}
+ if(g&&g.m===m){off139(d.w?1.200:.12);if(d.w){N139.h={w:-1};if(ps.length<2||crew12().length>1)gameLater(()=>{if(N139.h)toast('Прихватит сердце — попроси друга тебя успокоить',3200);},2600);}else{P.hidden=null;P.x=g.f.x+g.f.w/2;P.y=g.f.y+g.f.h+16;freeNear(P.x,P.y);kill141(true);}}
  const w=N141.w;if(w&&w.m===m){w.end=d.w?1:2;w.et=0;w.away=0;mus139(null,d.w?.8:.25);if(d.w)toast('Они выстояли! Некрозис уходит',2400);}
  N139.mv=null;if(d.w){m.ph='leave';leave139(m);}else m.ph='maul';};
 /* ---------- друг в том же шкафу: его круг, верёвка и имя ---------- */
