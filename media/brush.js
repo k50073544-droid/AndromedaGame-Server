@@ -66,7 +66,6 @@
 
   /* ---------- хранилище штрихов ---------- */
   var S = new Map();                 /* id -> штрих */
-  var lastCreated = '';              /* для догрузки */
   var mineTmp = 0;
 
   function fromRow(r) {
@@ -80,7 +79,7 @@
     };
   }
   /* ---------- свои кисти-штампы ---------- */
-  var CB = new Map(), cbReq = new Set(), myCB = [], cbLoaded = false;
+  var CB = new Map(), cbReq = new Set(), myCB = [], cbLoaded = false, cbRetry = 0, cbMissing = false;
   function addBrush(r) {
     if (!r || !r.id) return null; var b = CB.get(r.id);
     if (b) return b;
@@ -98,27 +97,37 @@
   }
   async function needBrushes() {
     var ids = [];
+    cbMissing = false;
     S.forEach(function (s) { if (s.bid && !CB.has(s.bid) && !cbReq.has(s.bid) && ids.indexOf(s.bid) < 0) ids.push(s.bid); });
     for (var i = 0; i < ids.length; i += 30) {
       var part = ids.slice(i, i + 30); part.forEach(function (x) { cbReq.add(x); });
-      try { var r = await SB().from('cosmos_brushes').select('*').in('id', part); if (r && r.data) r.data.forEach(addBrush); else part.forEach(function (x) { cbReq.delete(x); }); } catch (e) { part.forEach(function (x) { cbReq.delete(x); }); }
+      try {
+        var r = await SB().from('cosmos_brushes').select('*').in('id', part);
+        if (r && r.data) { r.data.forEach(addBrush); continue; }
+      } catch (e) {}
+      cbMissing = true;
+      part.forEach(function (x) { cbReq.delete(x); });
     }
   }
   async function loadMine() {
-    var u = me(); if (!u || cbLoaded) return;
+    var u = me(); if (!u || cbLoaded || Date.now() < cbRetry) return;
+    cbRetry = Infinity;
     try {
       var r = await SB().from('cosmos_brushes').select('*').eq('user_id', u).order('created_at', { ascending: true });
-      if (r && r.data) { cbLoaded = true; r.data.forEach(addBrush); }
-    } catch (e) {}
+      if (r && r.data && me() === u) { cbLoaded = true; r.data.forEach(addBrush); }
+    } catch (e) {} finally { cbRetry = me() === u ? Date.now() + 30000 : 0; }
     syncMine(); renderStrip();
   }
   function syncMine() { var u = me(); myCB = []; CB.forEach(function (b) { if (b.uid === u) myCB.push(b); }); if (st.brush === 'custom' && !CB.has(st.cb)) { st.brush = 'neon'; } }
   function cbLimit() { return isAdmin() ? cfg.cb_a : cfg.cb_b; }
   function addStroke(s) { S.set(s.id, s); dirty = true; ensureLoop(); }
-  function delStroke(id) { var s = S.get(id); if (s && s.cache) s.cache = null; if (S.delete(id)) { dirty = true; } }
+  function delStroke(id) {
+    if (syncing) syncing.deleted.add(id);
+    if (S.delete(id)) { dirty = true; ensureLoop(); }
+  }
 
   /* ---------- сеть: загрузка, обновления в реальном времени ---------- */
-  var rt = null, pollT = 0, pollN = 0, loaded = false;
+  var rt = null, pollT = 0, syncing = null, loaded = false;
   async function loadCfg() {
     try {
       var r = await SB().from('brush_cfg').select('cfg').eq('id', 1).maybeSingle();
@@ -126,44 +135,76 @@
     } catch (e) {}
     refreshUI();
   }
-  async function loadAll() {
-    var rows = [], from = 0;
-    try {
-      for (;;) {
-        var r = await SB().from('cosmos_strokes').select('*').order('created_at', { ascending: true }).range(from, from + 999);
-        if (!r || r.error || !r.data) break;
-        rows = rows.concat(r.data);
-        if (r.data.length < 1000 || rows.length >= 20000) break;
-        from += 1000;
-      }
-    } catch (e) { return; }
-    S.forEach(function (s, id) { if (!s.tmp) S.delete(id); });
-    rows.forEach(function (r) { S.set(r.id, fromRow(r)); if (r.created_at > lastCreated) lastCreated = r.created_at; });
-    loaded = true; dirty = true; ensureLoop(); refreshUI(); loadFontsFor(); needBrushes();
+  function loadAll() { return syncStrokes(true); }
+  function poll() {
+    if (!syncing) return syncStrokes(!loaded);
   }
-  async function poll() {
-    pollN++;
+  // У штрихов есть только создание и удаление. Сверяем id, а точки берём
+  // лишь для пропущенных вставок (включая штрихи с одинаковым created_at).
+  async function syncStrokes(full) {
+    var job = syncing = { deleted: new Set() };
+    var before = new Map(S), rows = [], have = new Set(), after = null, total = null;
     try {
-      if (lastCreated) {
-        var r = await SB().from('cosmos_strokes').select('*').gt('created_at', lastCreated).order('created_at', { ascending: true }).limit(500);
-        if (r && r.data) r.data.forEach(function (x) { if (!S.has(x.id)) addStroke(fromRow(x)); if (x.created_at > lastCreated) lastCreated = x.created_at; });
+      // Если связь с Realtime пропала, между минутными сверками проверяем
+      // только число штрихов и последний id. Весь список нужен при расхождении.
+      if (!full && !rtReady && Date.now() - lastSync < 60000) {
+        var top = await SB().from('cosmos_strokes').select('id', { count: 'exact' }).order('created_at', { ascending: false }).limit(1);
+        if (syncing !== job || !top || top.error || !top.data) return;
+        var count = 0;
+        before.forEach(function (s) { if (!s.tmp) count++; });
+        if (top.count === count && (!top.data.length || before.has(top.data[0].id))) return;
       }
-      if (pollN % 4 === 0) {                                       /* сверка: кто-то мог стереть рисунок */
-        var q = await SB().from('cosmos_strokes').select('id').limit(20000);
-        if (q && q.data) {
-          var have = new Set(q.data.map(function (x) { return x.id; }));
-          S.forEach(function (s, id) { if (!s.tmp && !have.has(id)) delStroke(id); });
+      for (;;) {
+        var query = SB().from('cosmos_strokes').select(full ? '*' : 'id', after === null ? { count: 'exact' } : undefined).order('id');
+        if (after !== null) query = query.gt('id', after);
+        var r = await query.limit(1000);
+        if (syncing !== job || !r || r.error || !r.data) return;
+        r.data.forEach(function (x) { have.add(x.id); if (full) rows.push(x); });
+        if (after === null) total = r.count;
+        // Лимит строк, настроенный в API, может оказаться меньше 1000.
+        if (!r.data.length || (total == null ? r.data.length < 1000 : have.size >= total)) break;
+        after = r.data[r.data.length - 1].id;
+      }
+      if (!full) {
+        var missing = [];
+        have.forEach(function (id) { if (!S.has(id) && !job.deleted.has(id)) missing.push(id); });
+        for (var i = 0; i < missing.length; i += 50) {
+          var part = await SB().from('cosmos_strokes').select('*').in('id', missing.slice(i, i + 50));
+          if (syncing !== job || !part || part.error || !part.data) return;
+          rows = rows.concat(part.data);
         }
       }
-      loadFontsFor(); needBrushes(); refreshUI();
-    } catch (e) {}
+      // Применяем только полную сверку. Новые локальные и Realtime-события,
+      // пришедшие во время сети, имеют приоритет над ответом запроса.
+      var changed = false;
+      before.forEach(function (s, id) {
+        if (!s.tmp && S.get(id) === s && (full || !have.has(id))) { S.delete(id); changed = true; }
+      });
+      rows.forEach(function (x) {
+        if (!S.has(x.id) && !job.deleted.has(x.id)) { S.set(x.id, fromRow(x)); changed = true; }
+      });
+      if (rows.length) {
+        // Пропущенный штрих может быть старше уже пришедшего по Realtime.
+        var ordered = Array.from(S.values()).sort(function (a, b) { return a.ts - b.ts; });
+        S.clear(); ordered.forEach(function (s) { S.set(s.id, s); });
+      }
+      loaded = true; lastSync = job.reconnected ? 0 : Date.now();
+      if (changed) { dirty = true; ensureLoop(); }
+      if (changed || cbMissing) updateBrushUI();
+    } catch (e) {} finally { if (syncing === job) syncing = null; }
   }
   // Под отелем оставляем Realtime, но не рисуем и не запускаем фоновую сверку.
   function hotelOpen() { return document.getElementById('pg-frame')?.hasAttribute('data-hotel'); }
-  var pollDeferred = false;
+  var pollDeferred = false, uiDeferred = false, rtReady = false, lastSync = 0;
+  function updateBrushUI() {
+    if (document.hidden || hotelOpen()) { uiDeferred = true; return; }
+    uiDeferred = false; loadFontsFor(); needBrushes(); refreshUI();
+  }
   function resumeMapBrush() {
+    if (document.hidden || hotelOpen()) return;
     dirty = true; ensureLoop();
-    if (pollDeferred && !document.hidden && !hotelOpen()) {
+    if (uiDeferred) updateBrushUI();
+    if (pollDeferred) {
       pollDeferred = false;
       poll();
     }
@@ -171,13 +212,17 @@
   function startNet() {
     try {
       rt = SB().channel('brush-rt').on('postgres_changes', { event: '*', schema: 'public', table: 'cosmos_strokes' }, function (p) {
-        if (p.eventType === 'INSERT' && p.new && !S.has(p.new.id) && !isMyPending(p.new)) { addStroke(fromRow(p.new)); if (p.new.created_at > lastCreated) lastCreated = p.new.created_at; loadFontsFor(); needBrushes(); refreshUI(); }
-        else if (p.eventType === 'DELETE' && p.old && p.old.id) { delStroke(p.old.id); refreshUI(); }
-      }).subscribe();
+        if (p.eventType === 'INSERT' && p.new && !S.has(p.new.id) && !isMyPending(p.new)) { addStroke(fromRow(p.new)); updateBrushUI(); }
+        else if (p.eventType === 'DELETE' && p.old && p.old.id) { delStroke(p.old.id); updateBrushUI(); }
+      }).subscribe(function (status) {
+        rtReady = status === 'SUBSCRIBED';
+        // Первая сверка закрывает промежуток до подписки и после переподключения.
+        if (rtReady) { lastSync = 0; if (syncing) syncing.reconnected = true; }
+      });
     } catch (e) {}
     pollT = setInterval(function () {
-      if (hotelOpen()) { pollDeferred = true; return; }
-      if (!document.hidden) { pollDeferred = false; poll(); }
+      if (hotelOpen() || document.hidden) { pollDeferred = true; return; }
+      if (!rtReady || Date.now() - lastSync >= 300000) poll();
     }, 15000);
   }
   function isMyPending(row) { return false && row; }
@@ -455,7 +500,7 @@
   var raf = 0, dirty = true, lastSig = '', tick = 0, animCnt = 0, lastT = 0, rebuilds = 0;
   var tmp = null;                                      /* штрих, который рисуется прямо сейчас */
   const nap = f => window.BEAT ? BEAT.next(f) : requestAnimationFrame(f);
-  function ensureLoop() { if (!raf && cv && !document.hidden) raf = requestAnimationFrame(frame); }
+  function ensureLoop() { if (!raf && cv && !document.hidden && !hotelOpen()) raf = requestAnimationFrame(frame); }
   function getBmp(s, a, bb) {
     var want = Math.max(0.6, Math.min(2.5, a * dpr)), c = s.cache;
     var w = bb[2] - bb[0], h = bb[3] - bb[1];
@@ -769,7 +814,7 @@
       toast('🖌️ ' + (m || 'Не удалось сохранить рисунок (нужно выполнить SQL для кисти?)'));
       return false;
     }
-    S.delete(s.id); s.id = d.id; s.tmp = false; if (d.created_at) { s.ts = Date.parse(d.created_at) || s.ts; if (d.created_at > lastCreated) lastCreated = d.created_at; }
+    S.delete(s.id); s.id = d.id; s.tmp = false; if (d.created_at) s.ts = Date.parse(d.created_at) || s.ts;
     S.set(s.id, s); refreshUI(); return true;
   }
   function endStroke(e) {
@@ -1265,14 +1310,17 @@
     mountPanelBtn();
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('andra-hotel-closed', resumeMapBrush);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) resumeMapBrush(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) pollDeferred = true;
+      else resumeMapBrush();
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && active) setActive(false);
       else if ((e.key === 'b' || e.key === 'и') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || '')) && canDraw()) setActive(!active);
     });
     var tries = 0;
     timerUI = setInterval(function () {
-      if (hotelOpen()) return;
+      if (document.hidden || hotelOpen()) return;
       refreshUI(); buildSettings(); mountPanelBtn(); loadAreas(); if (isAdmin()) buildAdmin(); if (!cbLoaded && me()) loadMine();
       if (++tries > 600) clearInterval(timerUI);
     }, 1000);

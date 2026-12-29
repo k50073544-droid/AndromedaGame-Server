@@ -57,7 +57,7 @@
 
   /* ---------- состояние ---------- */
   var S = { seq:0, st: null, off: 0, test: false, ready: false, tab: 'tree', open: false, slot: null, design: 'ball_red', busy: false,
-    prevToys: null, fullSeen: null, menu: false, mounted: false, vis: false, poll: 0, adm: null, ad: null, admErr: null,
+    prevToys: null, fullSeen: null, menu: false, mounted: false, vis: false, lastStateAt: 0, loading: 0, adm: null, ad: null, admErr: null,
     amount: '', snd: lg('snd') !== '0', hudSig: '' };
   var CUR = { gold: ['✨', 'золотых звёзд'], blue: ['★', 'синих звёзд'] };
   function cfg() { return (S.st && S.st.cfg) || {}; }
@@ -757,6 +757,7 @@
     S.menu=!!show; el.frame=null;
     el.n.setAttribute('aria-expanded',String(S.menu));
     if(!show){el.dock.hidden=true;S.dockSig='';return;}
+    pollTree(true);
     // Recentre only when the menu would fall outside the screen.
     const r=el.n.getBoundingClientRect(), x=r.left+r.width/2;
     const pad=Math.min(innerWidth/2,innerWidth<=600?160:218);
@@ -876,6 +877,7 @@
   }
   function startDeco(slot) {
     if(S.arr || S.dep) return;
+    pollTree(true);
     if (!me()) return openSheet('join');
     if (whyNot(true)) { toast(whyNot(true)); return openSheet('info'); }
     if (S.mounted === false) return; if (!S.st || phase() !== 'active') return toast('Наряжать ёлочку уже нельзя');
@@ -944,6 +946,7 @@
   /* ---------- состояние с сервера ---------- */
   function setState(st) {
     if (!st) return; var was = S.st, prevPhase = was ? was.phase : null;
+    S.lastStateAt = Date.now(); S.err = null;
     S.st = st; S.off = Date.parse(st.now) - Date.now(); if (!isFinite(S.off)) S.off = 0;
     var ph = st.phase; if (S.dec && ph !== 'active') endDeco();
     if (ph === 'active' || ph === 'ended') {
@@ -970,8 +973,18 @@
   async function load(force=false) {
     if((S.busy && !force) || (B && B.step>0 && B.step<4)) return;
     const seq=++S.seq;
+    S.loading = seq; S.lastStateAt = Date.now();
     try { var st = await rpc('ny_state', { p_test: !!S.test }); if(seq!==S.seq) return; S.ready = true; if (st?.test_ok===false && logged()) S.test=false; setState(st); }
-    catch (e) { S.err = e; if (S.enterTest) { S.enterTest=false; toast(errText(e)); } }
+    catch (e) { if (seq!==S.seq) return; S.err = e; if (S.enterTest) { S.enterTest=false; toast(errText(e)); } }
+    finally { if (S.loading === seq) S.loading = 0; }
+  }
+  // Только фоновая сверка. Таймеры этапов, зелья и действия игрока вызывают load напрямую.
+  function pollTree(interacting = false, resumed = false) {
+    if (S.loading || document.visibilityState === 'hidden') return;
+    const frequent = interacting || S.open || S.menu || S.dec || S.test || isTest() || !S.ready || S.err;
+    const interval = frequent ? 25000 : (phase() === 'active' || phase() === 'ended') ? 50000 : 150000;
+    if (Date.now() - S.lastStateAt < interval && !(resumed && S.awaitArrival)) return;
+    if (!document.querySelector('#pg-frame[data-hotel]')) load();
   }
   function schedule() {
     clearTimeout(S.schT); var c = cfg(), best = 0, t = now();
@@ -1012,7 +1025,7 @@
     renderHud();
 
     var b = $('nyt-bl'), m = me();
-    if (b && m && m.boost) { var left = Date.parse(m.boost.until) - now(); if (left <= 0) load(); else b.textContent = dur(left); }
+    if (b && m && m.boost) { var left = Date.parse(m.boost.until) - now(); if (left > 0) b.textContent = dur(left); }
     var cd = $('nyt-cd'); if (cd) cd.textContent = cd.getAttribute('data-k') ? dur(ts(cd.getAttribute('data-k')) - now()) : '';
     if (m && m.boost && Date.parse(m.boost.until) <= now()) { m.boost = null; load(); }
   }
@@ -1049,6 +1062,7 @@
 
   function openSheet(tab) {
     if(S.dep || B) return;
+    pollTree(true);
     ensureUI();
     if(shouldShow() && (!tab || tab==='tree')) {
       closeSheet();
@@ -1980,19 +1994,11 @@
       if(key && e.target.isConnected) S.expanded[key]=e.target.open;
     },true);
     window.addEventListener('resize',()=>{el.frame=null;S.sig='';if(S.dec||S.menu)goTree();});
-    // Пока «Отель» закрывает карту, откладываем только фоновый опрос.
-    // Действия игрока, смена аккаунта и таймеры события работают как обычно.
-    var pendingHotelPoll = false;
-    function pollTree() {
-      if (document.visibilityState === 'hidden') return;
-      pendingHotelPoll = !!document.querySelector('#pg-frame[data-hotel]');
-      if (!pendingHotelPoll) load();
-    }
-    window.addEventListener('andra-hotel-closed', function () { if (pendingHotelPoll) pollTree(); });
+    window.addEventListener('andra-hotel-closed', function () { pollTree(false, true); });
     var tries = 0, last = whoId();
     (function w() {
       if (SBc() && (typeof camCentered==='undefined' || camCentered || tries>=12)) {
-        load(); setInterval(pollTree, 25000); setInterval(tick, 1000);
+        load(); setInterval(function () { tick(); pollTree(); }, 1000);
         setInterval(function () { var id = whoId(); if (id !== last) { last=id;
           S.hudSig=''; S.prizes=null; certClose();
           if(S.adOwner!==id){S.ad=null; S.adm=null; S.dirty=false; S.adOwner=null;}
@@ -2006,7 +2012,7 @@
          } }, 1500);
       } else if (tries++ < 80) setTimeout(w, 500);
     })();
-    document.addEventListener('visibilitychange', function () { if (S.ready) pollTree(); });
+    document.addEventListener('visibilitychange', function () { if (S.ready) pollTree(false, true); });
   }
 
   window.NYT = {

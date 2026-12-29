@@ -1433,17 +1433,23 @@ addEventListener('message',e=>{
 // Буфер из шести небольших кадров без чтения пикселей и без сериализации.
 // Снимок хранится на видеочипе. Перенос в память нужен только для итогового досье.
 const lastFrames=[];
-let frameIndex=0,frameAt=-1e4;
+let frameIndex=0,frameAt=-1e4,momentPending=null;
+// Копия в том же кадре заставляет браузер закончить все команды рисования
+// прямо сейчас. Запоминаем только границы снимка, копируем уже показанный кадр.
+function queueMoment(now){
+  if(state!=='play'||mode!=='run'||document.hidden||SCR.k||now-frameAt<(TOUCH?900:500)||!cv.width||!cv.height)return;
+  const w=cv.width,h=cv.height,s=Math.min(w/560,h/246);
+  const x=Math.max(0,Math.min(w-560*s,(W/2+(P.x-cam.x)*ZOOM)*DPR-280*s));
+  const y=Math.max(0,Math.min(h-246*s,(H/2+(P.y-cam.y-16)*ZOOM)*DPR-123*s));
+  momentPending={now,x,y,s,w,h};
+}
 function recordMoment(now){
-  if(state!=='play'||mode!=='run'||document.hidden||SCR.k||now-frameAt<(TOUCH?900:500))return;
-  frameAt=now;
+  const q=momentPending;momentPending=null;
+  if(!q||now-q.now>1000||fall||paused||document.hidden||state!=='play'||mode!=='run'||cv.width!==q.w||cv.height!==q.h)return;
   const snap=lastFrames[frameIndex]||(lastFrames[frameIndex]=mkG(560,246));
+  snap.getContext('2d').drawImage(cv,q.x,q.y,q.s*560,q.s*246,0,0,560,246);
+  snap.when=frameAt=q.now;
   frameIndex=(frameIndex+1)%6;
-  const s=Math.min(cv.width/560,cv.height/246);
-  const x=Math.max(0,Math.min(cv.width-560*s,(W/2+(P.x-cam.x)*ZOOM)*DPR-280*s));
-  const y=Math.max(0,Math.min(cv.height-246*s,(H/2+(P.y-cam.y-16)*ZOOM)*DPR-123*s));
-  snap.getContext('2d').drawImage(cv,x,y,s*560,s*246,0,0,560,246);
-  snap.when=now;
 }
 function finalMoment(){
   const targetTime=performance.now()-1000;
@@ -1986,7 +1992,7 @@ function closeFiles(){
 function clearFall(){
   fall=null;document.body.classList.remove('fallen');closeFiles();
   $('cv').style.transform='';$('cv').style.transformOrigin='';
-  lastFrames.length=0;frameIndex=0;frameAt=-1e4;
+  lastFrames.length=0;frameIndex=0;frameAt=-1e4;momentPending=null;
 }
 $('lastRev').onclick=()=>{if(fall?.shown){ac();revive();}};
 $('lastAgain').onclick=()=>{if(fall?.shown)$('overBtn').click();};
@@ -5207,7 +5213,9 @@ function roomStatic(R){
   const bb=roomBoxL(R),c0=Math.max(0,R.off+bb.x0-1),c1=Math.min(M.w-1,R.off+bb.x1+1),rA=Math.max(0,R.oy+bb.y0-1),rB=Math.min(M.h-1,R.oy+bb.y1+1);
   const cols=c1-c0+1;let sk2=sk;{const ar=cols*(rB-rA+1)*T*T*sk*sk,cap=(TOUCH?3e6:ULT.on?1.25e7:9e6)*(R.skm||1);if(ar>cap)sk2=sk*Math.sqrt(cap/ar);}
   const cw=Math.ceil(cols*T*sk2),ch=Math.ceil((rB-rA+1)*T*sk2);
-  const cv2=mkC(cw,ch),g=cv2.getContext('2d'),sv=g0;g.setTransform(sk2,0,0,sk2,-c0*T*sk2,-rA*T*sk2);g0=g;
+  // При быстром входе рисуем сразу в итоговый холст. В зале второй
+  // холст с полной копией добавлял до 9 млн пикселей за один кадр.
+  const cv2=mkG(cw,ch),g=cv2.getContext('2d'),sv=g0;g.setTransform(sk2,0,0,sk2,-c0*T*sk2,-rA*T*sk2);g0=g;
   drawTilesR(g,R,c0,c1,rA,rB);
   R.decor.forEach(d=>drawDecor(g,d));
   R.wall.forEach(w=>drawWallDeco(g,w));
@@ -5215,7 +5223,7 @@ function roomStatic(R){
   if(R.entryDoor){const d=R.entryDoor;if(d.o==='v')drawDoorV(g,d,0,R.prevStyle||R.style);else if(d.vexit==='S')drawDoorNBack(g,d,{wall:R.style.wall,floor:(R.prevStyle||R.style).floor});}
   R.furn.forEach(f=>{if(f.k!=='plant')furnShadow(g,f,true);else softShadow(g,f.x+f.w/2+3,f.y+f.h,f.w*0.6,6,0.5);});
   g0=sv;
-  R._st={cv:stNow76(cv2),lc0:c0-R.off,lr0:rA-R.oy,cols,rows:rB-rA+1,sk:sk2};cv2.width=0;R._stK=key;return R._st;
+  R._st={cv:cv2,lc0:c0-R.off,lr0:rA-R.oy,cols,rows:rB-rA+1,sk:sk2};R._stK=key;return R._st;
 }
 function drawRunStatic(vx,vy,vx2,vy2){
   for(const R of M.rooms){
@@ -10442,8 +10450,18 @@ function qMaskPt(fx,fy,tilt){const u=QM.MS*0.4,a=-Math.PI/2+tilt,x=fx*u,y=fy*u;r
 function qLegHairy(g,x0,y0,x1,y1,w0,w1,seed,band){const a=Math.atan2(y1-y0,x1-x0),nx=-Math.sin(a),ny=Math.cos(a),L=Math.hypot(x1-x0,y1-y0);
   g.fillStyle='#120806';g.beginPath();g.moveTo(x0+nx*w0/2,y0+ny*w0/2);g.lineTo(x1+nx*w1/2,y1+ny*w1/2);g.lineTo(x1-nx*w1/2,y1-ny*w1/2);g.lineTo(x0-nx*w0/2,y0-ny*w0/2);g.closePath();g.fill();
   g.strokeStyle='rgba(120,80,56,0.4)';g.lineWidth=0.7;g.beginPath();g.moveTo(x0+nx*w0*0.3,y0+ny*w0*0.3);g.lineTo(x1+nx*w1*0.3,y1+ny*w1*0.3);g.stroke();
-  const n=Math.round(L/2.2);for(let i=0;i<n;i++){const u=(i+0.5)/n,px=x0+(x1-x0)*u,py=y0+(y1-y0)*u,w=(w0+(w1-w0)*u)/2,sd=i%2?1:-1,hl=2+qh(seed+i)*3.2,ha=a+sd*(1.15+qh(seed+i+50)*0.4)-0.35;
-    g.strokeStyle=qh(seed+i+90)<0.8?'rgba(6,3,2,0.9)':'rgba(130,100,70,0.6)';g.lineWidth=0.5;g.beginPath();g.moveTo(px+nx*w*sd,py+ny*w*sd);g.lineTo(px+nx*w*sd+Math.cos(ha)*hl,py+ny*w*sd+Math.sin(ha)*hl);g.stroke();}
+  // Координаты каждой ворсинки остаются привязаны к движущейся лапе.
+  // Сводим сотни отдельных обводок в два штриха на сегмент.
+  const n=Math.round(L/2.2),light=new Path2D();g.lineWidth=.5;g.beginPath();
+  for(let i=0;i<n;i++){
+    const u=(i+.5)/n,w=(w0+(w1-w0)*u)/2,sd=i%2?1:-1;
+    const px=x0+(x1-x0)*u+nx*w*sd,py=y0+(y1-y0)*u+ny*w*sd;
+    const hl=2+qh(seed+i)*3.2,ha=a+sd*(1.15+qh(seed+i+50)*.4)-.35;
+    const path=qh(seed+i+90)<.8?g:light;
+    path.moveTo(px,py);path.lineTo(px+Math.cos(ha)*hl,py+Math.sin(ha)*hl);
+  }
+  g.strokeStyle='rgba(6,3,2,0.9)';g.stroke();
+  g.strokeStyle='rgba(130,100,70,0.6)';g.stroke(light);
   if(band){g.fillStyle='rgba(196,172,136,0.75)';g.beginPath();g.ellipse(x1,y1,w1*0.62,w1*0.62,0,0,7);g.fill();g.fillStyle='rgba(40,24,16,0.6)';g.beginPath();g.arc(x1,y1,w1*0.3,0,7);g.fill();}}
 qBody=function(g,Q,t){qaInit();const curl=Q.curl,ph=Q.walk,mv=Math.min(1,Q.spd/60),open=Math.max(Q.scream,Q.lunge),br=Math.sin(t*1.7)*0.5+0.5;
   const tilt=Q.tiltV||0;
@@ -11338,6 +11356,7 @@ let last=performance.now(),izDone=false,perfN=0,perfS=0,FPS=60,frameNo=0;
 const loop74={a:.0167};
 function loop(now){
   hzTick(now);
+  if(momentPending)try{recordMoment(now);}catch(e){console.warn(e);}
   if((paused||files.open)&&MP.st==='off'){last=now;idleStep();if(paused&&!files.open&&IDLE.on)draw();requestAnimationFrame(loop);return;}
   if(rest.hidden&&(frameNo%6===0||state!==syncRestKey.st||restKey.hidden)){syncRestKey.st=state;syncRestKey();}
   stepDelayed();
@@ -11358,7 +11377,7 @@ function loop(now){
   else if(state==='menu'){tNow+=dt;cam.x=5*T+Math.sin(tNow*0.18)*40;cam.y=4.5*T+Math.cos(tNow*0.13)*10;clampCam();stepMotes(dt,cam.x,cam.y);}
   libraryMusic();recoverMusic();
   try{if(M&&state!=='menu')updFog(dt);}catch(e){console.error(e);}
-  try{draw();if(!fall)recordMoment(now);}catch(e){console.error(e);}
+  try{draw();if(!fall)queueMoment(now);}catch(e){console.error(e);}
   try{
     if(M&&state==='play'&&!WARM.f.length&&!N139.g){
       const until=js0+700/frameGoal();
@@ -17056,7 +17075,7 @@ function bqRevive(R){
 
 /* Банкетный зал. Неподвижный декор запекается один раз, отдельно от
    бликов и действий. Храним только варианты, уже видимые в этой комнате. */
-const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
+const {ballroomRugs,ballroomFloor,ballroomActors,drawBallGun}=(()=>{
   const cache=new WeakMap();
   function paint(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
   function oval(g,x,y,w,h,c,r=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,r,0,Math.PI*2);g.fill();}
@@ -17458,29 +17477,37 @@ const {ballroomFloor,ballroomActors,drawBallGun}=(()=>{
   function bqVisible(x,y,w,h){
     return Math.abs(x-cam.x)<=W/(2*ZOOM)+w/2+12&&Math.abs(y-cam.y)<=H/(2*ZOOM)+h/2+12;
   }
+  // Координаты в клетках, чтобы при сдвиге окна карты ковры не уезжали.
+  const floorPlans=new WeakMap();
+  function ballroomRugs(B){
+    if(floorPlans.has(B))return floorPlans.get(B);
+    const rugs=[];
+    const rug=(x,y,f,w,h,draw,res=1.2)=>rugs.push({x,y,f,w,h,draw,res});
+    rug(16.5,9.5,0,T*33,T*1.7+12,q=>runnerRug(q,T*33,T*1.7,'hall'),1.3);
+    for(const [x,a,b,pal,pic] of [[2.44,.35,8.75,QR.west,'gallery'],[30.5,.35,8.75,QR.east,'gallery'],
+        [8.5,10.4,17.1,QR.rose,'rose'],[24.5,10.4,17.1,QR.moon,'moon']]){
+      rug(x,(a+b)/2,0,T*1.55+12,(b-a)*T+12,q=>zoneRunner(q,T*1.55,(b-a)*T,pal,pic));
+    }
+    rug(16.5,9.5,0,T*12.8+24,T*12.8+24,q=>starRug(q,T*6.4),1.5);
+    for(const [x,kind] of [[6.5,'rose'],[26.5,'moon']])rug(x,20.5,0,T*5+12,T*4+12,q=>roomRug(q,T*5,T*4,kind),1.5);
+    for(const y of [2.4,14.6])rug(16.5,y,1,T*33,T*1.35+12,q=>runnerRug(q,T*33,T*1.35,'gal'));
+    for(const [x,east] of [[4.5,0],[28.5,1]])rug(x,8.5,1,T*9,T*10.8,q=>wingRug(q,T*9,T*10.8,east));
+    floorPlans.set(B,rugs);
+    return rugs;
+  }
   function ballroomFloor(g,R,t){
     const B=R.gala;if(!B)return;
-    const X=x=>bqX(R,x);
+    const X=x=>bqX(R,x),rugs=ballroomRugs(B);
+    // Вошли раньше, чем готов фон. Рисуем только недостающие видимые узоры.
+    for(let i=R._st?.rugs||0;i<rugs.length;i++){
+      const r=rugs[i],x=X(r.x),y=bqY(R,r.y,r.f);
+      if(bqVisible(x,y,r.w,r.h))stamp(B,'rug'+i,g,x,y,r.w,r.h,r.draw,0,r.res);
+    }
     for(const f of [0,1]){
       const Y=y=>bqY(R,y,f);
       if(!bqVisible(X(16.5),Y(9),T*34,T*32))continue;
-      if(f){
-        if(B.unlocked&&bqVisible(X(16.5),Y(-2.25),270,118)){
-          stamp(B,'office-rug',g,X(16.5),Y(-2.25),270,118,guardRug,0,1.5);
-        }
-        for(const y of [2.4,14.6])if(bqVisible(X(16.5),Y(y),T*33,T*2))stamp(B,'grun'+y,g,X(16.5),Y(y),T*33,T*1.35+12,q=>runnerRug(q,T*33,T*1.35,'gal'),0,1.2);
-        for(const [x,east] of [[4.5,0],[28.5,1]])if(bqVisible(X(x),Y(8.5),T*10,T*11.5))stamp(B,'wing'+east,g,X(x),Y(8.5),T*9,T*10.8,q=>wingRug(q,T*9,T*10.8,east),0,1.2);
-      }else{
-        if(bqVisible(X(16.5),Y(9.5),T*33,T*2))stamp(B,'runner',g,X(16.5),Y(9.5),T*33,T*1.7+12,q=>runnerRug(q,T*33,T*1.7,'hall'),0,1.3);
-        const VR=[[2.44,.35,8.75,QR.west,'gallery'],[30.5,.35,8.75,QR.east,'gallery'],[8.5,10.4,17.1,QR.rose,'rose'],[24.5,10.4,17.1,QR.moon,'moon']];
-VR.forEach(([vx,y0,y1,pal,pic],i)=>{const vw=T*1.55,vh=(y1-y0)*T,cy=(y0+y1)/2;
-if(bqVisible(X(vx),Y(cy),vw+12,vh+12))stamp(B,'vrun'+i,g,X(vx),Y(cy),vw+12,vh+12,q=>zoneRunner(q,vw,vh,pal,pic),0,1.2);});
-const SR=T*6.4;
-        if(bqVisible(X(16.5),Y(9.5),SR*2+24,SR*2+24))stamp(B,'star',g,X(16.5),Y(9.5),SR*2+24,SR*2+24,q=>starRug(q,SR),0,1.5);
-        for(const [x,kind] of [[6.5,'rose'],[26.5,'moon']]){
-          if(!bqVisible(X(x),Y(20.5),6*T,6*T))continue;
-          stamp(B,'room'+kind,g,X(x),Y(20.5),5*T+12,4*T+12,q=>roomRug(q,T*5,T*4,kind),0,1.5);
-        }
+      if(f&&B.unlocked&&bqVisible(X(16.5),Y(-2.25),270,118)){
+        stamp(B,'office-rug',g,X(16.5),Y(-2.25),270,118,guardRug,0,1.5);
       }
       for(const tb of B.tables){
         if(tb.f!==f)continue;
@@ -17602,10 +17629,15 @@ function quietRug(q,w,h,p,bw){
   for(let k=0;k*st<h/2-f;k++)for(const a of k?[-1,1]:[1])for(const b of [-1,1])rugDia(q,p.thr+(k%2?'66':'99'),b*cx,a*k*st,r,r*1.5);
   q.save();q.beginPath();q.rect(x+f+1,y+f+1,w-2*f-2,h-2*f-2);q.clip();
   const gs=22,n=Math.ceil(w/gs/2)+1,m=Math.ceil(h/gs/2)+1;
-  for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){
-    rugDia(q,p.mid,i*gs,j*gs,5.5,5.5);rugDia(q,p.base,i*gs,j*gs,2.6,2.6);
-    rugDia(q,p.mid,(i+.5)*gs,(j+.5)*gs,1.8,1.8);
-  }
+  // Два слоя вместо отдельного fill для каждого ромба.
+  const diamonds=(r,u)=>{
+    for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){
+      const dx=(i+u)*gs,dy=(j+u)*gs;
+      q.moveTo(dx,dy-r);q.lineTo(dx+r,dy);q.lineTo(dx,dy+r);q.lineTo(dx-r,dy);q.closePath();
+    }
+  };
+  q.fillStyle=p.mid;q.beginPath();diamonds(5.5,0);diamonds(1.8,.5);q.fill();
+  q.fillStyle=p.base;q.beginPath();diamonds(2.6,0);q.fill();
   q.restore();
 }
 // Розетка из лепестков-ромбов, тон в тон.
@@ -18031,7 +18063,7 @@ for(let i=0;i<B.tables.length;i++){
       });
     }
   }
-  return {ballroomFloor,ballroomActors,drawBallGun};
+  return {ballroomRugs,ballroomFloor,ballroomActors,drawBallGun};
 })();
 
 /* Звонарь. Храним всё в координатах зала, чтобы прокрутка карты не сдвигала световые пятна. */
@@ -26537,16 +26569,28 @@ function* roomStaticG(R,job){stVer(R);const m=M,off=R.off,oy=R.oy,sk=roomSk(),ke
   if(yield*part(R.doors,d=>{if(d.o==='n'){if(d.vexit!=='S'||d.side)drawDoorNBack(g,d,R.style);}else drawDoorV(g,d,0,R.style);},1))return;
   step(()=>{if(R.entryDoor){const d=R.entryDoor;if(d.o==='v')drawDoorV(g,d,0,R.prevStyle||R.style);else if(d.vexit==='S')drawDoorNBack(g,d,{wall:R.style.wall,floor:(R.prevStyle||R.style).floor});}});
   if(yield*part(R.furn,f=>{if(f.k!=='plant')furnShadow(g,f,true);else softShadow(g,f.x+f.w/2+3,f.y+f.h,f.w*.6,6,.5);},4))return;
+  // Зал готовится в соседней комнате. При раннем входе не задерживаем
+  // первый кадр прорисовкой невидимых ковров второго этажа.
+  let rugs=0;
+  if(R.gala)for(const r of ballroomRugs(R.gala)){
+    if(job.now)break;
+    g.save();g.translate(bqX(R,r.x),bqY(R,r.y,r.f));g.lineCap=g.lineJoin='round';
+    g.beginPath();g.rect(-r.w/2,-r.h/2,r.w,r.h);g.clip();
+    try{r.draw(g);}finally{g.restore();}
+    rugs++;poke(cv2);yield;if(!ok())return;
+  }
   // Выход через дверь ждёт только фон. Подготовка мебели и атласа продолжится в очереди.
-  const up=job.now?stNow76(cv2):yield*stUp76(cv2,ok);if(!up)return;
-  if(cv2.width)cv2.width=0;
+  // При досрочном входе исходный холст уже можно показать. Не заставляем
+  // комнату ждать загрузки всех оставшихся полос в видеопамять.
+  const up=job.now?cv2:yield*stUp76(cv2,ok,job);if(!up)return;
+  if(up!==cv2)cv2.width=0;
   for(const w of R.wall)if(w.off16)w.pt74=1;
-  ready=R._st={cv:up,lc0:c0-R.off,lr0:rA-R.oy,cols,rows:rB-rA+1,sk:sk2};R._stK=key;
+  ready=R._st={cv:up,rugs,lc0:c0-R.off,lr0:rA-R.oy,cols,rows:rB-rA+1,sk:sk2};R._stK=key;
   yield;if(!ok())return;
   if(yield*part(R.wall.filter(w=>w.k==='cxdoor'&&!w._c),w=>{/* двери коридора: снимок каждой заранее */const z=mkC(2,2).getContext('2d');z.translate(w.x,w.y);try{CXW.cxdoor.d(z,w,0,0);if(w._c)poke(w._c);}catch(e){}},1))return;
   if(yield*part(R.furn,f=>{const c=furnCache(f);if(c&&c.cv)poke(furnSil(c));},1))return;
   yield*sheet76(R,ok);
-  }finally{if(cv2.width)cv2.width=0;}
+  }finally{if(ready?.cv!==cv2&&cv2.width)cv2.width=0;}
 }
 const roomOk=R=>!!(R._st&&R._stK===roomSk().toFixed(3)+'|'+(R._stV||0));
 function warmRoom(R){
@@ -26837,19 +26881,19 @@ function furnPic76(g,c,x,y,dk){const a=c.at,w=c.cv.width,h=c.cv.height;if(a&&a.s
   /* вещь почти неподвижна: свечение под ней дышит медленно, хватает двенадцати рисунков в секунду */const n=Math.round(t*12);return losAlpha15(g,X,Y,()=>live76(g,box76(it,'в'),X-26,Y-l-32,X+26,Y+12,q=>{const L=LOS15,e=L.ent,w=L.wo;L.ent=L.wo=false;try{_i(q,it,n/12);}finally{L.ent=e;L.wo=w;}},it.id+'|'+l+'|'+(it.a||0)+'|'+n+'|'+X.toFixed(1)+'|'+Y.toFixed(1)));};}
 
 /* ---------- картинка комнаты: рисует процессор, видеочипу отдаём готовое полосами ---------- */
-function* stUp76(c,ok){
+function* stUp76(c,ok,job){
   const w=c.width,h=c.height,s=mkG(w,h),g=s.getContext('2d'),B=Math.max(32,Math.floor(3e5/w));
   let done=false;
   try{
     // Без промежуточного ImageData и преобразования прозрачности для каждой полосы.
     for(let y=0;y<h;y+=B){
+      if(job.now)return c;
       const n=Math.min(B,h-y);g.drawImage(c,0,y,w,n,0,y,w,n);
       yield;if(!ok())return null;
     }
     done=true;return s;
-  }finally{c.width=0;if(!done)s.width=0;}
+  }finally{if(!done)s.width=0;}
 }
-function stNow76(c){const s=mkG(c.width,c.height);s.getContext('2d').drawImage(c,0,0);return s;}
 
 /* ---------- джойстик: холст размером с сам джойстик, по экрану его двигает стиль ---------- */
 drawJoy=function(dt){
@@ -27801,11 +27845,18 @@ function mpRx(from,s){let d;try{d=JSON.parse(s);}catch(e){return;}const R=MP.R.g
     R.away=0;
     const c=R.seen-d[1],gap=last?d[1]-last[1]:0;
     if(!last||gap>1500||Math.abs(c-R.off)>1500){
-      B.length=0;R.off=c;R.iv=55;R.jit=0;R.rt=null;
+      B.length=0;R.off=c;R.iv=55;R.jit=0;R.rt=null;R.prevGap=R.lastGap=0;
     }else{
       // Интервал замеряем только на ходу. Один зависший кадр не должен
       // раздувать задержку отрисовки на несколько секунд вперёд.
-      if((d[5]&1)&&(last[5]&1)&&gap<950)R.iv+=.2*(gap-R.iv);
+      if((d[5]&1)&&(last[5]&1)&&gap<1100){
+        // Медиана не принимает один пропущенный кадр за смену канала.
+        // Как только два интервала подряд короткие, убираем запас резервного пути.
+        const a=R.prevGap||R.iv,b=R.lastGap||R.iv;
+        const typical=Math.max(Math.min(a,b),Math.min(gap,Math.max(a,b)));
+        R.iv+=(typical<R.iv*.65 ? .7 : .22)*(typical-R.iv);
+        R.prevGap=b;R.lastGap=gap;
+      }
       const delta=Math.min(100,Math.abs(c-R.arrivalOffset));
       R.jit+=.12*(delta-R.jit);
       R.off=c<R.off?c:R.off+Math.min(3,(c-R.off)*.03);
@@ -27868,19 +27919,35 @@ const MPW={d:['st','hp','opened','hidden','revealed','crack'],f:['searched','ope
 const mpBy9=(A,i)=>A[i]&&A[i].mi===i?A[i]:A.find(o=>o.mi===i);
 /* номера у всего, что можно тронуть */
 function mpTag(R){R.doors.forEach((o,i)=>{o.mi=i;});R.furn.forEach((o,i)=>{o.mi=i;});R.wall.forEach((o,i)=>{o.mi=i;});R.items.forEach((o,i)=>{o.mi=R.n+'.'+i;});R.sig16=mpSg0(R);}
-const mpSig=(k,o)=>{let s='';for(const q of MPW[k]){let v=o[q];if(k==='d'&&q==='st'&&v==='gate')return null;if(v===undefined||v===null||v===false)v=0;s+=(v===true?1:v)+'|';}return s;};
-const MPS=new WeakMap();
+// Проверяем предметы примерно 8 раз в секунду. Для обычных флажков
+// хватает одного числа. Дверям и нестандартным значениям нужна полная запись.
+function mpSig(k,o){
+  const fields=MPW[k];
+  if(k!=='d'){
+    let bits=0,i=0;
+    for(;i<fields.length;i++){
+      const v=o[fields[i]];
+      if(v===true||v===1||v==='1')bits|=1<<i;
+      else if(v!=null&&v!==false&&v!==0&&v!=='0')break;
+    }
+    if(i===fields.length)return bits;
+  }else if(o.st==='gate')return null;
+  let s='';
+  for(const key of fields){const v=o[key];s+=(v==null||v===false?0:v===true?1:v)+'|';}
+  return s;
+}
+const MPS=new WeakMap(),mpParts=[['d','doors'],['f','furn'],['w','wall']];
 const mpPlate=k=>CX.on?cxPlate(k):'КОМНАТА '+pad3(k);
 const mpRs=R=>(R.dark?1:0)+'|'+(R.fuse?R.fuse.have+','+R.fuse.put:'')+'|'+(R.code&&R.code.found?R.code.found.map(v=>v?1:0).join('')+(R.code.cat?'c':''):'');
 let mpSc=0;
-function mpScan(n){if(n-mpSc<130||!M||!M.rooms||CX.pocket||CX.sew||MP.going||state==='dead')return;mpSc=n;const out=[];for(const R of M.rooms){for(const[k,A]of[['d',R.doors],['f',R.furn],['w',R.wall]])for(const o of A){if(o.mi==null)continue;const s=mpSig(k,o);if(s===null)continue;const w=MPS.get(o);if(w===undefined){MPS.set(o,s);continue;}if(w!==s){MPS.set(o,s);if(k==='d'&&w.startsWith('code|')&&!s.startsWith('code|'))mpQ('codes',1);const p={};for(const q of MPW[k])if(o[q]!==undefined)p[q]=o[q];if(k==='f'&&o.code&&o.code.found)p.cf=1;out.push([R.n,k,o.mi,p]);}}
-    for(const o of R.items){if(o.mi==null){o.mi=MP.me+'.'+(++MP.rid);MPS.set(o,'0|');if(o.lx==null){o.lx=o.x-R.off*T;o.ly=o.y-R.oy*T;}if(!o.gone)out.push([R.n,'+',o.mi,{id:o.id,x:o.lx,y:o.ly==null?o.y-R.oy*T:o.ly,dur:o.dur,burn:o.burn}]);continue;}const s=mpSig('i',o),w=MPS.get(o);if(w===undefined){MPS.set(o,s);continue;}if(w!==s){MPS.set(o,s);out.push([R.n,'i',o.mi,{gone:1}]);}}
+function mpScan(n){if(n-mpSc<130||!M||!M.rooms||CX.pocket||CX.sew||MP.going||state==='dead')return;mpSc=n;const out=[];for(const R of M.rooms){for(const[k,key]of mpParts)for(const o of R[key]){if(o.mi==null)continue;const s=mpSig(k,o);if(s===null)continue;const w=MPS.get(o);if(w===undefined){MPS.set(o,s);continue;}if(w!==s){MPS.set(o,s);if(k==='d'&&w.startsWith('code|')&&!s.startsWith('code|'))mpQ('codes',1);const p={};for(const q of MPW[k])if(o[q]!==undefined)p[q]=o[q];if(k==='f'&&o.code&&o.code.found)p.cf=1;out.push([R.n,k,o.mi,p]);}}
+    for(const o of R.items){if(o.mi==null){o.mi=MP.me+'.'+(++MP.rid);MPS.set(o,0);if(o.lx==null){o.lx=o.x-R.off*T;o.ly=o.y-R.oy*T;}if(!o.gone)out.push([R.n,'+',o.mi,{id:o.id,x:o.lx,y:o.ly==null?o.y-R.oy*T:o.ly,dur:o.dur,burn:o.burn}]);continue;}const s=mpSig('i',o),w=MPS.get(o);if(w===undefined){MPS.set(o,s);continue;}if(w!==s){MPS.set(o,s);out.push([R.n,'i',o.mi,{gone:1}]);}}
     const s=mpRs(R),w=MPS.get(R);if(w===undefined)MPS.set(R,s);else if(w!==s){MPS.set(R,s);out.push([R.n,'R',0,{d:R.dark?1:0,h:R.fuse&&R.fuse.have,p:R.fuse&&R.fuse.put,f:R.code&&R.code.found&&R.code.found.map(v=>v?1:0),c:R.code&&R.code.cat?1:0}]);}}
   for(const o of M.items)if(o.mi==null&&!o.gone&&o.id!=='fuse'){const x=Math.floor(o.x/T),y=Math.floor(o.y/T),R=RUN.rooms[M.rid[y*M.w+x]];if(R&&!R.items.includes(o)){o.lx=o.x-R.off*T;o.ly=o.y-R.oy*T;R.items.push(o);}}
   if(out.length){MP.log=MP.log||[];MP.log.push(...out);if(MP.log.length>900)MP.log.splice(0,200);mpTx({e:'w',p:out});}}
 MP.ev.w=(d,R)=>{MP.log=MP.log||[];MP.log.push(...d.p);for(const q of d.p)mpApply(q,R);};
 function mpApply([n,k,mi,p],who){const R=MP.all&&MP.all[n];if(!R)return;const on=M&&M.rooms&&M.rooms.includes(R),far=on&&R.off!=null;
-  if(k==='+'){if(R.items.some(o=>o.mi===mi))return;const o={id:p.id,lx:p.x,ly:p.y,x:p.x,y:p.y,a:.3,mi};if(p.dur!=null)o.dur=p.dur;if(p.burn!=null)o.burn=p.burn;MPS.set(o,'0|');R.items.push(o);if(far){o.x=o.lx+R.off*T;o.y=o.ly+R.oy*T;M.items.push(o);}return;}
+  if(k==='+'){if(R.items.some(o=>o.mi===mi))return;const o={id:p.id,lx:p.x,ly:p.y,x:p.x,y:p.y,a:.3,mi};if(p.dur!=null)o.dur=p.dur;if(p.burn!=null)o.burn=p.burn;MPS.set(o,0);R.items.push(o);if(far){o.x=o.lx+R.off*T;o.y=o.ly+R.oy*T;M.items.push(o);}return;}
   if(k==='i'){const o=R.items.find(o=>o.mi===mi);if(!o||o.gone)return;o.gone=true;MPS.set(o,mpSig('i',o));const i=M?M.items.indexOf(o):-1;if(i>=0){M.items.splice(i,1);sparkAt(o.x,o.y-6,'#e8d4a0');}return;}
   if(k==='R'){const dk=R.dark;R.dark=!!p.d;if(R.fuse&&p.h!=null){R.fuse.have=p.h;R.fuse.put=p.p;}if(R.code&&R.code.found&&p.f)p.f.forEach((v,i)=>{if(v)R.code.found[i]=true;});if(R.code&&p.c)R.code.cat=true;MPS.set(R,mpRs(R));if(far&&dk!==R.dark){lightsFor(M);M.segV=-1;getSegs();lmKey='';if(!R.dark)SND.power();}return;}
   const A=k==='d'?R.doors:k==='f'?R.furn:R.wall,o=mpBy9(A,mi);if(!o)return;const b=Object.assign({},o);for(const q in p)if(q!=='cf')o[q]=p[q];if(p.cf&&o.code)o.code.found=true;MPS.set(o,mpSig(k,o));if(!far)return;
@@ -31501,7 +31568,9 @@ function draw18(g,w,t,dk){const p=PIC[w.v],W=w.aw,H=w.ah,st=stage18(w.room.n),y=
   /* за кадр обновляется не больше одной такой картины */const now18=performance.now(),iv=TOUCH?(run?85:70):45,due=now18-(w._ct||-1e9)>=iv&&now18-(PIC.fr||0)>12;if(due)PIC.fr=now18;mpCache(w,g,w.x,y,hw,hh,hh,due||!w._c?0:1e9,dk,z=>{const q=Math.sin(t*2.1+w.v)*.02+(run?Math.sin(t*17+w.v)*.05:0);z.rotate(q*(.4+u));
     /* хвосты выползают из-за рамы, когда подходишь */const gr=w.gr=(w.gr||0)+((near?1:.25)*u-(w.gr||0))*.1;if(gr>.05)for(let i=0;i<5;i++){const a=i/5*6.283+.4+w.v;tentacle2(z,Math.cos(a)*W*.46,Math.sin(a)*H*.46,a+Math.sin(t*1.4+i)*.35,(9+(i*5%7))*gr+3,1.9,t,i*1.7+w.v,{amp:.6,sp:3.2,col:'#1a0e26',spine:'rgba(120,76,175,.5)',rim:'rgba(170,110,255,.55)',suck:false});}
     z.save();z.transform(1,Math.sin(t*1.6+w.v)*.05*(.3+u),Math.sin(t*1.25+w.v*2)*.07*(.3+u),1,0,0);frame18(z,W,H,p.i);z.beginPath();z.rect(-W/2,-H/2,W,H);z.clip();
-    const fl=u<.6&&Math.sin(t*1.9+w.v*3)>.965?1:0;if(u<.98&&!fl){const s=spr18(p,W,H);if(p.i===0)torn18(z,-W/2,-H/2,W,H);if(s)wave18(z,s.pic,W,H,t+w.v,.55+u*1.8);}if(u>.06||fl){const v=fl?1:Math.min(1,u*1.15);z.save();z.globalAlpha*=fl?.9:cxS(.1,.75,u);eye18(z,W,H,t,cxS(.35,.95,v),Math.max(-1,Math.min(1,(P.x-w.x)/90)),Math.max(-1,Math.min(1,(P.y-w.y-20)/70)),w.v,1);z.restore();}z.restore();});}
+    // Под непрозрачным глазом исходное фото не видно. Для увеличенного
+    // просмотра оно по-прежнему загружается по действию игрока.
+    const fl=u<.6&&Math.sin(t*1.9+w.v*3)>.965?1:0;if(u<.75&&!fl){const s=spr18(p,W,H);if(p.i===0)torn18(z,-W/2,-H/2,W,H);if(s)wave18(z,s.pic,W,H,t+w.v,.55+u*1.8);}if(u>.06||fl){const v=fl?1:Math.min(1,u*1.15);z.save();z.globalAlpha*=fl?.9:cxS(.1,.75,u);eye18(z,W,H,t,cxS(.35,.95,v),Math.max(-1,Math.min(1,(P.x-w.x)/90)),Math.max(-1,Math.min(1,(P.y-w.y-20)/70)),w.v,1);z.restore();}z.restore();});}
 {const _w=drawWallDyn;drawWallDyn=function(g,w,t,dk){if(w.k==='art18')return draw18(g,w,t,dk||0);return _w(g,w,t,dk);};}
 
 /* ---------- подойти и рассмотреть ---------- */
@@ -31535,7 +31604,7 @@ CX.ticks.push(()=>{if(!PV18.on)return;if(Math.hypot(P.x-PV18.x,P.y-PV18.y)>5||HP
 /* значок на кнопке: картина в раме */
 ICON_DEF.eye18={sil(g){g.beginPath();rr(g,14,20,68,58,5);g.fill();g.beginPath();g.moveTo(36,21);g.lineTo(48,9);g.lineTo(60,21);g.closePath();g.fill();},eng(g){g.lineWidth=2;g.beginPath();rr(g,23,29,50,40,2);g.stroke();g.beginPath();g.moveTo(25,66);g.lineTo(40,47);g.lineTo(50,58);g.lineTo(58,50);g.lineTo(71,66);g.stroke();g.beginPath();g.arc(61,39,4.4,0,Math.PI*2);g.stroke();}};
 /* рисунки соседних комнат готовим заранее, по одному: без рывка при входе */
-{let w8=0;CX.ticks.push(dt=>{if((w8-=dt)>0||mode!=='run'||!M||CX.pocket)return;w8=.35;for(const w of M.wall){if(w.k!=='art18'||Math.abs(w.room.n-RUN.cur)>1)continue;const p=PIC[w.v];if(p.sp.id&&p.sp.w===w.aw&&p.sp.h===w.ah)continue;spr18(p,w.aw,w.ah);return;}});}
+{let w8=0;CX.ticks.push(dt=>{if((w8-=dt)>0||mode!=='run'||!M||CX.pocket)return;w8=.35;for(const w of M.wall){if(w.k!=='art18'||Math.abs(w.room.n-RUN.cur)>1||stage18(w.room.n)===2)continue;const p=PIC[w.v];if(p.sp.id&&p.sp.w===w.aw&&p.sp.h===w.ah)continue;spr18(p,w.aw,w.ah);return;}});}
 
 
 /* ================= 127. ОСОБЫЕ УСЛОВИЯ: модификаторы забега =================
