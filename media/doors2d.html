@@ -2738,11 +2738,29 @@ function lightsFor(m){
 }
 /* ---------- комнаты-регионы: свет из соседней комнаты виден, только когда дверь открыта ---------- */
 function computeRegions(){
-  const id=[];for(let y=0;y<M.h;y++)id.push(new Array(M.w).fill(-1));
-  const pass=(x,y)=>{if(x<0||y<0||x>=M.w||y>=M.h)return false;const c=M.g[y][x];if(c==='.')return true;if(c==='D'){const d=doorAt(x,y);return !!d&&(d.st==='broken'||d.sw>0.3);}return false;};
-  let n=0;for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){if(id[y][x]!==-1||!pass(x,y))continue;const q=[[x,y]];id[y][x]=n;
-    while(q.length){const [cx,cy]=q.pop();[[1,0],[-1,0],[0,1],[0,-1]].forEach(o=>{const nx=cx+o[0],ny=cy+o[1];if(pass(nx,ny)&&id[ny][nx]===-1){id[ny][nx]=n;q.push([nx,ny]);}});}n++;}
-  M.reg=id;M.lights.forEach(l=>{l.reg=regionAt(l.px,l.py);});
+  const {w,h}=M;
+  // Каждая клетка попадает в очередь один раз. -2 означает свободную
+  // клетку, до которой ещё не дошли, -1 остаётся у препятствий.
+  const id=M.reg||(M.reg=Array.from({length:h},()=>new Int32Array(w)));
+  const q=M._regionQueue||(M._regionQueue=new Int32Array(w*h));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const c=M.g[y][x],d=c==='D'&&doorAt(x,y);
+    id[y][x]=c==='.'||d&&(d.st==='broken'||d.sw>0.3)?-2:-1;
+  }
+  let n=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(id[y][x]!==-2)continue;
+    let size=1;q[0]=y*w+x;id[y][x]=n;
+    while(size){
+      const i=q[--size],cx=i%w,cy=(i/w)|0,row=id[cy];
+      if(row[cx+1]===-2){row[cx+1]=n;q[size++]=i+1;}
+      if(row[cx-1]===-2){row[cx-1]=n;q[size++]=i-1;}
+      if(cy+1<h&&id[cy+1][cx]===-2){id[cy+1][cx]=n;q[size++]=i+w;}
+      if(cy>0&&id[cy-1][cx]===-2){id[cy-1][cx]=n;q[size++]=i-w;}
+    }
+    n++;
+  }
+  M.lights.forEach(l=>{l.reg=regionAt(l.px,l.py);});
 }
 function regionAt(wx,wy){const tx=Math.floor(wx/T),ty=Math.floor(wy/T);return M.reg&&M.reg[ty]&&M.reg[ty][tx]!=null?M.reg[ty][tx]:-1;}
 function playerRegion(){if(mode==='menu')return regionAt(cam.x,cam.y+T);if(P.hidden){const f=P.hidden;return regionAt(f.x+f.w/2,f.y+f.h+10);}return regionAt(P.x,P.y);}
@@ -2771,19 +2789,31 @@ function blocked(x,y,r){
 /* occ -> layout.js */
 function doorSig(){return M.doors.map(d=>(d.st==='broken'||d.sw>0.3)?1:0).join('');}
 function buildSegs(){
-  const segs=[],ys=y=>[y*T,y*T+CAPF*T,(y+1)*T];
-  // горизонтальные границы
-  for(let y=-1;y<M.h;y++)for(let part=0;part<2;part++){
-    const ya=part===0?y:y,pa=part,yb=part===0?y:y+1,pb=part===0?1:0;
-    const Y=part===0?y*T+CAPF*T:(y+1)*T;let run0=null;
-    for(let x=0;x<=M.w;x++){const a=x<M.w?occ(x,ya,pa):false,b=x<M.w?occ(x,yb,pb):false,edge=x<M.w&&a!==b;
-      if(edge&&run0===null)run0=x;if(!edge&&run0!==null){segs.push([run0*T,Y,x*T,Y]);run0=null;}}
+  // У каждой клетки две полосы по высоте. Проверяем каждую один раз,
+  // затем находим границы по обеим осям в той же последовательности.
+  const {w,h}=M,stride=w+2,segs=[];
+  const solid=M._shadowGrid||(M._shadowGrid=new Uint8Array((2*h+2)*stride).fill(1));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=(2*y+1)*stride+x+1;
+    solid[i]=occ(x,y,0);solid[i+stride]=occ(x,y,1);
   }
-  // вертикальные границы
-  for(let x=-1;x<M.w;x++){let run0=null,runY=0;
-    const cells=[];for(let y=0;y<M.h;y++){cells.push([y,0,y*T,y*T+CAPF*T]);cells.push([y,1,y*T+CAPF*T,(y+1)*T]);}
-    for(let i=0;i<=cells.length;i++){const c=cells[i];let edge=false;if(c){edge=occ(x,c[0],c[1])!==occ(x+1,c[0],c[1]);}
-      if(edge&&run0===null)run0=c[2];if(!edge&&run0!==null){segs.push([(x+1)*T,run0,(x+1)*T,cells[i-1][3]]);run0=null;}}
+  const edgeY=i=>(i>>1)*T+(i%2?CAPF*T:0);
+  for(let i=0;i<=2*h;i++){
+    const offset=i*stride+1,Y=edgeY(i);
+    let start=-1;
+    for(let x=0;x<=w;x++){
+      const edge=solid[offset+x]!==solid[offset+x+stride];
+      if(edge&&start<0)start=x;
+      if(!edge&&start>=0){segs.push([start*T,Y,x*T,Y]);start=-1;}
+    }
+  }
+  for(let x=0;x<=w;x++){
+    let start=-1;
+    for(let i=0;i<=2*h;i++){
+      const j=(i+1)*stride+x,edge=solid[j]!==solid[j+1];
+      if(edge&&start<0)start=i;
+      if(!edge&&start>=0){segs.push([x*T,edgeY(start),x*T,edgeY(i)]);start=-1;}
+    }
   }
   M.doors.forEach(d=>{if(d.o==='v'&&!(d.st==='broken'||d.sw>0.3)){const cx=d.x*T+T/2;segs.push([cx,d.y*T,cx,(d.y+1)*T]);}});
   return segs;
@@ -5169,7 +5199,9 @@ function adminNextRoom(){if(mode!=='run'||state!=='play')return;hotelPractice();
   runTick();runTick();freeNear(P.x,P.y);}
 /* ---------- статичный слой комнаты: только свои клетки, узор пола по локальным координатам ---------- */
 /* размер картинки не зависит от подстройки чёткости, иначе все комнаты рисовались бы заново */
-function roomSk(){return Math.max(.3,Math.min(TOUCH?2:ULT.on?3.2:2.5,roomZoom*renderScale()));}
+// Смена качества эффектов не должна сбрасывать готовый фон у самой двери.
+const roomBaseScale=renderScale;
+function roomSk(){return Math.max(.3,Math.min(TOUCH?2:ULT.on?3.2:2.5,roomZoom*(ULT.on?renderScale():roomBaseScale())));}
 function roomStatic(R){
   const sk=roomSk(),key=sk.toFixed(3)+'|'+(R._stV||0);
   if(R._st&&R._stK===key)return R._st;
@@ -5187,8 +5219,19 @@ function roomStatic(R){
   R._st={cv:stNow76(cv2),lc0:c0-R.off,lr0:rA-R.oy,cols,rows:rB-rA+1,sk:sk2};cv2.width=0;R._stK=key;return R._st;
 }
 function drawRunStatic(vx,vy,vx2,vy2){
+  // Ставим фон в очередь в первом кадре новой карты, в том числе в коопе.
+  // Рисование начнётся в warmTick, когда уже показана текущая комната.
+  if(M._preCur!==RUN.cur){
+    M._preCur=RUN.cur;
+    const next=RUN.rooms[RUN.cur+1];
+    if(next&&M.rooms.includes(next))warmRoom(next);
+  }
   for(const R of M.rooms){
-    if(Math.abs(R.n-RUN.cur)>2){R._st=null;continue;}
+    if(Math.abs(R.n-RUN.cur)>2){
+      if(R._st)cut130(R._st.cv);
+      if(R._p130&&R._p130!==R._st)cut130(R._p130.cv);
+      R._p130=R._st=null;R._stK='';continue;
+    }
     // Не создавать большие холсты для комнат, ещё не попавших в кадр.
     const box=roomBoxL(R);
     if((R.off+box.x1+2)*T<vx||(R.off+box.x0-1)*T>vx2||
@@ -6592,8 +6635,20 @@ function drawCrucifix(g,x,y,a,s){g.save();g.translate(x,y);g.rotate(a||0);g.scal
   g.restore();}
 const ITEM_DRAW={pistol:(...args)=>drawBallGun(...args),lantern:(g,x,y,a,s,lit,k)=>drawCandle(g,x,y,a,s,lit,k),lockpick:drawLockpick,bandage:drawBandage,plaster:drawPlaster,vitamins:drawVitamins,crucifix:drawCrucifix};
 /* ---------- слоты: иконки и полоска горения ---------- */
-const iconCanvas0=iconCanvas;
-iconCanvas=function(id){if(!ITEM_DRAW[id])return iconCanvas0(id);const c=mkC(80,80),g=c.getContext('2d');g.translate(40,40);g.scale(2.2,2.2);
+// Иконки инвентаря не зависят от прочности и остатка свечи. Слоты
+// получают свои холсты, чтобы добавление копии не переносило старую иконку.
+const iconCanvas0=iconCanvas,slotIcons=new Map();
+iconCanvas=function(id){
+  const source=slotIconImage(id),c=mkC(source.width,source.height);
+  c.getContext('2d').drawImage(source,0,0);
+  return c;
+};
+function slotIconImage(id){
+  let pic=slotIcons.get(id);
+  if(!pic||!pic.width){pic=makeSlotIcon(id);slotIcons.set(id,pic);}
+  return pic;
+}
+function makeSlotIcon(id){if(!ITEM_DRAW[id])return iconCanvas0(id);const c=mkC(80,80),g=c.getContext('2d');g.translate(40,40);g.scale(2.2,2.2);
   if(id==='lantern')drawCandle(g,0,9,0,1.05,false,1);else ITEM_DRAW[id](g,0,id==='crucifix'?8:id==='bandage'?5:id==='plaster'?4:7,0,1.1);return c;};
 const renderInv0=renderInv;
 renderInv=function(){renderInv0();try{[...$('hotbar').querySelectorAll('.slot')].forEach((b,i)=>{const s=inv.hot[i];if(s&&s.burn!=null){const e=document.createElement('span');e.className='burn';e.innerHTML='<i></i>';b.appendChild(e);}});updBurn();}catch(e){}};
@@ -9889,7 +9944,8 @@ renderInv=function(){
   const nb=inv.bag.filter(Boolean).length;if(nb){const c=document.createElement('span');c.className='cnt';c.textContent=nb;bag.appendChild(c);}
   if(tutFlashBag)bag.classList.add('flash');if(invIsOpen())bag.classList.add('open');
   bag.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();ac();toggleInv();});hb.appendChild(bag);
-  invPanel();};
+  // При открытии toggleInv вызывает renderInv с актуальным содержимым.
+  if(invIsOpen())invPanel();};
 function invPanel(){const el=$('inv');if(!el)return;
   if(!el.dataset.v2){el.dataset.v2=1;el.innerHTML='<div class="ivHead"><b>🎒 Рюкзак</b><span class="ivHint"></span><button type="button" class="ivX" title="Закрыть">✕</button></div>'
     +'<div class="ivBody"><div class="ivSlots"><div class="ivLbl">В руках · 1–4</div><div class="ivRow"></div><div class="ivLbl">Рюкзак</div><div class="ivGrid"></div></div><div class="ivInfo"></div></div>';
@@ -11298,9 +11354,18 @@ function loop(now){
   libraryMusic();recoverMusic();
   try{if(M&&state!=='menu')updFog(dt);}catch(e){console.error(e);}
   try{draw();if(!fall)recordMoment(now);}catch(e){console.error(e);}
-  try{if(M&&state==='play'){const t0=performance.now();for(const f of M.furn){if(f._c&&f._c.sil)continue;
-    if(TOUCH&&(Math.abs(f.x-cam.x)>W/(2*ZOOM)+4*T+f.w||Math.abs(f.y-cam.y)>H/(2*ZOOM)+5*T+f.h))continue;
-    furnSil(furnCache(f));if(performance.now()-t0>(TOUCH?1:3))break;}}}catch(e){console.error(e);}
+  try{
+    if(M&&state==='play'&&!WARM.f.length){
+      const t0=performance.now(),n=M.furn.length;
+      // Ограничиваем и затраты времени, и число проверок за кадр.
+      for(let j=0;j<Math.min(n,24);j++){
+        const i=(M._silNext||0)%n,f=M.furn[i];M._silNext=i+1;
+        if(f._c&&f._c.sil)continue;
+        if(TOUCH&&(Math.abs(f.x-cam.x)>W/(2*ZOOM)+4*T+f.w||Math.abs(f.y-cam.y)>H/(2*ZOOM)+5*T+f.h))continue;
+        furnSil(warmFurnBase(f));if(performance.now()-t0>(TOUCH?1:2))break;
+      }
+    }
+  }catch(e){console.error(e);}
   try{drawJoy(dt);}catch(e){console.error(e);}
   try{if(frameNo%30===0)warmPlan();warmTick(performance.now()-js0);}catch(e){console.error(e);}
   requestAnimationFrame(loop);}
@@ -16240,11 +16305,36 @@ function drawOpen18(g,f,k,t){const w=f.w,sd=sd18(f),D=f.h*0.55;
       [w*0.14,w*0.86-3].forEach(x=>{g.fillStyle=band(x);g.fillRect(x,top,3,bot-top);});}
     const by=out?yf:yf-lh*Math.sin(phi);woodFill(g,0,by,w,lh*Math.max(0.25,Math.abs(Math.cos(phi))),'#55291a','#2e160a',sd+2,true,0.16);g.fillStyle='rgba(255,225,180,0.3)';g.fillRect(0,by,w,0.7);
     g.fillStyle=brassGrad(g,w/2,by+2,4);g.fillRect(w/2-2.6,by,5.2,Math.max(2,lh*0.8*Math.abs(Math.cos(phi))));}}
+// Прогрев и отрисовка используют одну и ту же закрытую основу.
+function warmFurnBase(f){
+  if(!OPK18[f.k]||!isOpen18(f))return furnCache(f);
+  const s=f.searched,o=f.opened,lk=f.locked;
+  f.searched=f.opened=false;
+  if(f.k==='chest')f.locked=false;
+  try{return furnCache(f);}finally{f.searched=s;f.opened=o;f.locked=lk;}
+}
+// После движения ящика меняется только освещение. Маленький слой с
+// фасадом хранится вместе с мебелью и освобождается при смене комнаты.
+function drawerFace18(g,f,yb,dk){
+  const base=f._c,sd=sd18(f);
+  let face=base.drawer;
+  if(!face||face.sd!==sd){
+    const w=f.k==='desk'?f.w*.32+4:f.w+4;
+    const h=T+6,cv=mkC(Math.ceil(w*FK),Math.ceil(h*FK)),q=cv.getContext('2d');
+    q.scale(cv.width/w,cv.height/h);q.translate(2,T+2);
+    drawOpen18(q,f,1,tNow);
+    face=base.drawer={cv,w,h,sd};
+  }
+  furnPic76(g,face,f.x-2,yb-T-2,dk);
+}
 const drawFurnLit18=drawFurnLit;
 drawFurnLit=function(g,f,t,dk){if(!OPK18[f.k]||!isOpen18(f))return drawFurnLit18(g,f,t,dk);
   const s=f.searched,o=f.opened,lk=f.locked;f.searched=false;f.opened=false;if(f.k==='chest')f.locked=false;
   try{drawFurnLit18(g,f,t,dk);}finally{f.searched=s;f.opened=o;f.locked=lk;}
   const k=f.op18!=null?Math.min(1,(tNow-f.op18)/OPK18[f.k]):1,yb=f.y+f.h;
+  if(k===1&&f._c&&(f.k==='dresser'||f.k==='night'||f.k==='desk'||f.k==='filecab')){
+    drawerFace18(g,f,yb,dk);return;
+  }
   withDark(g,f.x-T*0.9,yb-T*2.3,f.w+T*1.8,T*2.6,dk,q=>{q.save();q.translate(f.x,yb);try{drawOpen18(q,f,k,t);}catch(e){console.error(e);}q.restore();});};
 /* в момент открытия — запускаем анимацию и пыль/искры, звук сундука — свой */
 const searchFurn18=searchFurn;
@@ -16264,13 +16354,20 @@ function slotEl18(z,i){try{if(z==='h'){const s=$('hotbar').querySelectorAll('.sl
 const addItem18=addItem;
 addItem=function(id){const bh=inv.hot.slice(),bb=inv.bag.slice(),ok=addItem18(id);
   if(ok&&PICK18.src&&mode!=='menu'){try{let z=null,i=inv.hot.findIndex((s,j)=>s&&s!==bh[j]);if(i>=0)z='h';else{i=inv.bag.findIndex((s,j)=>s&&s!==bb[j]);if(i>=0)z='b';}
-      if(z){const s=worldToScreen15?worldToScreen15(PICK18.src[0],PICK18.src[1]):worldToScreen(PICK18.src[0],PICK18.src[1]);PICK18.fly.push({id,z,i,x:s[0],y:s[1],t:0,ic:iconCanvas(id),dl:PICK18.fly.length*0.07});}}catch(e){}}
+      if(z){const s=worldToScreen15?worldToScreen15(PICK18.src[0],PICK18.src[1]):worldToScreen(PICK18.src[0],PICK18.src[1]);PICK18.fly.push({id,z,i,x:s[0],y:s[1],t:0,ic:slotIconImage(id),dl:PICK18.fly.length*0.07});}}catch(e){}}
   return ok;};
 const addItemFrom18=addItemFrom;
 addItemFrom=function(it){PICK18.src=[it.x,it.y-(it.onTable?(it.lift||T*0.75):0)-6];try{return addItemFrom18(it);}finally{PICK18.src=null;}};
 function flyDraw18(dt){if(!PICK18.fly.length)return;const g=ctx;g.save();g.setTransform(DPR,0,0,DPR,0,0);
   for(let i=PICK18.fly.length-1;i>=0;i--){const a=PICK18.fly[i];a.t+=dt;const u=(a.t-a.dl)/0.48;if(u<0)continue;const el=slotEl18(a.z,a.i);let tx=W/2,ty=H-40;
-    if(el){const r=el.getBoundingClientRect(),cr=cv.getBoundingClientRect();const q=toLocal(r.left+r.width/2,r.top+r.height/2);tx=q[0];ty=q[1];}
+    if(el){
+      if(a.target!==el||a.w!==W||a.h!==H||a.rot!==ROT){
+        const r=el.getBoundingClientRect();
+        a.pos=toLocal(r.left+r.width/2,r.top+r.height/2);
+        a.target=el;a.w=W;a.h=H;a.rot=ROT;
+      }
+      [tx,ty]=a.pos;
+    }
     if(u>=1){PICK18.fly.splice(i,1);if(el){el.classList.remove('pop18');void el.offsetWidth;el.classList.add('pop18');}continue;}
     const e=1-Math.pow(1-u,3),mx=(a.x+tx)/2,my=Math.min(a.y,ty)-60-Math.abs(tx-a.x)*0.15,x=(1-e)*(1-e)*a.x+2*(1-e)*e*mx+e*e*tx,y=(1-e)*(1-e)*a.y+2*(1-e)*e*my+e*e*ty,sz=(TOUCH?40:46)*(1.15-0.45*e)*(u<0.12?u/0.12:1);
     g.globalAlpha=u>0.85?(1-u)/0.15:1;g.shadowColor='rgba(255,210,130,0.6)';g.shadowBlur=10;g.drawImage(a.ic,x-sz/2,y-sz/2,sz,sz);}
@@ -26443,22 +26540,57 @@ function warmPlan(){/* что понадобится скоро */
 }
 
 /* ---------- картинка комнаты по кусочку: пока игрок идёт, соседняя уже готова ---------- */
-function* roomStaticG(R){stVer(R);const m=M,off=R.off,oy=R.oy,n=RUN.cur,sk=roomSk(),key=sk.toFixed(3)+'|'+(R._stV||0);const ok=()=>M===m&&R.off===off&&R.oy===oy&&m.rooms&&m.rooms.includes(R)&&Math.abs(R.n-RUN.cur)<=1&&!(R._st&&R._stK===key)&&key===roomSk().toFixed(3)+'|'+(R._stV||0);if(!ok())return;
+function* roomStaticG(R,job){
+  stVer(R);
+  const m=M,off=R.off,oy=R.oy,sk=roomSk(),key=sk.toFixed(3)+'|'+(R._stV||0);
+  let ready=null;
+  const ok=()=>R._sg===job&&M===m&&R.off===off&&R.oy===oy&&m.rooms&&m.rooms.includes(R)&&
+    Math.abs(R.n-RUN.cur)<=1&&key===roomSk().toFixed(3)+'|'+(R._stV||0)&&
+    (ready?R._st===ready:!(R._st&&R._stK===key));
+  if(!ok())return;
   const bb=roomBoxL(R),c0=Math.max(0,R.off+bb.x0-1),c1=Math.min(M.w-1,R.off+bb.x1+1),rA=Math.max(0,R.oy+bb.y0-1),rB=Math.min(M.h-1,R.oy+bb.y1+1),cols=c1-c0+1;let sk2=sk;{const ar=cols*(rB-rA+1)*T*T*sk*sk,cap=(TOUCH?3e6:ULT.on?1.25e7:9e6)*(R.skm||1);if(ar>cap)sk2=sk*Math.sqrt(cap/ar);}
   const cv2=mkC(Math.ceil(cols*T*sk2),Math.ceil((rB-rA+1)*T*sk2)),g=cv2.getContext('2d');g.setTransform(sk2,0,0,sk2,-c0*T*sk2,-rA*T*sk2);
-  const step=f=>{const sv=g0,sd=seed;g0=g;try{f();}finally{g0=sv;seed=sd;}};let k=0;const part=function*(L,f,by){for(let i=0;i<L.length;i+=by){step(()=>{for(let j=i;j<Math.min(L.length,i+by);j++)f(L[j]);});poke(cv2);yield;if(!ok())return 1;}return 0;};
-  for(let y=rA;y<=rB;y++){step(()=>drawTilesR(g,R,c0,c1,y,y));if(++k%2===0){poke(cv2);yield;if(!ok())return;}}
+  try{
+  const step=f=>{const sv=g0,sd=seed;g0=g;try{f();}finally{g0=sv;seed=sd;}};let k=0;const part=function*(L,f,by){for(let i=0;i<L.length;i+=by){step(()=>{for(let j=i;j<Math.min(L.length,i+by);j++)f(L[j]);});if(!job.now)poke(cv2);yield;if(!ok())return 1;}return 0;};
+  for(let y=rA;y<=rB;y++){step(()=>drawTilesR(g,R,c0,c1,y,y));if(++k%2===0){if(!job.now)poke(cv2);yield;if(!ok())return;}}
   if(yield*part(R.decor,d=>drawDecor(g,d),2))return;if(yield*part(R.wall,w=>drawWallDeco(g,w),2))return;
   if(yield*part(R.doors,d=>{if(d.o==='n'){if(d.vexit!=='S'||d.side)drawDoorNBack(g,d,R.style);}else drawDoorV(g,d,0,R.style);},1))return;
   step(()=>{if(R.entryDoor){const d=R.entryDoor;if(d.o==='v')drawDoorV(g,d,0,R.prevStyle||R.style);else if(d.vexit==='S')drawDoorNBack(g,d,{wall:R.style.wall,floor:(R.prevStyle||R.style).floor});}});
   if(yield*part(R.furn,f=>{if(f.k!=='plant')furnShadow(g,f,true);else softShadow(g,f.x+f.w/2+3,f.y+f.h,f.w*.6,6,.5);},4))return;
+  // Отдаём фон до подготовки мебели. Если дверь уже открылась, можно
+  // показать исходный холст без срочной копии всей комнаты.
+  const up=job.now?cv2:yield*stUp76(cv2,ok,job);
+  if(!up)return;
+  if(up!==cv2)cv2.width=0;
+  for(const w of R.wall)if(w.off16)w.pt74=1;
+  ready=R._st={cv:up,lc0:c0-R.off,lr0:rA-R.oy,cols,rows:rB-rA+1,sk:sk2};
+  R._stK=key;
+  yield;if(!ok())return;
   if(yield*part(R.wall.filter(w=>w.k==='cxdoor'&&!w._c),w=>{/* двери коридора: снимок каждой заранее */const z=mkC(2,2).getContext('2d');z.translate(w.x,w.y);try{CXW.cxdoor.d(z,w,0,0);if(w._c)poke(w._c);}catch(e){}},1))return;
-  if(yield*part(R.furn,f=>{const c=furnCache(f);if(c&&c.cv)poke(furnSil(c));},1))return;
-  poke(cv2);yield;yield*sheet76(R,ok);if(!ok())return;const up=yield*stUp76(cv2,ok);if(!up)return;for(const w of R.wall)if(w.off16)w.pt74=1;R._sg=null;R._st={cv:up,lc0:c0-R.off,lr0:rA-R.oy,cols,rows:rB-rA+1,sk:sk2};R._stK=key;}
-const roomOk=R=>!!(R._st&&R._stK===roomSk().toFixed(3)+'|'+(R._stV||0));
-function warmRoom(R){stVer(R);if(roomOk(R)||R._sg)return;const it=R._sg=roomStaticG(R);WARM.f.push({key:'комната '+R.n,g:()=>it});}
-/* картинка нужна прямо сейчас: доделываем начатое, а не рисуем с нуля */
-function roomPre(R){const it=R._sg;if(!it)return null;R._sg=null;if(!roomOk(R))while(!it.next().done);return roomOk(R)?R._st:null;}
+  if(yield*part(R.furn,f=>{const c=warmFurnBase(f);if(c&&c.cv)poke(furnSil(c));},1))return;
+  yield*sheet76(R,ok);
+  }finally{if(ready?.cv!==cv2&&cv2.width)cv2.width=0;}
+}
+const roomOk=R=>!!(R._st&&R._st.cv.width&&R._stK===roomSk().toFixed(3)+'|'+(R._stV||0));
+function warmRoom(R){
+  stVer(R);
+  if(roomOk(R)||R._sg&&R._sg.map===M)return;
+  if(R._sg)R._sg.return();
+  const it=(function*(){
+    try{if(R._sg===it&&it.map===M)yield*roomStaticG(R,it);}
+    finally{if(R._sg===it)R._sg=null;it.map=null;}
+  })();
+  it.map=M;R._sg=it;
+  WARM.f.push({key:'комната '+R.n,g:()=>it});
+}
+function roomPre(R){
+  const it=R._sg;if(!it)return null;
+  if(!roomOk(R)){
+    it.now=true;
+    while(!roomOk(R)&&!it.next().done){}
+  }
+  return roomOk(R)?R._st:null;
+}
 function roomHid(R,b,vx,vy,vx2,vy2){if(R.n===RUN.cur||!fogA||!M.rid||ADM.nofog||ADM.bright||roomOk(R))return false;const w=M.w,n=R.n,D=M.rid,x0=Math.max(0,R.off+b.x0-1,Math.floor(vx/T)),x1=Math.min(w-1,R.off+b.x1+1,Math.floor(vx2/T)),y0=Math.max(0,R.oy+b.y0-1,Math.floor(vy/T)),y1=Math.min(M.h-1,R.oy+b.y1+1,Math.floor(vy2/T));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*w+x;if(fogA[i]<.995&&(D[i]===n||M.g[y][x]!=='.'&&(D[i+w]===n||D[i+w*2]===n)))return false;}return true;}
 /* лопнула лампочка: дорисовываем один битый плафон, а не всю комнату заново */
@@ -26722,7 +26854,19 @@ function furnPic76(g,c,x,y,dk){const a=c.at,w=c.cv.width,h=c.cv.height;if(a&&a.s
   /* вещь почти неподвижна: свечение под ней дышит медленно, хватает двенадцати рисунков в секунду */const n=Math.round(t*12);return losAlpha15(g,X,Y,()=>live76(g,box76(it,'в'),X-26,Y-l-32,X+26,Y+12,q=>{const L=LOS15,e=L.ent,w=L.wo;L.ent=L.wo=false;try{_i(q,it,n/12);}finally{L.ent=e;L.wo=w;}},it.id+'|'+l+'|'+(it.a||0)+'|'+n+'|'+X.toFixed(1)+'|'+Y.toFixed(1)));};}
 
 /* ---------- картинка комнаты: рисует процессор, видеочипу отдаём готовое полосами ---------- */
-function* stUp76(c,ok){const w=c.width,h=c.height,s=mkG(w,h),g=s.getContext('2d'),q=c.getContext('2d'),B=Math.max(64,Math.floor(3e5/w));for(let y=0;y<h;y+=B){const n=Math.min(B,h-y);g.putImageData(q.getImageData(0,y,w,n),0,y);yield;if(ok&&!ok()){c.width=0;return null;}}c.width=c.height=0;return s;}
+function* stUp76(c,ok,job){
+  const w=c.width,h=c.height,s=mkG(w,h),g=s.getContext('2d'),B=Math.max(32,Math.floor(3e5/w));
+  let done=false;
+  try{
+    for(let y=0;y<h;y+=B){
+      if(job.now)return c;
+      const n=Math.min(B,h-y);
+      g.drawImage(c,0,y,w,n,0,y,w,n);
+      yield;if(!ok())return null;
+    }
+    done=true;return s;
+  }finally{if(!done)s.width=0;}
+}
 function stNow76(c){const s=mkG(c.width,c.height);s.getContext('2d').drawImage(c,0,0);return s;}
 
 /* ---------- джойстик: холст размером с сам джойстик, по экрану его двигает стиль ---------- */
@@ -31663,7 +31807,7 @@ function menuHeal130(){for(const r of MN130){const L=r.deref();if(!L||!L.c){if(!
 const GP130={m:null,q:null,n:0,cur:-1,at:0,t:0,bad:0};
 function gpuOk130(c,x,y){try{const q=GP130.q||(GP130.q=mkC(1,1)),g=q.getContext('2d');g.clearRect(0,0,1,1);g.drawImage(c,x,y,1,1,0,0,1,1);return g.getImageData(0,0,1,1).data[3]>40;}catch(e){return true;}}
 function gpuMark130(){const c=GP130.m=mkG(16,16),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,16,16);}
-function gpuHeal130(why){GP130.n++;GP130.why=why;const S=new Set([...(M&&M.rooms||[]),...(RUN.rooms||[])]);
+function gpuHeal130(why){slotIcons.clear();GP130.n++;GP130.why=why;const S=new Set([...(M&&M.rooms||[]),...(RUN.rooms||[])]);
  for(const R of S){if(!R)continue;if(R._st){cut130(R._st.cv);R._st=null;}R._stK='';R._sg=null;R._p130=null;R._w130=null;if(R._sh76){cut130(R._sh76);R._sh76=null;}for(const f of R.furn||[])if(f._c)f._c.at=null;}
  cut130(AT76.c);AT76.c=null;AT76.v++;AT76.off=0;AT76.x=AT76.y=AT76.h=0;lmKey='';ppKey='';SH76=null;LOS15.dirty=true;LOS15.snap=true;
  try{for(const s of TS79.values())cut130(s.c);TS79.clear();WARM.done.delete('щупальца');}catch(e){}
