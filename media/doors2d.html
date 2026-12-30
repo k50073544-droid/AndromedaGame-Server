@@ -1603,7 +1603,12 @@ addEventListener('message',e=>{
  if(e.source!==parent||parent===window)return;
  const d=e.data||{};
  if(d.type==='hotel-history'){
-   if(d.rows)historyRows=d.rows;historyFailed=!!d.failed;
+   if(d.rows){
+    historyRows=d.rows;
+    // Учитываем и старые смерти из личного журнала, когда эти три дела были закрыты.
+    for(const row of historyRows)if(KIND139[row.src])learnCase(row.src,1);
+   }
+   historyFailed=!!d.failed;
    if(files.open&&files.page==='diary')diary();
  }
  if(d.type!=='hotel-pages')return;
@@ -24479,7 +24484,16 @@ function caseMet(id){return !!(files.progress[id]&1)||files.admin;}
 /* встреча: монстр был рядом и на виду. Умирать для этого не нужно */
 {const seen={};let wt=0;const on=(x,y,m)=>{const p=worldToScreen(x,y);return p[0]>-m&&p[0]<W+m&&p[1]>-m&&p[1]<H+m&&fogAt(x,y)<.5;},
   met=(id,ok,need)=>{if(files.progress[id]&1)return;seen[id]=ok?(seen[id]||0)+.25:0;if(seen[id]>=need)learnCase(id,1);};
- CX.ticks.push(dt=>{wt+=dt;if(wt<.25)return;wt=0;if(mode!=='run'||state!=='play'||CX.pocket||CX.sew)return;
+ CX.ticks.push(dt=>{
+  if(mode!=='run'||state!=='play'||CX.pocket||CX.sew)return;
+  // Хэйл успевает пересечь экран между двумя обычными проверками архива.
+  if(!MP.ghost)for(const m of MON.list){
+   const id=m.v;
+   if(!KIND139[id]||m.dead||m.fake||(files.progress[id]&1))continue;
+   const visiblePhase=id==='necro' ? ['come','spot','hunt','siege','maul'].includes(m.ph) : m.ph==='run';
+   if(visiblePhase&&on(m.x,m.y,60))learnCase(id,1);
+  }
+  wt+=dt;if(wt<.25)return;wt=0;
   for(const k of['rush','ambush','shush','clock','shadow'])met(k,MON.list.some(m=>(m.v||m.k)===k&&!m.dead&&(m.x==null||on(m.x,m.y,60))),k==='rush'||k==='ambush'?.5:.75);
   met('boss',chRunning()&&!!CH.boss&&on(CH.boss.x,CH.boss.y,90),.75);met('queen',!!QU&&!QU.gone&&on(QU.x,QU.y,20),.75);
   const R=bqRoom(),h=R&&R.gala&&R.gala.hunter;met('hunter',!!h&&!R.gala.dead&&bellShown(R.gala)&&on(bqX(R,h.x),bqY(R,h.y),60),.75);});
@@ -33183,7 +33197,10 @@ function kill139(m,wardrobe=null){m.ph='leave';m.t=0;leave139(m);kill141(wardrob
 function leave139(m){const R=RUN.rooms[rm139(m.x,m.y)]||RUN.rooms[RUN.cur],d=R&&R.exitDoor;let q=null;if(d&&d.x!=null)q=doorC(d);else if(R&&R.entryDoor&&R.entryDoor.x!=null)q=doorC(R.entryDoor);m.way=q?way139(m,q[0],q[1]):[[m.x+300,m.y]];}
 
 /* ---------- мини-игра: удержать круг ---------- */
-function siege139(m,f){m.ph='siege';m.t=0;m.f=f;m.x=f.x+f.w/2;m.y=f.y+f.h+12;m.vx=0;m.vy=-1;MON.flick=0;P.moving=false;joy.id=null;joy.dx=joy.dy=0;for(const k in keys)keys[k]=false;
+function siege139(m,f){
+ // Изнутри шкафа игрок видит Некрозиса даже в полной темноте.
+ if(mode==='run'&&!MP.ghost)learnCase('necro',1);
+ m.ph='siege';m.t=0;m.f=f;m.x=f.x+f.w/2;m.y=f.y+f.h+12;m.vx=0;m.vy=-1;MON.flick=0;P.moving=false;joy.id=null;joy.dx=joy.dy=0;for(const k in keys)keys[k]=false;
  N139.g={m,f,t:0,x:0,y:-46,vx:0,vy:0,kx:0,ky:0,bar:1,vis:1,nx:N139.intro+.15,tw:0,mx:0,my:0,in:0,sh:0,sx:0,sy:0,sd:Math.random()*99,n:0,kick:0};document.body.classList.add('n139');mus139(m.mp?Math.max(0,clk12()-m.T):0);}
 const u139=()=>Math.max(.62,Math.min(W,H)/720);
 /* Правила сняты покадрово с образца (45 с видео): удар каждые 1,4–2,4 с в долю музыки, примерно каждый пятый — двойной; удар отшвыривает круг
@@ -33429,14 +33446,9 @@ for(const k of ['dart','fume','necro'])JSF[k]=function(g,S,t,u,pass){
  return _s.apply(this,arguments);
 };
  const _p=casePortrait;casePortrait=function(c,id){if(!KIND139[id])return _p(c,id);_p(c,id);if(!N139.ok)load139().then(()=>{if(c.isConnected)_p(c,id);}).catch(()=>{});};}
-/* ---------- досье: стоят рядом со Шквалом и Маятником, но дела закрыты, пока монстров проверяют ---------- */
+/* ---------- досье рядом со Шквалом и Маятником ---------- */
 for(const k in KIND139)caseNames[k]=KIND139[k].n;caseIds.splice(caseIds.indexOf('ambush')+1,0,'dart','fume','necro');
 DEATH.dart=['Хэйл пронёсся сквозь тебя','Он втрое быстрее Шквала. Свет замигал — прячься сразу, а не когда услышишь крик.'];DEATH.fume=['Абандемор дополз до тебя','Он медленный, но за ним остаётся дым. Пережди в укрытии и не выходи в дым.'];DEATH.necro=['Некрозис нашёл тебя','Свет мигал, а потом стало тихо? Он уже идёт. Спасает только шкаф, под кроватью найдёт. Держи круг в центре, пока он не уйдёт.'];
-/* пока троих проверяют, дело видят только администраторы: карточка, записи и редактор те же, что у остальных. Игрокам — «Дело закрыто» */
-{const T1=id=>!!KIND139[id],_pc=pageCount;pageCount=function(id){return T1(id)&&!files.admin?0:_pc(id);};const _pk=pageKnown;pageKnown=function(id,n){return T1(id)?!!files.admin:_pk(id,n);};const _lc=learnCase;learnCase=function(id,b){if(T1(id))return;return _lc(id,b);};
- const _rc=caseRecord;caseRecord=function(id){if(!T1(id)||files.admin)return _rc(id);const num=caseIds.indexOf(id),code=String(num+1).padStart(2,'0'),l=$('caseLeft'),r=$('caseRight');l.innerHTML=caseHeader('Досье',code)+'<div class="caseEmpty big"><b>?</b>Дело закрыто.</div>'+caseNav(caseBtn('index','← Архив'),fall?caseBtn('run','Итоги забега'):'');r.classList.remove('gone');r.innerHTML=caseHeader('Записи отеля','Дело № '+code)+'<div class="caseEmpty big"><b>✦</b>Опечатано</div>'+caseNav('<small>Материалов пока нет</small>',caseBtn(caseIds[(num+1)%caseIds.length],'Дальше →'));};
-
- /* «Все постояльцы» считает только тех, кого можно встретить */const q=DEEDS.find(d=>d.id==='mon');if(q)q.f=()=>{const L=caseIds.filter(id=>!T1(id));return dCnt(L,dMet)/L.length;};}
 /* ---------- админка ---------- */
 {const _a=admAct;admAct=function(a){if(!/^n139_/.test(a))return _a.apply(this,arguments);if(!isAdmin)return;const k=a.slice(5);call139(k==='siege'?'necro':k,k==='siege');};}
 
