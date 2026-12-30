@@ -5206,7 +5206,11 @@ function adminNextRoom(){if(mode!=='run'||state!=='play')return;hotelPractice();
   if(d.o==='v'){P.x=(d.x+1.7)*T;P.y=(d.y+0.55)*T;}
   else if(d.vexit==='N'){P.x=(d.x+0.5)*T;P.y=(d.y-1.6)*T;}
   else{P.x=(d.x+0.5)*T;P.y=(d.y+1.7)*T;}
-  runTick();runTick();freeNear(P.x,P.y);}
+  // При перемотке админка очищает монстров после каждого шага. Дождёмся последнего.
+  MON.adminStep=true;
+  try{runTick();runTick();freeNear(P.x,P.y);}finally{MON.adminStep=false;}
+  if(MON.pending96&&MON.pending96.n!==RUN.cur)MON.pending96=null;
+}
 /* ---------- статичный слой комнаты: только свои клетки, узор пола по локальным координатам ---------- */
 /* размер картинки не зависит от подстройки чёткости, иначе все комнаты рисовались бы заново */
 // Смена качества эффектов не должна сбрасывать готовый фон у самой двери.
@@ -6969,7 +6973,9 @@ function admGo(n){if(!admNeedRun())return;hotelPractice();n=Math.max(1,Math.min(
   if(n<RUN.cur){startRun();}
   let g=0;while(RUN.cur<n&&g++<600){adminNextRoom();MON.list=[];}
   try{chReset();musStop(0.2);document.body.classList.remove('cine');const B=RUN.boss;if(B&&RUN.cur>B.c)CH.st='done';}catch(e){}
-  MON.list=[];MON.flick=0;MON.green=0;toast('Дверь '+pad3(RUN.cur)+' · '+(RNAME[RUN.rooms[RUN.cur].type]||''),1800);}
+  MON.list=[];MON.flick=0;MON.green=0;
+  afterJump139(RUN.rooms[RUN.cur]);
+  toast('Дверь '+pad3(RUN.cur)+' · '+(RNAME[RUN.rooms[RUN.cur].type]||''),1800);}
 function admPuz(st){if(!admNeedRun())return;let g=0;do{adminNextRoom();MON.list=[];g++;}while(g<90&&RUN.rooms[RUN.cur]&&!RUN.rooms[RUN.cur].final&&RUN.rooms[RUN.cur].exitDoor&&RUN.rooms[RUN.cur].exitDoor.st0!==st);
   try{chReset();}catch(e){}const R=RUN.rooms[RUN.cur];toast(R&&R.exitDoor&&R.exitDoor.st0===st?'Нашлась: '+(EXN[st]||st):'Такой головоломки дальше нет',1800);}
 function admSolve(R){if(!R)return'';const d=R.exitDoor;let h='';
@@ -7033,7 +7039,13 @@ function admAct(a){const R=admCur();
   if(a.startsWith('g_')){const k=a.slice(2);const B=RUN.boss;
     const tg=k==='ch'?(B&&B.c):k==='win'?(B&&B.post):k==='50'?50:+k;if(mode==='run'&&tg&&RUN.cur>=tg&&k!=='1'&&k!=='10'&&k!=='25'&&k!=='49'&&k!=='99')startRun();
     if(k==='ch'){adminToChase();}else if(k==='win'){adminToWindow();}else if(k==='50'){monAdm('m_t_biglib');}else admGo(+k);renderAdm();return;}
-  if(a==='next'||a==='next5'||a==='next10'){if(!admNeedRun())return;const n=a==='next'?1:a==='next5'?5:10;for(let i=0;i<n;i++){adminNextRoom();MON.list=[];}renderAdm();return;}
+  if(a==='next'||a==='next5'||a==='next10'){if(!admNeedRun())return;const n=a==='next'?1:a==='next5'?5:10;
+    if(run11()&&!CX.on)admGo(RUN.cur+n);
+    else{
+      for(let i=0;i<n;i++){adminNextRoom();MON.list=[];}
+      if(MON.pending96)tryGuaranteed139();
+    }
+    renderAdm();return;}
   if(a.startsWith('pz_')){admPuz(a.slice(3));renderAdm();return;}
   if(a.startsWith('rt_')){if(!admNeedRun())return;adminRoomType(a.slice(3));renderAdm();return;}
   if(a==='run'){startRun();hotelPractice();renderAdm();return;}
@@ -7173,7 +7185,8 @@ function monEnter(R){
   if(R?.gala){bqEnter(R);return;}
   if(mode!=='run'||!R||R.n<5||R.final||R.type==='biglib'||R.type==='lobby'||chaseZone(R.n))return;
   if(necroDoor139(R.n)){
-    MON.pending96=R;tryGuaranteed139();
+    MON.pending96=R;
+    if(!MON.adminStep)tryGuaranteed139();
     return;
   }
   MON.since++;if(monBusy())return;
@@ -30325,7 +30338,11 @@ function mpAltarOne(pid,n){const R=MP.all[n],s=R&&mpNiche(R);if(!s)return false;
 
 /* ---------- админка ведёт всю команду, а не одного ---------- */
 {const _j=jump11;jump11=function(n,say){if(!run12())return _j(n,say);const R=MP.all[n]||n>MP.len&&(mpGrow(n),MP.all[n]);if(!R)return false;mpTx({e:'jmp',n});return jmp12(_j,n,say);};
- const jmp12=(f,n,say)=>{MP.gate=0;gw12=null;gt12=0;MP.big12=null;const r=f(n,say);if(r){MP.top=n;const Q=MP.all[n];if(!MP.ghost){if(Q.type==='biglib'&&!Q.lc)LCUT.pend=Q;if(Q.gala)bqEnterMp(Q);}if(!MP.ghost){P.x+=mpIdx()*15;freeNear(P.x,P.y);cam.x=P.x;}RUN.best=Math.max(RUN.best||0,n);}return r;};
+ const jmp12=(f,n,say)=>{MP.gate=0;gw12=null;gt12=0;MP.big12=null;const r=f(n,say);if(r){MP.top=n;const Q=MP.all[n];if(!MP.ghost){if(Q.type==='biglib'&&!Q.lc)LCUT.pend=Q;if(Q.gala)bqEnterMp(Q);}if(!MP.ghost){P.x+=mpIdx()*15;freeNear(P.x,P.y);cam.x=P.x;}RUN.best=Math.max(RUN.best||0,n);
+   afterJump139(Q);
+  }
+  return r;
+ };
  MP.ev.jmp=(d,R)=>{if(MP.end||MP.going)return;if(CX.pocket||CX.sew)return;if(RD.on&&typeof stop8==='function')stop8(1);if(!run12())return;if(d.n>MP.len)mpGrow(d.n);jmp12(_j,d.n,0);if(d.c==='post'){chReset();CH.st='post';}else if(d.c==='idle')chReset();toast(R.name+' ведёт всех: '+(CX.on?'Комплекс ':'комната ')+pad3(d.n),2000);};
  const tell=(c,f)=>function(){const r=f.apply(this,arguments);if(run12())mpTx({e:'jc',c});return r;};adminToWindow=tell('post',adminToWindow);adminToChase=tell('idle',adminToChase);MP.ev.jc=d=>{if(!run12())return;chReset();if(d.c==='post')CH.st='post';};}
 
@@ -33110,6 +33127,11 @@ function puffs139(dt){tick144(dt);for(const p of N139.puffs){p.t+=dt;p.a+=p.s*dt
 function necroDoor139(n){return n===96&&!CX.on;}
 function activeNecro139(){return MON.list.some(m=>m.k==='necro'&&!m.dead&&m.ph!=='leave');}
 function holdNecroExit139(d){return !!d.necroExit&&(!!MON.pending96||activeNecro139());}
+// Телепорт помечает комнату посещённой. В коопе один общий вызов делает ведущий.
+function afterJump139(R){
+ MON.pending96=R&&necroDoor139(R.n)&&(!MP.run||mpHost())?R:null;
+ if(MON.pending96)tryGuaranteed139();
+}
 function tryGuaranteed139(){
  const R=MON.pending96;
  if(!R||CX.on||mode!=='run'||activeNecro139()||(MP.run&&(!mpHost()||MP.end))){MON.pending96=null;return;}
