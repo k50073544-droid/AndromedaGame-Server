@@ -33167,15 +33167,18 @@ function spawnWave139(k,R,o){
 }
 
 /* ---------- призыв ---------- */
+function summonError139(e){
+ console.error(e);
+ if(isAdmin)toast('Не удалось вызвать монстра. Попробуй ещё раз',2600);
+}
 function call139(v,near){if(MP.st!=='off'){toast('Новых монстров пока проверяем только в одиночном забеге',2200);return;}if(!admNeedRun())return;if(CX.pocket||CX.sew||CX.script||bqRoom()||chRunning()){toast('Здесь не получится. Позови в обычной комнате',2200);return;}if(monBusy()&&v!=='heart'){toast('Сначала дождись, пока уйдёт прошлый монстр');return;}if(CX.on&&v==='necro'&&!roomHasWardrobe(RUN.rooms[RUN.cur])){toast('В этой комнате нет шкафа, от Некрозиса не спастись. Позови в другой',2400);return;}
- if(!N139.ok)toast('Загружаю нового монстра…',1500);
  const track=v==='necro'?rollTrack139():0,extra=primeTrack139(track,true);
  Promise.all([load139(),near&&extra?.ready]).then(()=>{snd139();if(mode!=='run'||state!=='play'||monBusy()&&v!=='heart')return;
   if(v==='heart'){N139.h={w:.3};return;}
   if(v!=='necro'){const hs=hideDist(),wn=Math.max(3.8,Math.min(7.5,2.9+(hs==null?320:hs)/100));MON.list.push({k:'rush',v,big:true,g125:1,fc:1,ph:'wait',t:0,delay:.2,warn:wn,passes:1,pass:0,x:-1e9,y:0,dir:1,spd:660*waveSpeed139(v)*(md('g5')?2:1),hit:false,x2:0});MON.since=0;return;}
   const m=makeNecro139(track);
   if(near){let f=null,b=1e9;for(const q of M.furn)if(q.k==='wardrobe'&&!q.jackNow&&q.room&&q.room.n===RUN.cur){const d=Math.hypot(q.x+q.w/2-P.x,q.y+q.h-P.y);if(d<b){b=d;f=q;}}if(!f){toast('В этой комнате нет шкафа. Открой другую',2200);return;}P.x=f.x+f.w/2;P.y=f.y+f.h+16;P.face='up';P.hidden=f;P.moving=false;MON.list.push(m);siege139(m,f);return;}
-  MON.list.push(m);MON.since=0;}).catch(e=>{console.error(e);toast('Не удалось загрузить монстра: '+e.message,2600);});}
+  MON.list.push(m);MON.since=0;}).catch(summonError139);}
 
 /* ---------- Некрозис ---------- */
 const tl139=(x,y)=>[Math.floor(x/T),Math.floor(y/T)],rm139=(x,y)=>{const q=tl139(x,y),v=M.rid&&M.rid[q[1]*M.w+q[0]];return v==null?-1:v;};
@@ -33517,7 +33520,7 @@ function start141(v){if(!run12()||chz12()||CX.pocket||CX.sew||CX.script||bqRoom(
  const track=v==='necro'||v==='siege'?rollTrack139():0;
  primeTrack139(track,true);mpTx({e:'n1pre',track});N141.nx=v;load139().then(()=>{snd139();gameLater(()=>{N141.nx=null;if(!run12()||monBusy())return;
   if(v==='dart'||v==='fume'){spawnWave139(v,R,{force:true,now:true});return;}
-  const o={e:'n1',track,id:MP.me+'.n'+Math.floor(Math.random()*1e6),n,T:clk12()+.2-(v==='siege'?22:0)};mpTx(o);MP.ev.n1(o);},2200);}).catch(e=>{N141.nx=null;toast('Не удалось загрузить монстра',2000);});}
+  const o={e:'n1',track,id:MP.me+'.n'+Math.floor(Math.random()*1e6),n,T:clk12()+.2-(v==='siege'?22:0)};mpTx(o);MP.ev.n1(o);},2200);}).catch(e=>{N141.nx=null;summonError139(e);});}
 MP.ev.n1=d=>{if(!run141()||MON.list.some(m=>m.id===d.id))return;primeTrack139(d.track);load139().then(()=>snd139()).catch(()=>{});MON.list=MON.list.filter(m=>!m.big);MON.list.push({...makeNecro139(d.track),mp:1,id:d.id,n:d.n,T0:d.T});MON.lastK.necro=d.n;MON.since=0;};
 {const _m=MP.ev.ml;MP.ev.ml=function(d,R){if(d.c)MON.list=MON.list.filter(m=>!m.mp);return _m(d,R);};}
 /* ---------- ход монстра ---------- */
