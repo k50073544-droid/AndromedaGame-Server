@@ -2678,6 +2678,7 @@ const CODE_SYMS=['▲','●','◆','★','■','✚'];
 function pickType(n,side){
   if(n===1)return'lobby';if(n===50)return'biglib';if(n>=RUN.last)return'final';
   if(RUN.force&&RUN.force.n===n&&(side==='W'||!side||VTYPE[RUN.force.type]))return RUN.force.type;
+  if(necroDoor139(n))return'closets';
   {const ct=chaseType(n);if(ct)return ct;}
   const W=Object.assign({},TYPE_W);for(const k in TYPE_MIN)if(n<TYPE_MIN[k])W[k]=0;
   if(side&&side!=='W')for(const k in W)if(!VTYPE[k])W[k]=0;
@@ -5049,7 +5050,9 @@ function placeOK(R,n){const fl=R.gset;
 function placeRoom(R,ent){const E=R.ent;
   if(R.n===1){R.gx=0;R.gy=0;}else{R.gx=ent.gx-E.x;R.gy=ent.gy-E.y;}
   R.gset=roomFloorG(R);R._exp=null;}
-function doorsGlobal(R){R.doors.forEach(d=>{d.gx=R.gx+d.lx;d.gy=R.gy+d.ly;});}
+function doorsGlobal(R){
+  if(necroDoor139(R.n)){R._be=0;R.exitDoor.necroExit=true;}
+  R.doors.forEach(d=>{d.gx=R.gx+d.lx;d.gy=R.gy+d.ly;});}
 /* ---------- генерация комнаты ---------- */
 function genRoom(n,ent){
   srand(hash3(RUN.seed,n,7777));for(let q=0;q<3;q++)rnd();
@@ -5069,6 +5072,7 @@ function genRoom(n,ent){
     if(!C.R.exS){C.fail=true;continue;}
     let ok=false;try{ok=finishRoom(C);}catch(e){console.error(e);}
     if(!ok){if(C.tooSmall&&++nSmall>=4&&!['lobby','biglib','final','antelib','suites'].includes(type)&&!CHASE_T[type])type='suites';continue;}
+    if(necroDoor139(n)&&C.R.furn.filter(f=>f.k==='wardrobe'&&!inSide(C,f)).length<2)continue;
     const R=C.R;placeRoom(R,ent);if(!placeOK(R,n))continue;
     RUN.types[n]=type;
     R.furn.forEach(o=>{o.lx=o.x;delete o.mg;delete o.nochk;delete o.multi;});R.wall.forEach(o=>{o.room=R;});
@@ -5094,6 +5098,7 @@ function simpleRoom(n,ent){
   const R={n,type:'hall',style:{wall:'ochre',floor:'wood'},rects:[[1,y0,iw,y0+2]],doors:[],furn:[],items:[],stars:[],wall:[],decor:[],dark:false,final:false,side:[],starSpots:[],iw,bw:iw+1,y0,y1:y0+2,eY:v?(ent.side==='S'?y0+2:y0):eY,xY:v?y0+1:eY};
   R.ent=v?{side:ent.side,x:2,y:ent.side==='S'?y0+4:y0-1}:{side:'W',x:0,y:eY};if(v&&ent.side==='S'){R.rects.push([2,y0+3,2,y0+3]);R.pass=[[2,y0+3]];}
   R.exS='E';R.xX=R.bw;R.xDY=R.xY;
+  if(necroDoor139(n))for(const x of [3.1,5.2])R.furn.push(F('wardrobe',x,y0,1.6,.6,{room:R,lx:x*T}));
   R.exitDoor=mkDoor(R.bw,R.xY,'v','free',{num:pad3(n+1)});R.doors.push(R.exitDoor);R.wall.push({k:'sconce',lx:2*T+T/2,x:0,y:(y0-1)*T,room:R},{k:'sconce',lx:4*T+T/2,x:0,y:(y0-1)*T,room:R});return R;}
 function ensureRoom(n){if(n<1||n>RUN.last||RUN.rooms[n])return;const p=n>1?RUN.rooms[n-1]:null;let ent;
   if(!p)ent={side:'W',eY:7,gx:0,gy:0};
@@ -6997,7 +7002,7 @@ function renderAdm(){const el=$('adm');if(!el)return;const tab=ADMS.tab,R=admCur
      +'<h5>ЗДОРОВЬЕ</h5><div class="arow">'+admB('m_heal','❤ Полное')+admB('m_dmg','− 25 ❤')+admB('m_die','💀 Смерть')+'</div>'
      +'<h5>РЮКЗАК</h5><div class="arow">'+admB('clear','🗑 Очистить всё')+'</div>';}
   else if(tab==='mon'){
-    h+='<h5>ПОЗВАТЬ</h5><div class="agrid">'+[['m_rush','💨 Шквал'],['m_ambush','🟢 Маятник'],['m_shush','👀 Шушук'],['m_clock','🕰 Часовщик'],['m_shadow','👤 Отражение'],['m_spider','🕷 Клуберт'],['m_jack','🚪 Занято'],['m_mimic','🧰 Кусака']].map(m=>admB(m[0],m[1])).join('')+'</div><h5>НОВЫЕ · ПРОВЕРКА</h5><div class="agrid">'+[['n139_dart','🔵 Хэйл'],['n139_fume','🔴 Абандемор'],['n139_necro','🟣 Некрозис'],['n139_siege','🎯 Сразу мини-игра'],['n139_heart','💓 Сердце']].map(m=>admB(m[0],m[1])).join('')+'</div>'
+    h+='<h5>ПОЗВАТЬ</h5><div class="agrid">'+[['m_rush','💨 Шквал'],['m_ambush','🟢 Маятник'],['m_shush','👀 Шушук'],['m_clock','🕰 Часовщик'],['m_shadow','👤 Отражение'],['m_spider','🕷 Клуберт'],['m_jack','🚪 Занято'],['m_mimic','🧰 Кусака']].map(m=>admB(m[0],m[1])).join('')+'</div><h5>НОВЫЕ МОНСТРЫ</h5><div class="agrid">'+[['n139_dart','🔵 Хэйл'],['n139_fume','🔴 Абандемор'],['n139_necro','🟣 Некрозис'],['n139_siege','🎯 Сразу мини-игра'],['n139_heart','💓 Сердце']].map(m=>admB(m[0],m[1])).join('')+'</div>'
      +'<div class="arow">'+admB('killmon','✖ Убрать монстров')+admB('m_dark','🌑 Погасить свет')+'</div>'
      +'<h5>ПОГОНЯ (МОРОК)</h5><div class="arow">'+admB('m_chase','🐙 К погоне')+admB('m_window','🪟 К окну')+admB('m_two','2-я погоня: '+(B&&B.two?'да':'нет'),B&&B.two)+admB('m_skip','⏹ Стоп')+'</div>'
      +(mode==='run'&&B?'<div class="ainfo">Коридор '+pad3(B.c)+' · погоня до '+pad3(B.c+B.k1)+' · окно '+pad3(B.post)+(B.two?' · вторая до '+pad3(B.end2):'')+' · сейчас: '+CH.st+'</div>':'');}
@@ -7148,7 +7153,7 @@ const MSPAWN={
 };
 const MHINT={rush:'Свет мигает и гудит… ПРЯЧЬСЯ в шкаф или под кровать!',ambush:'Свет мигает, гул сильнее обычного… прячься и не выходи раньше времени!',
   shush:'«Пс-с!» — повернись к Шушуку лицом!',clock:'Часы затикали… когда пробьют — ЗАМРИ!',shadow:'За тобой идёт твоё Отражение… не стой на месте!'};
-function monReset(){MON.list=[];MON.since=0;MON.lastK={};MON.shT=10;MON.hideT=0;MON.hideW=false;MON.flick=0;MON.green=0;MON.dim=0;MON.fx=[];MON.anim=[];MON.force={};rumble(0);}
+function monReset(){MON.pending96=null;MON.list=[];MON.since=0;MON.lastK={};MON.shT=10;MON.hideT=0;MON.hideW=false;MON.flick=0;MON.green=0;MON.dim=0;MON.fx=[];MON.anim=[];MON.force={};rumble(0);}
 function monBusy(){return MON.list.some(m=>m.big);}
 function rndW(o){let s=0;for(const k in o)s+=o[k];let r=Math.random()*s;for(const k in o){r-=o[k];if(r<=0)return k;}return Object.keys(o)[0];}
 function hintOnce(k){if(MON.seen[k])return;MON.seen[k]=1;if(MHINT[k])0;}
@@ -7162,8 +7167,13 @@ function roomHasWardrobe(R){if(!R||!R.furn)return false;try{return R.furn.some(f
 function monEnter(R){
   if(R?.gala){bqEnter(R);return;}
   if(mode!=='run'||!R||R.n<5||R.final||R.type==='biglib'||R.type==='lobby'||chaseZone(R.n))return;
+  if(necroDoor139(R.n)){
+    MON.pending96=R;tryGuaranteed139();
+    return;
+  }
   MON.since++;if(monBusy())return;
   if(MON.force.next){const k=MON.force.next;MON.force.next=null;monSpawn(k,R,{force:true});return;}
+  if(rollNecro139(R))return;
   if(R.type==='clockroom'&&R.n>=8&&roomHasWardrobe(R)&&Math.random()<MFREQ.clock){monSpawn('clock',R);return;}
   silTry(R);
   if(!roomHasWardrobe(R))return;
@@ -7171,13 +7181,19 @@ function monEnter(R){
   if(MON.since<2&&lone127()||Math.random()>p)return;
   const W={};for(const k in MSPAWN){const s=MSPAWN[k];if(R.n<s.min)continue;if(MON.lastK[k]!=null&&R.n-MON.lastK[k]<s.cd*cd127())continue;if(s.need&&!s.need(R))continue;W[k]=s.w;}
   if(!Object.keys(W).length)return;
-  const k9=rndW(W);if((k9==='rush'||k9==='ambush')&&skip127())return;monSpawn(k9,R);
+  const k9=rndW(W);
+  if(k9!=='rush'){monSpawn(k9,R);return;}
+  if(skip127())return;
+  const kind=wave139(R.n,Math.random());
+  if(spawnWave139(kind,R))MON.lastK.rush=R.n;
 }
 function monSpawn(k,R,o){o=o||{};R=R||RUN.rooms[RUN.cur];if(!R)return false;
   if(k==='rush'||k==='ambush'){
     const hs=hideDist();if(hs==null&&!o.force)return false;
     const warn=Math.max(3.8,Math.min(7.5,2.9+(hs==null?320:hs)/100));
-    MON.list.push({k,big:true,g125:1,ph:'wait',t:0,delay:o.now?0.2:0.8+Math.random()*2.2,warn,passes:k==='ambush'?4+Math.floor(Math.random()*5):1,pass:0,x:-1e9,y:0,dir:1,spd:(k==='ambush'?600:660)*(md('g5')?2:1),hit:false,x2:X2N127});}
+    const variant=o.variant;
+    if(variant)load139().then(()=>snd139()).catch(e=>console.warn('Загрузка монстра',e));
+    MON.list.push({k,v:variant,big:true,g125:1,ph:'wait',t:0,delay:o.now?0.2:0.8+Math.random()*2.2,warn,passes:k==='ambush'?4+Math.floor(Math.random()*5):1,pass:0,x:-1e9,y:0,dir:1,spd:(k==='ambush'?600:660)*waveSpeed139(variant)*(md('g5')?2:1),hit:false,x2:X2N127});}
   else if(k==='clock'){
     let cl=null,bd=1e9;M.furn.forEach(f=>{if(f.k!=='clock'||!f.room||f.room.n!==R.n)return;const d=Math.abs(f.x-P.x);if(d<bd){bd=d;cl=f;}});
     if(!cl)return false;MON.list.push({k,big:true,f:cl,room:R.n,ph:'calm',t:0,dur:1.2,cyc:0,maxC:2+Math.floor(Math.random()*2),mv:0,lx:P.x,ly:P.y,eye:0});}
@@ -14899,7 +14915,7 @@ pickType=function(n,side){if(n>100){const m=((n-1)%100)+1;
   return pickType10(n,side);};
 pickExSide=function(n,type){
   if(!VTYPE[type]||n<3)return'E';const nx=n+1,m=((nx-1)%100)+1;
-  if(m===100||m>=97||m<=3||(m>=45&&m<=51)||chaseType(nx)||(RUN.force&&RUN.force.n===nx&&!VTYPE[RUN.force.type]))return'E';
+  if(necroDoor139(nx)||m===100||m>=97||m<=3||(m>=45&&m<=51)||chaseType(nx)||(RUN.force&&RUN.force.n===nx&&!VTYPE[RUN.force.type]))return'E';
   const R=RUN.rooms[n-1],ent=R&&R.exS==='N'?'S':R&&R.exS==='S'?'N':'W';
   const W2={E:56,N:22,S:22};if(ent==='S')W2.S=0;if(ent==='N')W2.N=0;
   return wpick(W2);};
@@ -24464,7 +24480,7 @@ function caseMet(id){return !!(files.progress[id]&1)||files.admin;}
 {const seen={};let wt=0;const on=(x,y,m)=>{const p=worldToScreen(x,y);return p[0]>-m&&p[0]<W+m&&p[1]>-m&&p[1]<H+m&&fogAt(x,y)<.5;},
   met=(id,ok,need)=>{if(files.progress[id]&1)return;seen[id]=ok?(seen[id]||0)+.25:0;if(seen[id]>=need)learnCase(id,1);};
  CX.ticks.push(dt=>{wt+=dt;if(wt<.25)return;wt=0;if(mode!=='run'||state!=='play'||CX.pocket||CX.sew)return;
-  for(const k of['rush','ambush','shush','clock','shadow'])met(k,MON.list.some(m=>m.k===k&&!m.dead&&(m.x==null||on(m.x,m.y,60))),k==='rush'||k==='ambush'?.5:.75);
+  for(const k of['rush','ambush','shush','clock','shadow'])met(k,MON.list.some(m=>(m.v||m.k)===k&&!m.dead&&(m.x==null||on(m.x,m.y,60))),k==='rush'||k==='ambush'?.5:.75);
   met('boss',chRunning()&&!!CH.boss&&on(CH.boss.x,CH.boss.y,90),.75);met('queen',!!QU&&!QU.gone&&on(QU.x,QU.y,20),.75);
   const R=bqRoom(),h=R&&R.gala&&R.gala.hunter;met('hunter',!!h&&!R.gala.dead&&bellShown(R.gala)&&on(bqX(R,h.x),bqY(R,h.y),60),.75);});
  const _j=jumpscare;jumpscare=function(k,o){const id=k==='jack'?'hide':k;if(mode==='run'&&caseIds.includes(id))learnCase(id,1);return _j(k,o);};}
@@ -27464,7 +27480,9 @@ function dmSign(g,st,t){g.scale(1.12,1.12);iShadow(g,30,6,.6);
 
 /* ---------- гости заходят в комнаты чаще ---------- */
 Object.assign(MFREQ,{a:.72,b:.002,max:.9,clock:.92});
-Object.assign(MSPAWN.rush,{w:9,cd:4});Object.assign(MSPAWN.ambush,{w:6,cd:8});Object.assign(MSPAWN.clock,{w:14,cd:3});Object.assign(MSPAWN.shadow,{w:5.5,cd:6});BE_P[0]=.17;BE_P[1]=.78;
+// Один слот на всю группу Шквала. Редкая замена сохраняет общий интервал.
+Object.assign(MSPAWN.rush,{w:15,cd:3});delete MSPAWN.ambush;
+Object.assign(MSPAWN.clock,{w:14,cd:3});Object.assign(MSPAWN.shadow,{w:5.5,cd:6});BE_P[0]=.17;BE_P[1]=.78;
 
 /* ---------- лапки на стене в коридоре номеров: подойдёшь близко — контур загорается голубым ---------- */
 /* те же царапины, что и у самого знака: срисовываем его линии, а светим отдельной картинкой */
@@ -27823,7 +27841,7 @@ function mpCap(n){let c=0;for(const k of[n-1,n]){const R=RUN.rooms[k];if(!R)cont
 MP.ev['in']=(d,R)=>{const Q=MP.all&&MP.all[d.n];if(Q&&d.t&&Q.inT==null)Q.inT=d.t;if(Q&&!Q.mpE)mpEnter(d.n,0);};
 function mpEnter(n,send){const R=MP.all&&MP.all[n];if(!R||R.mpE)return;R.mpE=1;R.seen=true;if(R.inT==null)R.inT=mpClk();if(send)mpTx({e:'in',n,t:R.inT});MP.top=Math.max(MP.top||0,n);
   /* Око живёт в комнате: одинаково у всех */try{mpSeeded(mpHash(MP.seed,n,31),()=>{const p=[P.x,P.y],ep=R.off!=null?roomEntryPos(R):p;P.x=ep[0];P.y=ep[1];try{if(MP.cfg.eye!==0&&R.off!=null&&!CX.on)beEnter(R);}finally{P.x=p[0];P.y=p[1];}});}catch(e){console.error(e);}
-  if(mpHost()&&!(R._be>0&&BE.R===R&&BE.list.length)&&!chaseZone(n)&&!MP.end){const k=RUN.cur;MP.real=k;const q=MFREQ.a,w=mpCap(n)>=mpAlive().length+(MP.ghost?0:1);RUN.cur=n;MFREQ.a=q*[.55,1,1.45][MP.cfg.hard==null?1:MP.cfg.hard];try{if((w||R.type==='clockroom')&&!['biglib','antelib','cxcor','cx_first','cx_gate'].includes(R.type)&&!R.gala){const cxE=R.cxE;MP.cxHost=1;MP.monEnter(R);MP.cxHost=0;}}catch(e){console.error(e);}finally{RUN.cur=k;MFREQ.a=q;MP.real=null;}}
+  if(mpHost()&&!(R._be>0&&BE.R===R&&BE.list.length)&&!chaseZone(n)&&!MP.end){const k=RUN.cur;MP.real=k;const q=MFREQ.a,w=mpCap(n)>=mpAlive().length+(MP.ghost?0:1);RUN.cur=n;MFREQ.a=q*[.55,1,1.45][MP.cfg.hard==null?1:MP.cfg.hard];try{if((w||necroDoor139(n)||R.type==='clockroom')&&!['biglib','antelib','cxcor','cx_first','cx_gate'].includes(R.type)&&!R.gala){const cxE=R.cxE;MP.cxHost=1;MP.monEnter(R);MP.cxHost=0;}}catch(e){console.error(e);}finally{RUN.cur=k;MFREQ.a=q;MP.real=null;}}
   if(MP.onEnter)MP.onEnter(n,R);}
 /* Морок начинает охоту сразу на всех: кто отстал, того подтягивает к месту */
 {const _c=cutStart;cutStart=function(R){if(!MP.run)return _c(R);if(MP.ghost||MP.cut===R.n)return;MP.cut=R.n;mpTx({e:'cut',n:R.n});_c(R);};
@@ -30192,12 +30210,19 @@ function put12(n){const R=MP.all[n];if(!R)return;P.hidden=null;if(CODE)closeCode
 function pull12(n,say){if(pl12||CX.script||CH.lock||state!=='play'&&state!=='code'||RD.on)return false;pl12=1;const e=$('pull12');e.classList.add('on');setTimeout(()=>{try{if(run12()&&MP.all[n])put12(n);if(say!==0&&!MP.ghost)toast('Команда ушла вперёд, ты снова с ней',2000);}catch(q){console.error(q);}setTimeout(()=>{e.classList.remove('on');pl12=0;},130);},210);return true;}
 
 /* ---------- дверь дальше открывается, когда подошли все; отставшего ждут шесть секунд ---------- */
-mpHold=function(d){if(!run12()||d.opened||d.st!=='free'&&d.st!=='unlocked'||chz12())return false;const n=tn12(),R=MP.all[n];return !!R&&d===R.exitDoor&&MP.gate!==n;};
+mpHold=function(d){
+ if(holdNecroExit139(d)){
+  if(!d.necroHint&&!P.hidden&&!MP.ghost&&Math.hypot(P.x-(d.x+.5)*T,P.y-(d.y+.5)*T)<T*1.6){
+   d.necroHint=true;toast('Дверь не поддаётся… Спрячься в шкаф!',2600);
+  }
+  return true;
+ }
+ if(!run12()||d.opened||d.st!=='free'&&d.st!=='unlocked'||chz12())return false;const n=tn12(),R=MP.all[n];return !!R&&d===R.exitDoor&&MP.gate!==n;};
 let gt12=0,gs12=0,gw12=null;
 const gateOpen12=(n,L)=>{MP.gate=n;gw12=null;gt12=0;mpTx({e:'gt',n,p:L});if(L.includes(MP.me))pull12(n);};
 MP.ev.gt=(d,R)=>{MP.gate=d.n;gw12=null;if(d.p.includes(MP.me)&&run12())pull12(d.n);};
 MP.ev.gw=d=>{gw12=d.n?Object.assign(d,{at:tNow}):null;};
-MP.ticks.push(dt=>{if(!run12()||!mpHost()||RD.on)return;const n=tn12(),R=MP.all[n],d=R&&R.exitDoor,off=()=>{gt12=0;if(gw12){gw12=null;mpTx({e:'gw',n:0});}};if(!d||d.x==null||R.off==null||MP.gate===n||chz12()||d.opened||d.st!=='free'&&d.st!=='unlocked')return off();
+MP.ticks.push(dt=>{if(!run12()||!mpHost()||RD.on)return;const n=tn12(),R=MP.all[n],d=R&&R.exitDoor,off=()=>{gt12=0;if(gw12){gw12=null;mpTx({e:'gw',n:0});}};if(!d||holdNecroExit139(d)||d.x==null||R.off==null||MP.gate===n||chz12()||d.opened||d.st!=='free'&&d.st!=='unlocked')return off();
  const L=crew12(),X=(d.x+.5)*T,Y=(d.y+.5)*T,near=L.filter(q=>Math.hypot(q.x-X,q.y-Y)<T*3.1);if(!near.length)return off();if(near.length>=L.length)return gateOpen12(n,[]);
  const mon=MON.list.some(m=>m.big&&m.k!=='shadow'),far=L.filter(q=>!near.includes(q)),W=far.every(q=>q.R&&q.R.lz>1||q.me&&MP.lz>1)?2:6;if(!mon)gt12+=dt;if(gt12>=W){for(const q of far)if(q.R)q.R.lz=(q.R.lz||0)+1;return gateOpen12(n,far.map(q=>q.pid));}
  if((gs12-=dt)<=0||!gw12){gs12=.3;const o={e:'gw',n,l:Math.ceil(W-gt12),h:near.length,a:L.length,w:far.map(q=>q.pid),m:mon?1:0};mpTx(o,false);MP.ev.gw(o);}});
@@ -31352,7 +31377,7 @@ function need125(max){if(!M||!M.rooms)return Infinity;const n=MP.run&&run12()?tn
   if(MP.run&&m.id&&!mpHost()){/* сигнал даёт организатор */if(!m.go5){m.t=Math.min(m.t+dt,m.delay-.02);return;}m.t=m.delay;return _u(m,dt);}
   if(m.t+dt<m.delay)return _u(m,dt);if(md('g6')){/* табличка «Шкаф как повезёт»: приходит, где бы ты ни стоял */if(md('g5'))m.warn=Math.max(2.4,m.warn*.6);m.t=m.delay;_u(m,dt);if(MP.run&&m.id)mpTx({e:'mw',id:m.id,w:+m.warn.toFixed(2)});return;}m.w5=(m.w5||0)+dt;if((m.c5=(m.c5||0)-dt)>0)return;m.c5=.2;
   const V=speed125(),d=need125(m.fc?T*40:FAR125+T),far=Math.min(FAR125,V*4.6);
-  if(!(d<=far)&&!(m.fc&&(d<1e5||m.w5>1.2))){/* ждём, пока игрок окажется недалеко от укрытия */if(m.w5>34){m.dead=true;MON.since=Math.max(MON.since,3);MON.lastK[m.k]=null;}return;}
+  if(!(d<=far)&&!(m.fc&&(d<1e5||m.w5>1.2))){/* ждём, пока игрок окажется недалеко от укрытия */if(m.w5>34){m.dead=true;MON.since=Math.max(MON.since,3);MON.lastK[m.k]=null;if(m.v)MON.lastK[m.v]=null;}return;}
   m.d5=d;m.warn=Math.max(MP.run?4.6+MP.R.size*.5:4.4,Math.min(m.fc?16:9.4,3.2+(d<1e5?d:320)*1.06/V));if(md('g5'))m.warn=Math.min(m.warn,Math.max(2.5,(MP.run?1.6:1.1)+(d<1e5?d:320)*1.08/V));m.t=m.delay;_u(m,dt);if(MP.run&&m.id)mpTx({e:'mw',id:m.id,w:+m.warn.toFixed(2)});};
  MP.ev.mw=(d,R)=>{const m=MON.list.find(q=>q.id===d.id);if(!m||m.ph!=='wait')return;m.warn=Math.max(2.2,d.w-Math.min(.3,(R&&R.lag||60)/2000));m.go5=1;};}
 
@@ -31544,7 +31569,7 @@ const lead127=()=>!MP.run||mpHost();
 function brk127(f){if(!f||f.brk)return;f.brk=1;f.jackNow=true;HD125.key='';noise(.18,.2,520,0,1);Foley.wood&&Foley.wood(120,.12,0);for(let i=0;i<12;i++)MON.fx.push({k:'chunk',x:f.x+Math.random()*f.w,y:f.y+f.h-10-Math.random()*40,vx:(Math.random()-.5)*160,vy:-40-Math.random()*90,g:520,t:0,life:.7,r:2+Math.random()*3,c:'122,74,36'});}
 MP.ev.bk127=d=>{const R=MP.all&&MP.all[d.n],f=R&&R.furn.find(f=>f.mi===d.i);if(f&&!f.brk){f.brk=1;f.jackNow=true;HD125.key='';}};
 {const _i=interactables;interactables=function(){const L=_i.apply(this,arguments);return md('x3')?L.filter(o=>!((o.t==='wardrobe'||o.t==='bed')&&o.f&&o.f.brk)):L;};
- const _h=hideTick;hideTick=function(dt){if(!md('x4'))return _h(dt);if(MP.ghost)return;if(!P.hidden){H127.ht=0;H127.hw=0;return;}H127.ht+=dt;if(H127.ht>3.6&&!H127.hw){H127.hw=1;SND.breath();}if(H127.ht<6)return;
+ const _h=hideTick;hideTick=function(dt){if(md('x4')&&activeNecro139()){H127.ht=H127.hw=0;return;}if(!md('x4'))return _h(dt);if(MP.ghost)return;if(!P.hidden){H127.ht=0;H127.hw=0;return;}H127.ht+=dt;if(H127.ht>3.6&&!H127.hw){H127.hw=1;SND.breath();}if(H127.ht<6)return;
   const f=P.hidden;P.hidden=null;if(f.k==='bed'&&P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}else{P.x=f.x+f.w/2;P.y=f.y+f.h+16;}freeNear(P.x,P.y);P.face='down';H127.ht=0;H127.hw=0;jumpscare('hide');MON.anim.push({k:'kick',f,t:0,life:.9});hurt(10,'hide',{sh:6});};}
 /* сломанный шкаф заколочен крест-накрест. Доски темнеют вместе со шкафом: раньше они светились в темноте, а сам шкаф пропадал */
 function brkArt127(g,w,h,bed){if(!bed){g.fillStyle='rgba(8,4,2,.72)';g.beginPath();g.moveTo(-3,-h*.42);g.lineTo(6,-h*.2);g.lineTo(-2,0);g.lineTo(8,h*.18);g.lineTo(0,h*.42);g.lineTo(-8,h*.15);g.lineTo(-3,-.05*h);g.lineTo(-9,-h*.2);g.closePath();g.fill();}for(const a of[.55,-.5]){g.save();g.rotate(a);const W=w*(bed?.86:1.02);g.fillStyle='#2a1508';g.fillRect(-W/2-1,-5.4,W+2,10.8);const q=g.createLinearGradient(0,-4,0,4);q.addColorStop(0,'#b07a42');q.addColorStop(1,'#7a4c24');g.fillStyle=q;g.fillRect(-W/2,-4.4,W,8.8);g.fillStyle='rgba(50,24,8,.5)';g.fillRect(-W/2+3,-1,W-8,.9);g.fillStyle='#d8d2c4';for(const s of[-1,1]){g.beginPath();g.arc(s*(W/2-4.5),0,1.4,0,7);g.fill();}g.restore();}}
@@ -31557,7 +31582,7 @@ CX.ticks.push(dt=>{if(mode!=='run'||!M||CX.pocket||MP.run&&!MP.all)return;const 
  const play=state==='play'&&!CX.script&&!CH.lock&&!MP.ghost,R=RUN.rooms[RUN.cur],n=MP.run?tn12():RUN.cur;
  if(!MP.run&&run&&hotelPaid()&&H127.sent!==run){H127.sent=run;try{parent.postMessage({type:'andra-doors-mods',run,mods:[...S]},'*');}catch(e){}}
  /* вылез: укрытие больше не годится */if(md('x3')){const f=P.hidden;if(H127.hid&&f!==H127.hid&&state!=='dead'){const q=H127.hid;brk127(q);if(MP.run&&q.mi!=null&&q.room)mpTx({e:'bk127',n:q.room.n,i:q.mi});}H127.hid=f;}
- if(MP.ghost)H127.s5=null;if(!play||!R)return;const calm=chaseZone(R.n)||chRunning()||R.gala||R.final;
+ if(MP.ghost)H127.s5=null;if(!play||!R)return;const calm=chaseZone(R.n)||chRunning()||R.gala||R.final||activeNecro139();
  /* второй гость */if(H127.x2>0&&(H127.x2-=dt)<=0){H127.x2=0;if(!calm&&!monBusy()&&!CX.on){const n0=MON.list.length;X2N127=1;try{monSpawn(Math.random()<.35?'ambush':'rush',MP.run?MP.all[n]:R,{now:1});}finally{X2N127=0;}for(const m of MON.list)if(m.k==='rush'||m.k==='ambush')m.x2=1;if(MON.list.length===n0)H127.x2=0;}}
  /* лампы лопаются */if(md('d4')&&lead127()&&!calm){const Q=MP.run?MP.all[n]:R;if(H127.br!==n){H127.br=n;H127.bt=7+Math.random()*8;}if(Q&&!Q.dark&&n>1&&lit127(Q)&&(H127.bt-=dt)<=0&&M.rooms.includes(Q)){Q.dark=true;Q._blk=1;if(!MP.run)candleFor(Q);lightsFor(M);M.segV=-1;getSegs();lmKey='';SND.lightPop();sceneLater(()=>SND.lightPop(),140);shake=Math.max(shake,2);}}
  /* тень */if(md('x5')&&!CX.on&&!calm&&n>=3){const s=H127.s5;if(!s){if((H127.s5w-=dt)<=0&&!P.hidden)H127.s5={k:'shadow',room:roomAtP(),ph:'rise',t:0,delay:5.2,hist:[],t0:tNow,hid:0,a:0,x:P.x,y:P.y};}else{s.room=roomAtP();upShadow(s,dt);if(s.dead){H127.s5=null;H127.s5w=6;}}}else if(H127.s5)H127.s5=null;
@@ -32971,7 +32996,7 @@ function bdFount(g,x,y,t,lit,dm,stamp,B){const k=1.620,top=-80*k+6;/* перел
 
 
 /* ================= 139. ТРОЕ НОВЫХ: Быстрый, Дымный и Некрозис =================
-   Пока только для проверки: сами не приходят, зовут их кнопками в админке. Модели по частям прислал автор (архив «Модель»). Картинки и звуки лежат отдельным файлом и грузятся, только когда понадобились. */
+   Модели по частям прислал автор (архив «Модель»). Картинки и звуки лежат отдельным файлом и грузятся, только когда понадобились. */
 const N139={ok:0,w:null,img:{},sm:{},D:null,raw:null,b:{},puffs:[],bl:0,col:null,g:null,h:null,cur:null,V:null,mus:null,tk:0,intro:5.517,end:45.517,len:51.03,beat:.34483};
 const KIND139={dart:{n:'Хэйл',c:'70,140,255',g:'70,140,255'},/* где дым, там пожарная тревога: лампы красные, а сам он и дым зелёные */fume:{n:'Абандемор',c:'255,46,34',g:'130,235,90'},necro:{n:'Некрозис',c:'176,84,255',g:'176,84,255'}};
 // Все три записи идут в сетке 174 BPM. «Защёлка» уже есть в mon139.json.
@@ -33067,14 +33092,74 @@ function puffs139(dt){tick144(dt);for(const p of N139.puffs){p.t+=dt;p.a+=p.s*dt
  if(N139.bl>0){N139.bl=Math.max(0,N139.bl-dt);N139.cgh=(N139.cgh||0)-dt;if(N139.cgh<=0&&N139.bl>1){N139.cgh=2.8+Math.random()*3;const n=2+(Math.random()*2|0);for(let i=0;i<n;i++)nz18(.13,.1,'bandpass',620+Math.random()*260,1.600,i*.21,{dec:1.500});}}
  if(P.hidden||state!=='play'||MP.st!=='off'&&(MP.ghost||MP.safe))return;let s=0;for(const p of N139.puffs){const q=Math.hypot(p.x-P.x,p.y-P.y+10)/(p.r*.95);if(q<1)s+=pa139(p)*(1-q*q);}if(s>.16){if(N139.bl<=0){N139.cgh=.2;toast('Кхе-кхе! Дальше вытянутой руки ничего не видно',2400);}N139.bl=20;}}
 
+/* Одна проверка на входе в комнату. В сетевой игре выбор делает только организатор. */
+function necroDoor139(n){return n===96&&!CX.on;}
+function activeNecro139(){return MON.list.some(m=>m.k==='necro'&&!m.dead&&m.ph!=='leave');}
+function holdNecroExit139(d){return !!d.necroExit&&(!!MON.pending96||activeNecro139());}
+function tryGuaranteed139(){
+ const R=MON.pending96;
+ if(!R||CX.on||mode!=='run'||activeNecro139()||(MP.run&&(!mpHost()||MP.end))){MON.pending96=null;return;}
+ if(monBusy()||(MP.run&&!run12()))return;
+ MON.pending96=null;
+ spawnNecro139(R);
+}
+function makeNecro139(track){
+ return {k:'necro',v:'necro',track,big:true,ph:'warn',t:0,warn:9.5,x:-1e9,y:0,vx:1,vy:0,dir:1};
+}
+function spawnNecro139(R){
+ const track=rollTrack139();
+ if(MP.run){
+  const o={e:'n1',track,id:MP.me+'.n'+(++MP.mid),n:R.n,T:clk12()+.2};
+  MP.ev.n1(o);mpTx(o);
+ }else{
+  primeTrack139(track,true);
+  load139().then(()=>snd139()).catch(e=>console.warn('Загрузка Некрозиса',e));
+  MON.list.push(makeNecro139(track));MON.lastK.necro=R.n;MON.since=0;
+ }
+}
+// Доля подходящих комнат. После первой сотни повторяется только кривая, без гаранта.
+function necroChance139(n,complex){
+ if(complex)return .0005;
+ const door=(n-1)%100+1;
+ if(door<6||door>95)return 0;
+ if(door>=87)return .05+.005*(door-87);
+ return .001+.019*((door-6)/80)**2;
+}
+function rollNecro139(R){
+ if(N141.nx||CX.pocket||CX.script||CX.sew||chRunning()||tut||MP.run&&(!mpHost()||!run12()))return false;
+ const p=necroChance139(R.n,CX.on);
+ if(!p||R.n-(MON.lastK.necro??-100)<12||Math.random()>=p)return false;
+ // Кровати от Некрозиса не спасают. Подсобки заданы в координатах комнаты.
+ let seats=0;
+ for(const f of R.furn){
+  if(f.k!=='wardrobe'||f.jackNow||f.burn)continue;
+  if(!sideOf(R,{x:f.lx??f.x,y:f.ly??f.y,w:f.w,h:f.h}))seats+=2;
+ }
+ if(seats<(MP.run?Math.max(1,crew12().length):1))return false;
+ spawnNecro139(R);return true;
+}
+// Доли 10 / 8 / 8 / 74 %. Если редкая замена ещё недоступна, приходит Шквал.
+const firstWave139={ambush:12,dart:14,fume:16};
+function wave139(n,u){
+ const k=u<.10?'ambush':u<.18?'dart':u<.26?'fume':'rush';
+ if(k==='rush'||n<firstWave139[k]||n-(MON.lastK[k]??-100)<8*cd127())return 'rush';
+ return k;
+}
+function waveSpeed139(v){return v==='dart'?3:v==='fume'?0.5:1;}
+function spawnWave139(k,R,o){
+ if(k!=='dart'&&k!=='fume')return monSpawn(k,R,o);
+ if(!monSpawn('rush',R,{...o,variant:k}))return false;
+ MON.lastK[k]=R.n;return true;
+}
+
 /* ---------- призыв ---------- */
 function call139(v,near){if(MP.st!=='off'){toast('Новых монстров пока проверяем только в одиночном забеге',2200);return;}if(!admNeedRun())return;if(CX.pocket||CX.sew||CX.script||bqRoom()||chRunning()){toast('Здесь не получится. Позови в обычной комнате',2200);return;}if(monBusy()&&v!=='heart'){toast('Сначала дождись, пока уйдёт прошлый монстр');return;}if(CX.on&&v==='necro'&&!roomHasWardrobe(RUN.rooms[RUN.cur])){toast('В этой комнате нет шкафа, от Некрозиса не спастись. Позови в другой',2400);return;}
  if(!N139.ok)toast('Загружаю нового монстра…',1500);
  const track=v==='necro'?rollTrack139():0,extra=primeTrack139(track,true);
  Promise.all([load139(),near&&extra?.ready]).then(()=>{snd139();if(mode!=='run'||state!=='play'||monBusy()&&v!=='heart')return;
   if(v==='heart'){N139.h={w:.3};return;}
-  if(v!=='necro'){const hs=hideDist(),wn=Math.max(3.8,Math.min(7.5,2.9+(hs==null?320:hs)/100));MON.list.push({k:'rush',v,big:true,g125:1,fc:1,ph:'wait',t:0,delay:.2,warn:wn,passes:1,pass:0,x:-1e9,y:0,dir:1,spd:660*(v==='dart'?3:.5)*(md('g5')?2:1),hit:false,x2:0});MON.since=0;return;}
-  const m={k:'necro',v:'necro',track,big:true,ph:'warn',t:0,warn:9.5,x:-1e9,y:0,vx:1,vy:0,dir:1};
+  if(v!=='necro'){const hs=hideDist(),wn=Math.max(3.8,Math.min(7.5,2.9+(hs==null?320:hs)/100));MON.list.push({k:'rush',v,big:true,g125:1,fc:1,ph:'wait',t:0,delay:.2,warn:wn,passes:1,pass:0,x:-1e9,y:0,dir:1,spd:660*waveSpeed139(v)*(md('g5')?2:1),hit:false,x2:0});MON.since=0;return;}
+  const m=makeNecro139(track);
   if(near){let f=null,b=1e9;for(const q of M.furn)if(q.k==='wardrobe'&&!q.jackNow&&q.room&&q.room.n===RUN.cur){const d=Math.hypot(q.x+q.w/2-P.x,q.y+q.h-P.y);if(d<b){b=d;f=q;}}if(!f){toast('В этой комнате нет шкафа. Открой другую',2200);return;}P.x=f.x+f.w/2;P.y=f.y+f.h+16;P.face='up';P.hidden=f;P.moving=false;MON.list.push(m);siege139(m,f);return;}
   MON.list.push(m);MON.since=0;}).catch(e=>{console.error(e);toast('Не удалось загрузить монстра: '+e.message,2600);});}
 
@@ -33161,7 +33246,7 @@ function drawStick139(c,g,t,a){const R=JR139(),J=g.j,b=J?[J.bx,J.by]:JB139(),K=R
 /* в щели видно только середину пасти: готовим этот кусок один раз под размер экрана и двигаем готовым */
 function slit139(c,f,t,kick,gw){const D=N139.D.necro,q=Math.min(1.400,f*DPR*.7),hw=Math.min(440,gw*1.250/(f*.5)),top=434,ht=1000,key=q.toFixed(3)+'|'+hw.toFixed(0);let S=N139.slit;if(!S||S.key!==key){const mk=L=>{const B=mkC(Math.ceil(hw*2*q),Math.ceil(ht*q)),z=B.getContext('2d');z.setTransform(q,0,0,q,hw*q,top*q);z.imageSmoothingQuality='high';for(const n of L){const d=D[n];z.drawImage(N139.img['necro_'+n],d[0],d[1],d[2],d[3]);}return B;};const n=D.E.length,w=D.R*2,E=mkC(Math.ceil(n*w*q),Math.ceil(w*q)),y=E.getContext('2d');y.scale(q,q);y.imageSmoothingQuality='high';D.E.forEach((e,i)=>{y.save();y.beginPath();y.rect(i*w,0,w,w);y.clip();y.globalCompositeOperation='lighter';y.globalAlpha=1;y.drawImage(N139.img.necro_eyes,i*w,0,w,w,i*w,0,w,w);y.restore();});S=N139.slit={key,b:mk(['thr']),m:mk(['teeth2']),t:mk(['teeth','head']),E,q,w};}
  const mo=.25+.18*Math.sin(t*5.300)+.8*kick,sy=1+.05*mo,im=(B,x,y,s)=>c.drawImage(B,-hw*s+x,-top*sy*s+y,hw*2*s,ht*sy*s);c.scale(f,f);c.translate(0,-20*mo);im(S.b,0,0,1+.02*Math.sin(t*7));D.E.forEach((e,i)=>{const jx=Math.sin(t*(151+i*13)+i*5)*1.800,jy=Math.cos(t*(163+i*11)+i*3)*1.800,p=1+.06*Math.sin(t*3+i)+.14*kick,w=S.w*p;c.drawImage(S.E,i*S.w*S.q,0,S.w*S.q,S.E.height,e[0]+jx-w/2,e[1]*sy+jy-w/2,w,w);});im(S.m,Math.sin(t*13)*1.500,Math.cos(t*11)*2,1);im(S.t,0,0,1);}
-{const _h=drawHideOverlay;drawHideOverlay=function(t){const g=N139.g;if(!g||!N139.ok)return _h(t);const c=ctx,am=prefs.camMotion?1:.25,s=g.sh*am,U=u139(),jx=(Math.sin(t*61)+Math.sin(t*37.3))*15*U*s,jy=(Math.cos(t*53)+Math.sin(t*41.7))*13*U*s,main=g.t>=N139.intro&&g.t<N139.end,out=Math.max(0,g.t-N139.end),aw=(g.aw||0)*(g.aw||0);
+{const _h=drawHideOverlay;drawHideOverlay=function(t){const g=N139.g;if(!g)return _h(t);if(!N139.ok){_h(t);ui139(ctx,g,t,u139());return;}const c=ctx,am=prefs.camMotion?1:.25,s=g.sh*am,U=u139(),jx=(Math.sin(t*61)+Math.sin(t*37.3))*15*U*s,jy=(Math.cos(t*53)+Math.sin(t*41.7))*13*U*s,main=g.t>=N139.intro&&g.t<N139.end,out=Math.max(0,g.t-N139.end),aw=(g.aw||0)*(g.aw||0);
   c.save();c.fillStyle='#020105';c.fillRect(0,0,W,H);c.translate(W/2+jx,H/2+jy);c.rotate(Math.sin(t*47)*.012*s);c.scale(1.1,1.1);c.translate(-W/2,-H/2);
   /* пасть с глазами закрывает щель целиком */const gw=Math.max(64,W*.15),e=easeOB(Math.min(1,g.t/.9)),f=Math.max(gw*2*.94/235,H*.78/883)*(.5+.5*Math.min(1,e))*(1+.09*g.kick);c.save();c.beginPath();c.rect(W/2-gw-2,0,gw*2+4,H);c.clip();const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0a0418');bg.addColorStop(1,'#05020c');c.fillStyle=bg;c.fillRect(W/2-gw-2,0,gw*2+4,H);
   c.globalAlpha=(1-Math.min(1,out/2.6))*(1-aw);c.translate(W/2+out*out*-60+aw*gw*2.600,H/2-86*f+Math.sin(t*2.2)*5);slit139(c,f,t,g.kick,gw);c.restore();
@@ -33241,18 +33326,18 @@ function mus139(at,sec){
  }catch(e){console.error(e);}
 }
 /* голоса: своя запись у каждого, громче с приближением; в тишине Некрозиса не слышно ничего */
-const _msv139=msvDist;msvDist=function(m){return m.v?null:_msv139(m);};
+const _msv139=msvDist;msvDist=function(m){return m.v&&N139.b[m.v]?null:_msv139(m);};
 function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==='code')&&(!paused||MP.st!=='off')&&!files.open&&!SCR.k;if(live)for(const q of MON.list)if(q.v&&!q.dead){m=q;break;}let V=N139.V;const k=m&&m.v;if(V&&(V.k!==k||V.a!==AC)){N139.V=null;try{const t=V.a.currentTime;V.g.gain.setTargetAtTime(0,t,live?.25:.05);V.s.stop(t+1.4);}catch(e){}V=null;}
  if(!m||!N139.b[k])return;let d=1e9,fix=null;if(k==='necro'){if(m.ph==='far')d=MVX.FAR*.97-(MVX.FAR*.97-1250)*Math.pow(m.t/7.5,1.3);else if(m.ph==='come')d=Math.min(1250,m.len!=null&&m.s!=null?Math.abs(m.len-m.s)*.35+Math.hypot(m.x-P.x,m.y-P.y)*.7:Math.hypot(m.x-P.x,m.y-P.y)*.9);else if(m.ph==='spot'||m.ph==='hunt')fix=.95;else if(m.ph==='siege')fix=.2;else if(m.ph==='leave')d=250+m.t*330;}else{const z=_msv139(m);if(z!=null)d=z;}
  if(!V){const B=bus18();if(!B||B.a.state!=='running')return;const a=B.a,s=a.createBufferSource(),g=a.createGain(),lp=a.createBiquadFilter(),p=a.createStereoPanner?a.createStereoPanner():null,b=N139.b[k];s.buffer=b;s.loop=true;const L={dart:2.6,fume:4.2,necro:4.6}[k];s.loopStart=.17;s.loopEnd=.17+L;g.gain.value=0;lp.type='lowpass';lp.frequency.value=400;s.connect(lp);lp.connect(g);let e=g;if(p){g.connect(p);e=p;}e.connect(B.dry);const eco=ecoIn();if(eco){const w=a.createGain();w.gain.value=.35;e.connect(w);w.connect(eco);}s.start(0,.17+Math.random()*L);s.onended=()=>{try{e.disconnect();}catch(q){}};V=N139.V={k,a,s,g,lp,p};}
  const t=V.a.currentTime,q=Math.max(0,1-d/MVX.FAR),v=fix!=null?fix:(.06*(q>0?1:0)+.94*Math.pow(q,2.1))*Math.min(1,q*6),hid=P.hidden?1:0;V.v=v;V.g.gain.setTargetAtTime(v*(hid&&fix==null?.8:1),t,.06);V.lp.frequency.setTargetAtTime(fix!=null?(m.ph==='siege'?900:16000):Math.min(hid?1500:16000,260+15000*Math.pow(q,3.2)),t,.07);if(V.p)V.p.pan.setTargetAtTime(m.x>-1e8&&fix==null?Math.max(-.8,Math.min(.8,(m.x-P.x)/620)):0,t,.05);}
 
 /* ---------- всё вместе ---------- */
-{const _u=monUpdate;monUpdate=function(dt){for(const m of MON.list.slice())if(m.k==='necro'){up139(m,dt);if(state!=='play'&&state!=='code'){N139.tk=performance.now();return;}}_u(dt);puffs139(dt);heart139(dt);if(N139.col&&(N139.col.a-=dt*2)<=0)N139.col=null;N139.tk=performance.now();const L=MON.list.find(m=>m.k==='necro');if(L&&(L.ph==='quiet'||L.ph==='siege'))MON.dim=0;};
+{const _u=monUpdate;monUpdate=function(dt){if(MON.pending96)tryGuaranteed139();for(const m of MON.list.slice())if(m.k==='necro'){up139(m,dt);if(state!=='play'&&state!=='code'){N139.tk=performance.now();return;}}_u(dt);puffs139(dt);heart139(dt);if(N139.col&&(N139.col.a-=dt*2)<=0)N139.col=null;N139.tk=performance.now();const L=MON.list.find(m=>m.k==='necro');if(L&&(L.ph==='quiet'||L.ph==='siege'))MON.dim=0;};
  const _r=upRush;upRush=function(m,dt){if(!m.v)return _r(m,dt);N139.cur=m.v;try{_r(m,dt);}finally{N139.cur=null;}if(m.ph==='warn'||m.ph==='run')N139.col={c:KIND139[m.v].c,a:m.ph==='run'?1:.3+.7*Math.min(1,m.t/m.warn)};if(m.v==='fume'&&m.ph==='run')puff139(m);};
  const _k=killBy;killBy=function(k){return _k(N139.cur&&k==='rush'?N139.cur:k);};
- const _d=drawRush;drawRush=function(g,m,t){if(!m.v)return _d(g,m,t);if(N139.ok)world139(g,m,t);};
- const _o=monOver;monOver=function(g,t){_o(g,t);for(const m of MON.list)if(m.k==='necro'&&(['come','spot','hunt','leave','maul'].includes(m.ph)||m.ph==='siege'&&!N139.g)&&N139.ok){g.save();if(m.ph==='leave')g.globalAlpha=1;world139(g,m,t);g.restore();}};
+ const _d=drawRush;drawRush=function(g,m,t){if(!m.v||!N139.ok)return _d(g,m,t);world139(g,m,t);};
+ const _o=monOver;monOver=function(g,t){_o(g,t);for(const m of MON.list)if(m.k==='necro'&&(['come','spot','hunt','leave','maul'].includes(m.ph)||m.ph==='siege'&&!N139.g)){g.save();if(m.ph==='leave')g.globalAlpha=1;if(N139.ok)world139(g,m,t);else if(m.x>-1e8)_d(g,m,t);g.restore();}};
  const _s=monShift;monShift=function(dx,dy){_s(dx,dy);dy=dy||0;for(const p of N139.puffs){p.x-=dx;p.y-=dy;p.x0-=dx;p.y0-=dy;}for(const m of MON.list)if(m.way)for(const p of m.way){p[0]-=dx;p[1]-=dy;}};
  const _q=monReset;monReset=function(){_q();N139.puffs=[];N139.bl=0;N139.h=null;N139.hs=1;N139.col=null;if(N139.g)off139(.1);};
  const _t=die;die=function(){N139.h=null;N139.hs=1;N139.bl=0;if(N139.g)off139(.1);return _t.apply(this,arguments);};
@@ -33419,9 +33504,9 @@ function start141(v){if(!run12()||chz12()||CX.pocket||CX.sew||CX.script||bqRoom(
  // Один выбор организатора для всех участников, зрителей и переподключений.
  const track=v==='necro'||v==='siege'?rollTrack139():0;
  primeTrack139(track,true);mpTx({e:'n1pre',track});N141.nx=v;load139().then(()=>{snd139();gameLater(()=>{N141.nx=null;if(!run12()||monBusy())return;
-  if(v==='dart'||v==='fume'){/* эти двое летают по правилам Шквала, меняется только вид и скорость */const p=Array.prototype.push,L=MON.list;L.push=function(m){delete L.push;m.v=v;m.fc=1;m.spd=660*(v==='dart'?3:.5)*(md('g5')?2:1);return p.call(L,m);};try{monSpawn('rush',R,{force:true,now:true});}finally{delete L.push;}return;}
+  if(v==='dart'||v==='fume'){spawnWave139(v,R,{force:true,now:true});return;}
   const o={e:'n1',track,id:MP.me+'.n'+Math.floor(Math.random()*1e6),n,T:clk12()+.2-(v==='siege'?22:0)};mpTx(o);MP.ev.n1(o);},2200);}).catch(e=>{N141.nx=null;toast('Не удалось загрузить монстра',2000);});}
-MP.ev.n1=d=>{if(!run141()||MON.list.some(m=>m.id===d.id))return;primeTrack139(d.track);load139().then(()=>snd139()).catch(()=>{});MON.list=MON.list.filter(m=>!m.big);MON.list.push({k:'necro',v:'necro',mp:1,track:d.track,id:d.id,n:d.n,T0:d.T,big:true,ph:'warn',t:0,warn:9.5,x:-1e9,y:0,vx:1,vy:0,dir:1});MON.since=0;};
+MP.ev.n1=d=>{if(!run141()||MON.list.some(m=>m.id===d.id))return;primeTrack139(d.track);load139().then(()=>snd139()).catch(()=>{});MON.list=MON.list.filter(m=>!m.big);MON.list.push({...makeNecro139(d.track),mp:1,id:d.id,n:d.n,T0:d.T});MON.lastK.necro=d.n;MON.since=0;};
 {const _m=MP.ev.ml;MP.ev.ml=function(d,R){if(d.c)MON.list=MON.list.filter(m=>!m.mp);return _m(d,R);};}
 /* ---------- ход монстра ---------- */
 const glob141=(x,y)=>{const[ox,oy]=mpGlob();return[Math.round(x+ox),Math.round(y+oy)];};
@@ -33784,10 +33869,19 @@ function fog144(t){if(!in144()||state==='menu')return;const S=FG144,X=tex144(),K
 
 
 /* ================= 145. КТО ХОДИТ ПО КОМПЛЕКСУ 33 =================
-   Из монстров отеля сюда спускаются только эти. Число — как часто. Когда новых выпустим в игру, сюда добавятся fume и necro. */
-const CXM145={ambush:4,shush:4},SH145=R=>!!R&&!!R.dark&&(CXK.calm.includes(R.type)||['cx_mine','cx_bear','cx_steam','cx_dark'].includes(R.type));
-cxMonster=function(R,o){const C=CX.mc||(CX.mc={}),W0=Object.assign({},CXM145);/* Шушук живёт только в темноте: в тёмную комнату приходит сам, а в спокойной сперва лопаются лампы */const can=SH145(R)||CXK.calm.includes(R.type)&&!md('e3');if(!can)delete W0.shush;const k=rndW(W0);
- if(k==='shush'){MON.since=0;if(!R.dark)gameLater(()=>dark145(R),1600+Math.random()*1800);}else if(!monSpawn(k,R,o))return false;CX.lastMon=k;C[k]=(C[k]||0)+1;return true;};
+   Маятник — основной, Абандемор заменяет его в одной волне из девяти. */
+const CXM145={ambush:8,fume:1,shush:4},SH145=R=>!!R&&!!R.dark&&(CXK.calm.includes(R.type)||['cx_mine','cx_bear','cx_steam','cx_dark'].includes(R.type));
+cxMonster=function(R,o){
+ if(monBusy()||(MP.run&&(!mpHost()||MP.rx)))return false;
+ const C=CX.mc||(CX.mc={}),W0={...CXM145};
+ if(!SH145(R)&&!(CXK.calm.includes(R.type)&&!md('e3')))delete W0.shush;
+ // В разгар тревоги и на ловушках не начинаем длинную мини-игру.
+ const necro=!o?.force&&CXK.calm.includes(R.type)&&rollNecro139(R);
+ const k=necro?'necro':rndW(W0);
+ if(k==='shush'){MON.since=0;if(!R.dark)gameLater(()=>dark145(R),1600+Math.random()*1800);}
+ else if(k!=='necro'&&!spawnWave139(k,R,o))return false;
+ CX.lastMon=k;C[k]=(C[k]||0)+1;return true;
+};
 function dark145(R){if(!CX.on||CX.pocket||CX.script||R.dark||(MP.run?tn12():RUN.cur)!==R.n)return;R.dark=true;R._blk=1;if(!MP.run)candleFor(R);lightsFor(M);M.segV=-1;try{getSegs();}catch(e){}lmKey='';SND.lightPop();sceneLater(()=>SND.lightPop(),140);sceneLater(()=>SND.lightPop(),330);shake=Math.max(shake,2);MON.flick=Math.max(MON.flick,.8);MON.shT=3+Math.random()*3;st12=3+Math.random()*3;}
 const in145=()=>mode==='run'&&CX.on&&!CX.pocket;
 /* местных обитателей (Попрыгун) не трогаем, а гостиничные остаются в отеле. Вызов из админки и модификаторы работают */
