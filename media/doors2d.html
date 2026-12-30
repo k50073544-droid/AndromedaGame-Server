@@ -33190,7 +33190,7 @@ function heart139(dt){const h=N139.h;N139.hs=1;if(!h)return;if(h.w<0){if(P.hidde
  const _z=iz36;iz36=function(A,dt){const r=_z(A,dt),h=on();if(h){const e=h.v,b=Math.exp(-h.p*9),L=(a,q)=>a+(q-a)*e;A.pR=[L(11,2),L(-9,-14-b)];A.pL=[L(-11,-2),L(-9,-12-b)];A.ovL=A.ovR=1;A.ear=.8*e;A.lid=.4*e;A.wide=0;}return r;};}
 
 /* ---------- звук ---------- */
-function one139(k,v,delay=0){const b=N139.b[k];if(!b)return;try{const B=bus18(),s=B.a.createBufferSource(),g=B.a.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(B.dry);s.start(B.a.currentTime+delay);s.onended=()=>g.disconnect();}catch(e){}}
+function one139(k,v,when=0){const b=N139.b[k];if(!b)return;try{const B=bus18(),s=B.a.createBufferSource(),g=B.a.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(B.dry);s.start(when);s.onended=()=>g.disconnect();}catch(e){}}
 // Резервный HTML-плеер не подключён к каналу музыки Web Audio.
 {const sync=syncPrefs;syncPrefs=function(){
  sync();
@@ -33327,9 +33327,10 @@ for(const k of ['dart','fume','necro'])JSF[k]=function(g,S,t,u,pass){
  // При провале в шкафу сначала срывает створки. Крик ставим по часам аудиоконтекста.
  if(k==='necro'&&l&&N139.wardrobeLoss){
   const cue=cx140(N139.wardrobeLoss)?'breakSteel':'breakWood';
-  if(N139.b[cue]&&N139.b.spot){
-   one139(cue,.95);
-   one139('spot',1,.075);
+  if(N139.b[cue]&&N139.b.spot&&AC){
+   const t=AC.currentTime;
+   one139(cue,.95,t);
+   one139('spot',1,t+.075);
    return;
   }
  }
@@ -33352,7 +33353,7 @@ DEATH.dart=['Хэйл пронёсся сквозь тебя','Он втрое �
 
  /* «Все постояльцы» считает только тех, кого можно встретить */const q=DEEDS.find(d=>d.id==='mon');if(q)q.f=()=>{const L=caseIds.filter(id=>!T1(id));return dCnt(L,dMet)/L.length;};}
 /* ---------- админка ---------- */
-{const _a=admAct;admAct=function(a){if(!/^n139_/.test(a))return _a.apply(this,arguments);const k=a.slice(5);call139(k==='siege'?'necro':k,k==='siege');};}
+{const _a=admAct;admAct=function(a){if(!/^n139_/.test(a))return _a.apply(this,arguments);if(!isAdmin)return;const k=a.slice(5);call139(k==='siege'?'necro':k,k==='siege');};}
 
 
 /* ================= 140. КОМПЛЕКС 33: ВМЕСТО ДЕРЕВЯННОГО ШКАФА — ЗАЩИТНЫЙ БЛОК =================
@@ -33406,7 +33407,12 @@ const alive141=p=>p===MP.me?!MP.ghost&&state!=='dead':(R=>!!R&&!R.ghost&&!R.gone
 const hid141=q=>{if(q.me)return P.hidden;if(!q.hid)return null;const Q=MP.all[q.n];return Q?mpBy9(Q.furn,q.R.hid):null;};
 /* ---------- призыв ---------- */
 {const _c=call139;call139=function(v,near){if(MP.st==='off')return _c(v,near);if(!run141()||MP.going||MP.end){toast('Монстров зовут уже в отеле',1800);return;}if(v==='heart'){load139().then(()=>{snd139();N139.h={w:.3};});return;}const k=near?'siege':v;if(mpHost())start141(k);else mpTx({e:'n1ask',v:k});};}
-MP.ev.n1ask=d=>{if(mpHost()&&(KIND139[d.v]||d.v==='siege'))start141(d.v);};MP.ev.n1pre=d=>{primeTrack139(d.track,true);load139().then(()=>snd139()).catch(()=>{});};MP.ev.n1say=d=>toast(d.s,2400);
+MP.ev.n1ask=(d,R)=>{
+ // Роль приходит в составе комнаты от hotel_mp_view. Организатор может быть обычным игроком.
+ if(!mpHost()||!R||!MP.crew.some(c=>c.pid===R.pid&&c.adm===true))return;
+ if(['dart','fume','necro','siege'].includes(d.v))start141(d.v);
+};
+MP.ev.n1pre=d=>{primeTrack139(d.track,true);load139().then(()=>snd139()).catch(()=>{});};MP.ev.n1say=d=>toast(d.s,2400);
 const say141=s=>{toast(s,2400);mpTx({e:'n1say',s});};
 function start141(v){if(!run12()||chz12()||CX.pocket||CX.sew||CX.script||bqRoom()){say141('Здесь не получится. Позови в обычной комнате');return;}if(monBusy()||N141.nx){say141('Сначала дождись, пока уйдёт прошлый монстр');return;}const n=tn12(),R=MP.all[n];if(!R||R.gala||R.type==='biglib'){say141('Здесь не получится. Позови в обычной комнате');return;}
  const cap=R.furn.filter(f=>ward141(f)&&!f.jackNow&&!sideOf(R,f)).length*2;if((v==='necro'||v==='siege')&&cap<crew12().length){say141('В этой комнате не хватит шкафов на всех, Некрозис не придёт');return;}
