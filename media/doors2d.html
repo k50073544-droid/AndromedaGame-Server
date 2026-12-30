@@ -4643,6 +4643,13 @@ function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#030203';ctx.fillRect(0,0,W,H);
   if(!M)return;
   if(scrCover()){shX=shY=0;scrDraw(t);return;}
+  // При осаде шкаф закрывает весь экран. Симуляция и обмен с командой идут как обычно.
+  if(state==='play'&&!SCR.k&&P.hidden?.k==='wardrobe'&&!P.hidden.bq&&N139.ok){
+    const w=N141.w;
+    if(N139.g||(w?.f&&!(w.away&&w.awP===MP.me))){
+      shX=shY=0;drawHideOverlay(t);return;
+    }
+  }
   const power=prefs.camMotion?shake:0,sx=(Math.random()-0.5)*power,sy=(Math.random()-0.5)*power;shX=sx;shY=sy;
   ctx.save();ctx.translate(W/2+sx,H/2+sy);ctx.scale(ZOOM,ZOOM);ctx.translate(-cam.x,-cam.y);
   cam76();g0=ctx;drawWorld(t);
@@ -4721,7 +4728,7 @@ function hideBase(t,pre){
   if(pre){poke(hideC);return;}
   {const big=MON.list.some(m=>(m.k==='rush'||m.k==='ambush')&&m.ph==='run'&&m.rooms&&m.rooms.includes(roomAtP()));ctx.save();ctx.globalAlpha=big?0.7:1;ctx.drawImage(hideC,0,0,W,H);ctx.restore();}const gx=W/2;
   const hb=Math.pow(Math.max(0,Math.sin(t*2.4)),12)+0.6*Math.pow(Math.max(0,Math.sin(t*2.4-0.5)),12);
-  if(hb>0.01){const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.7);v.addColorStop(0,'rgba(60,0,0,0)');v.addColorStop(1,'rgba(60,0,0,'+0.28*hb+')');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);}
+  if(hb>0.01){ctx.save();ctx.globalAlpha=.28*hb;ctx.drawImage(wardShade139('pulse'),0,0,W,H);ctx.restore();}
   ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
   const ty=bed?H*0.36+30:H*0.2;ctx.font='700 12px Georgia,"Times New Roman",serif';const tt=bed?'П О Д   К Р О В А Т Ь Ю':'Т Ы   В   Ш К А Ф У';ctx.fillStyle='rgba(0,0,0,0.85)';if(!N139.g&&!N141.w)ctx.fillText(tt,gx+1,ty+1.5);ctx.fillStyle='rgba(232,206,150,0.9)';if(!N139.g&&!N141.w)ctx.fillText(tt,gx,ty);
   ctx.font='italic 11px Georgia,serif';ctx.fillStyle='rgba(0,0,0,0.85)';ctx.restore();
@@ -7250,29 +7257,72 @@ function monShift(dx,dy){dy=dy||0;MON.list.forEach(m=>{if(m.x!=null){m.x-=dx;m.y
 /* путь Шквала: через двери и середины комнат (отель поворачивает вверх и вниз) */
 function doorC(d){return[(d.x+0.5)*T,(d.y+0.5)*T];}
 function roomC(R){return[(R.off+(R.iw+1)/2)*T,(R.oy+(R.y0+R.y1+1)/2)*T];}
-function rushPath(m){const k=roomAtP(),pk=Math.max(RUN.a,k-1),ks=[];for(let q=pk;q<=k;q++)if(RUN.rooms[q])ks.push(q);
-  const Rc=RUN.rooms[k];if(Rc&&Rc.exitDoor&&doorOpen(Rc.exitDoor)>0.3&&k+1<=RUN.b&&RUN.rooms[k+1])ks.push(k+1);
-  const pts=[],R0=RUN.rooms[ks[0]];
-  if(R0.entryDoor&&R0.entryDoor.x!=null){const a=doorC(R0.entryDoor),c=roomC(R0),dx=a[0]-c[0],dy=a[1]-c[1],l=Math.hypot(dx,dy)||1;pts.push([a[0]+dx/l*T*2,a[1]+dy/l*T*2]);pts.push(a);}
-  ks.forEach(q=>{const R=RUN.rooms[q];pts.push(roomC(R));if(R.exitDoor&&R.exitDoor.x!=null)pts.push(doorC(R.exitDoor));});
-  m.path=pts;m.cum=[0];for(let i=1;i<pts.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
-  m.len=m.cum[m.cum.length-1];m.rooms=ks;const lr=RUN.rooms[ks[ks.length-1]];m.end=lr&&lr.exitDoor;}
-function pathAt(m,s){const Q=m.path,C=m.cum;if(s<=0)return Q[0];if(s>=m.len)return Q[Q.length-1];let i=1;while(C[i]<s)i++;const u=(s-C[i-1])/Math.max(1e-6,C[i]-C[i-1]);return[Q[i-1][0]+(Q[i][0]-Q[i-1][0])*u,Q[i-1][1]+(Q[i][1]-Q[i-1][1])*u];}
+function rushPath(m){
+  // Один маршрут для одиночной игры и всей группы. Гости получают его от ведущего.
+  const team=MP.run&&run12()&&!CX.sew,rooms=team?MP.all:RUN.rooms;
+  const n=team?Math.min(tn12(),RUN.b):roomAtP();
+  let first=Math.max(RUN.a,n-1),last=n;
+  if(team)first=Math.max(first,MP.lo||1);
+  else if(MP.run){
+    const L=mpAlive().map(r=>r.n);if(!MP.ghost)L.push(RUN.cur);
+    if(m.lo==null){m.lo=Math.max(RUN.a,Math.min(m.mn||n,...L)-1);m.hi=Math.min(RUN.b,Math.max(m.mn||n,...L));}
+    first=Math.max(RUN.a,m.lo);last=Math.min(RUN.b,m.hi);
+  }
+  if(!team&&last<RUN.b&&rooms[last]?.exitDoor&&doorPass(rooms[last].exitDoor))last++;
+  // После телепорта предыдущая дверь может быть заперта. Стартуем с доступной стороны.
+  const linked=i=>rooms[i]?.exitDoor&&doorPass(rooms[i].exitDoor);
+  let a=n,b=n;
+  while(a>first&&rooms[a-1]&&linked(a-1))a--;
+  while(b<last&&rooms[b+1]&&linked(b)&&!closedInner16(rooms[b]))b++;
+  m.rooms=[];for(let i=a;i<=b;i++)m.rooms.push(i);
+  let pts=rushRoute16(m.rooms,rooms);
+  if(!pts&&a!==b){m.rooms=[n];pts=rushRoute16(m.rooms,rooms);}
+  if(!pts)return false;
+  const lastRoom=rooms[m.rooms[m.rooms.length-1]];
+  m.end=closedInner16(lastRoom)||lastRoom.exitDoor;
+  setFlight16(m,pts);return true;
+}
+function setFlight16(m,pts){
+  m.path=pts;m.cum=[0];
+  for(let i=1;i<pts.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  m.len=m.cum[m.cum.length-1];
+}
+function flightIndex16(C,s){
+  let lo=1,hi=C.length-1;
+  while(lo<hi){const mid=(lo+hi)>>1;if(C[mid]<s)lo=mid+1;else hi=mid;}
+  return lo;
+}
+// Дверь могла закрыться после построения маршрута. Проверяем движение по ломаной, без срезания поворотов.
+function fly16(m,ds){
+  const next=m.s+ds,p=pathAt(m,next),C=m.cum;
+  let x=m.x,y=m.y;
+  for(let i=ds>0?flightIndex16(C,m.s):flightIndex16(C,m.s)-1;
+      ds>0?i<C.length&&C[i]<next:i>0&&C[i]>next;i+=ds>0?1:-1){
+    const q=m.path[i];if(!rushLine16(x,y,q[0],q[1]))return false;
+    x=q[0];y=q[1];
+  }
+  if(!rushLine16(x,y,p[0],p[1]))return false;
+  const dx=p[0]-m.x,dy=p[1]-m.y,l=Math.hypot(dx,dy);
+  if(l>.01){m.vx=dx/l;m.vy=dy/l;}
+  m.x=p[0];m.y=p[1];m.s=next;return true;
+}
+function pathAt(m,s){const Q=m.path,C=m.cum;if(s<=0)return Q[0];if(s>=m.len)return Q[Q.length-1];const i=flightIndex16(C,s);const u=(s-C[i-1])/Math.max(1e-6,C[i]-C[i-1]);return[Q[i-1][0]+(Q[i][0]-Q[i-1][0])*u,Q[i-1][1]+(Q[i][1]-Q[i-1][1])*u];}
 function pathProj(m,x,y){let best=0,bd=1e18;for(let i=1;i<m.path.length;i++){const a=m.path[i-1],b=m.path[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1;let u=((x-a[0])*dx+(y-a[1])*dy)/l2;u=Math.max(0,Math.min(1,u));const px=a[0]+dx*u,py=a[1]+dy*u,d=(px-x)*(px-x)+(py-y)*(py-y);if(d<bd){bd=d;best=m.cum[i-1]+u*Math.sqrt(l2);}}return best;}
-function rushStart(m){rushPath(m);m.s=m.dir>0?0:m.len;const p=pathAt(m,m.s);m.x=p[0];m.y=p[1];m.vx=m.dir;m.vy=0;m.hit=false;m.wh=false;}
+function rushStart(m){if(!rushPath(m)){m.dead=true;m.ph='gone';return;}m.s=m.dir>0?0:m.len;const p=pathAt(m,m.s);m.x=p[0];m.y=p[1];m.vx=m.dir;m.vy=0;m.hit=false;m.wh=false;}
 function upRush(m,dt){m.t+=dt;const amb=m.k==='ambush';
   if(m.ph==='wait'){if(m.t>=m.delay){m.ph='warn';m.t=0;hintOnce(m.k);SND.rushWarn&&SND.rushWarn(amb);}return;}
   if(m.ph==='warn'){const k=Math.min(1,m.t/m.warn);MON.flick=Math.max(MON.flick,0.2+k*0.8);if(amb)MON.green=Math.max(MON.green,0.3+k*0.7);
     rumbleAdd(0.15+k*0.55,amb?260:150);if(Math.random()<dt*2.5*k)shake=Math.max(shake,1.5+k*2);
     if(m.t>=m.warn){m.ph='run';m.t=0;m.dir=1;rushStart(m);}return;}
-  if(m.ph==='run'){const ps=m.s;m.s+=m.dir*m.spd*dt;const p=pathAt(m,m.s),ddx=p[0]-m.x,ddy=p[1]-m.y,dl=Math.hypot(ddx,ddy)||1;m.vx=ddx/dl;m.vy=ddy/dl;m.x=p[0];m.y=p[1];
+  if(m.ph==='run'){
+    const ps=m.s;
+    if(!fly16(m,m.dir*m.spd*dt)){m.ph='gone';m.t=0;return;}
     MON.flick=Math.max(MON.flick,1);if(amb)MON.green=Math.max(MON.green,1);
     const d=Math.hypot(m.x-P.x,m.y-P.y);rumbleAdd(Math.min(1,0.45+Math.max(0,1-d/700)*0.6),amb?320:200);
     if(d<520)shake=Math.max(shake,(1-d/520)*7);
     if(!m.wh&&d<260){m.wh=true;SND.whoosh(amb,m.dir);}
     if(Math.random()<dt*40)MON.fx.push({k:'smoke',x:m.x-m.vx*20+(Math.random()-0.5)*20,y:m.y+(Math.random()-0.5)*40,vx:-m.vx*(20+Math.random()*40),vy:-m.vy*30+(Math.random()-0.5)*20,t:0,life:0.7+Math.random()*0.5,r:10+Math.random()*12,c:amb?'12,40,24':'14,10,14'});
-    const sp=pathProj(m,P.x,P.y);
-    if(catch117(m,ps,sp)){killBy(m.k);return;}
+    if(catch117(m,ps)){killBy(m.k);return;}
     if((m.dir>0&&m.s>=m.len)||(m.dir<0&&m.s<=0)){m.pass++;m.wh=false;
       if(m.dir>0&&m.end){m.end.jolt=1;SND.slam();shake=Math.max(shake,4);}
       if(m.pass>=m.passes){m.ph='gone';m.t=0;}else{m.ph='gap';m.t=0;m.gap=1.1+Math.random()*1.5;}}
@@ -15828,11 +15878,12 @@ function popDone16(n,bulbs){if(!n)return;lampsGone();
   const now=performance.now();if(now-POP16.snd>55){POP16.snd=now;try{if(bulbs)SND.lightPop();else SND.blow();}catch(e){}}shake=Math.max(shake,2);}
 /* тот же popNear, но через общий «хлопок» (камин не трогаем, бра разбивается) — им пользуется и Морок в погоне */
 popNear=function(x,y,rad,rooms){if(mode!=='run'||!M||!M.lights)return 0;let n=0,b=0;
-  for(const l of M.lights.slice()){if(l.exit||l.rn==null)continue;if(rooms&&!rooms.includes(l.rn))continue;if(Math.hypot(l.x-x,l.y-y)>rad)continue;const r=popOne16(l);if(r){n++;if(r==='bulb')b++;}}
+  // Список источников обновляется в popDone16, уже после обхода.
+  for(const l of M.lights){if(l.exit||l.rn==null)continue;if(rooms&&!rooms.includes(l.rn))continue;if((l.x-x)**2+(l.y-y)**2>rad*rad)continue;const r=popOne16(l);if(r){n++;if(r==='bulb')b++;}}
   popDone16(n,b);return n;};
 /* при каждом пролёте: все лампы его комнат ставим в очередь по месту на пути */
 const rushStart16=rushStart;
-rushStart=function(m){rushStart16(m);try{if(!M||!M.lights||!m.path)return;const q=[];
+rushStart=function(m){rushStart16(m);try{if(m.dead||!M||!M.lights||!m.path)return;const q=[];
     for(const l of M.lights){if(l.exit||l.rn==null||!m.rooms.includes(l.rn)||lampKind16(l)==='fire')continue;const k=lkey(l);if(!k)continue;q.push({k,rn:l.rn,s:pathProj(m,l.x,l.y),d:Math.random()*0.12,due:0});}
     m.lp16=q;}catch(e){console.error(e);}};
 const upRush16=upRush;
@@ -15873,38 +15924,79 @@ function gridPath16(sx,sy,ex,ey,pass,cost,lim){const W=M.w,H=M.h;if(sx<0||sy<0||
   if(!found)return null;const out=[];let c=kE;while(c!==-1){const cx=c%W;out.push([cx,(c-cx)/W]);if(c===k0)break;c=prev[c];}return out.reverse();}
 
 /* --- Шквал и Маятник: летят от двери к двери по комнатам, огибая стены и стеллажи (раньше — напрямик через центр комнаты) --- */
-function rushPass16(x,y){const c=(M.g[y]||[])[x];return c==='.'||c==='D';}
-function rushRoute16(m){const W=M.w,F=furnTiles16(),wallN=(x,y)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const c=(M.g[y+dy]||[])[x+dx];if(c===undefined||c==='#')return true;}return false;};
-  const cost=(x,y)=>1+(F[y*W+x]?9:0)+(wallN(x,y)?1:0);
-  const clear=(ax,ay,bx,by)=>{const L=Math.hypot(bx-ax,by-ay),n=Math.max(2,Math.ceil(L/(T*0.2))),nx=-(by-ay)/(L||1),ny=(bx-ax)/(L||1);
-    for(let i=0;i<=n;i++){const u=i/n,x=ax+(bx-ax)*u,y=ay+(by-ay)*u,edge=Math.min(u*L,(1-u)*L)<T*0.8;
-      for(const o of edge?[0]:[0,-T*0.3,T*0.3]){const tx=Math.floor((x+nx*o)/T),ty=Math.floor((y+ny*o)/T);if(!rushPass16(tx,ty)||F[ty*W+tx])return false;}}return true;};
-  /* ключевые точки: заход, входная дверь, выходные двери комнат по порядку */
-  const R0=RUN.rooms[m.rooms[0]],keys=[];
-  if(R0&&R0.entryDoor&&R0.entryDoor.x!=null){const a=doorC(R0.entryDoor);const p0=m.path&&m.path[0];if(p0&&rushPass16(Math.floor(p0[0]/T),Math.floor(p0[1]/T)))keys.push(p0);keys.push(a);}
-  else if(m.path&&m.path.length)keys.push(m.path[0]);
-  for(const q of m.rooms){const R=RUN.rooms[q];if(R&&R.exitDoor&&R.exitDoor.x!=null)keys.push(doorC(R.exitDoor));}
-  if(keys.length<2)return null;const pts=[keys[0]];
-  for(let i=1;i<keys.length;i++){const a=keys[i-1],b=keys[i],sx=Math.floor(a[0]/T),sy=Math.floor(a[1]/T),ex=Math.floor(b[0]/T),ey=Math.floor(b[1]/T);
-    const gp=gridPath16(sx,sy,ex,ey,rushPass16,cost);if(!gp)return null;
-    const c=gp.map(p=>[(p[0]+0.5)*T,(p[1]+0.5)*T]);c[0]=a;c[c.length-1]=b;
-    /* натягиваем нитку: прямо, где свободно */
-    let j=0;while(j<c.length-1){let k=c.length-1;while(k>j+1&&!clear(c[j][0],c[j][1],c[k][0],c[k][1]))k--;pts.push(c[k]);j=k;}}
-  /* мягкие повороты: срезаем углы, только если точка остаётся на полу */
-  const ok=p=>rushPass16(Math.floor(p[0]/T),Math.floor(p[1]/T));
+function rushPass16(x,y){return !solidTile(x,y);}
+// Обход всех клеток отрезка. На точном углу проверяем обе соседние клетки.
+function rushLine16(ax,ay,bx,by,F){
+  if(!Number.isFinite(ax+ay+bx+by))return false;
+  let x=Math.floor(ax/T),y=Math.floor(ay/T);
+  const ex=Math.floor(bx/T),ey=Math.floor(by/T),dx=bx-ax,dy=by-ay;
+  const sx=Math.sign(dx),sy=Math.sign(dy),stepX=dx?T/Math.abs(dx):Infinity,stepY=dy?T/Math.abs(dy):Infinity;
+  let tx=dx?((x+(sx>0?1:0))*T-ax)/dx:Infinity,ty=dy?((y+(sy>0?1:0))*T-ay)/dy:Infinity;
+  for(;;){
+    if(solidTile(x,y)||(F&&F[y*M.w+x]))return false;
+    if(x===ex&&y===ey)return true;
+    if(x!==ex&&y!==ey&&Math.abs(tx-ty)<1e-8){
+      if(solidTile(x+sx,y)||solidTile(x,y+sy)||(F&&(F[y*M.w+x+sx]||F[(y+sy)*M.w+x])))return false;
+      x+=sx;y+=sy;tx+=stepX;ty+=stepY;
+    }else if(y===ey||(x!==ex&&tx<ty)){x+=sx;tx+=stepX;}
+    else{y+=sy;ty+=stepY;}
+  }
+}
+// Закрытый порог — край маршрута. Останавливаемся перед ним, на полу нужного зала.
+function rushThreshold16(R,d,entry){
+  if(!R)return null;
+  if(d&&d.x!=null){
+    if(rushPass16(d.x,d.y))return doorC(d);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const x=d.x+dx,y=d.y+dy;
+      if(rushPass16(x,y)&&M.rid[y*M.w+x]===R.n)return [(x+.5)*T,(y+.5)*T];
+    }
+  }
+  const p=entry?roomEntryPos(R):roomC(R),x=Math.floor(p[0]/T),y=Math.floor(p[1]/T);
+  return rushPass16(x,y)?[(x+.5)*T,(y+.5)*T]:null;
+}
+function closedInner16(R){return R.doors?.find(d=>d.inner&&!doorPass(d));}
+function rushRoute16(ks,rooms){
+  const first=rooms[ks[0]],last=rooms[ks[ks.length-1]];
+  if(!first||!last)return null;
+  // Закрытая перегородка люкса разделяет гостиную и спальню.
+  const inner=closedInner16(last);
+  const start=rushThreshold16(first,first.entryDoor,true),end=inner?[(inner.x-.5)*T,(inner.y+.5)*T]:rushThreshold16(last,last.exitDoor,false);
+  if(!start||!end)return null;
+  const W=M.w,F=furnTiles16(),cost=(x,y)=>{
+    const base=F[y*W+x]?10:1;
+    for(let i=y-1;i<=y+1;i++)for(let j=x-1;j<=x+1;j++)if(!M.g[i]||M.g[i][j]==='#')return base+1;
+    return base;
+  };
+  const clear=(a,b)=>{
+    if(!rushLine16(...a,...b,F))return false;
+    const dx=b[0]-a[0],dy=b[1]-a[1],s=.26*T/(Math.hypot(dx,dy)||1),x=dy*s,y=-dx*s;
+    return rushLine16(a[0]+x,a[1]-y,b[0]+x,b[1]-y,F)&&rushLine16(a[0]-x,a[1]+y,b[0]-x,b[1]+y,F);
+  };
+  const pts=[start];
+  for(let i=0;i<ks.length;i++){
+    const a=pts[pts.length-1],b=i===ks.length-1?end:doorC(rooms[ks[i]].exitDoor);
+    if(a[0]===b[0]&&a[1]===b[1])continue;
+    if(clear(a,b)){pts.push(b);continue;}
+    const gp=gridPath16(Math.floor(a[0]/T),Math.floor(a[1]/T),Math.floor(b[0]/T),Math.floor(b[1]/T),rushPass16,cost);
+    if(!gp)return null;
+    const c=gp.map(([x,y])=>[(x+.5)*T,(y+.5)*T]);
+    let j=0;while(j<c.length-1){let k=c.length-1;while(k>j+1&&!clear(c[j],c[k]))k--;pts.push(c[k]);j=k;}
+  }
+  if(pts.length<2)return null;
+  /* Смягчаем поворот, только если вся дуга остаётся в коридоре. */
   for(let it=0;it<2;it++){const o=[pts[0]];for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i],c=pts[i+1],lab=Math.hypot(b[0]-a[0],b[1]-a[1])||1,lbc=Math.hypot(c[0]-b[0],c[1]-b[1])||1,
       ca=Math.min(lab*0.3,T*0.4),cc=Math.min(lbc*0.3,T*0.4),q1=[b[0]-(b[0]-a[0])/lab*ca,b[1]-(b[1]-a[1])/lab*ca],q2=[b[0]+(c[0]-b[0])/lbc*cc,b[1]+(c[1]-b[1])/lbc*cc];
-      if(ok(q1)&&ok(q2)){o.push(q1,q2);}else o.push(b);}o.push(pts[pts.length-1]);pts.length=0;pts.push(...o);}
+      if(clear(q1,q2)){o.push(q1,q2);}else o.push(b);}o.push(pts[pts.length-1]);pts.length=0;pts.push(...o);}
   return pts;}
-const rushPath16=rushPath;
-rushPath=function(m){rushPath16(m);try{const pts=rushRoute16(m);if(pts&&pts.length>=2){m.path=pts;m.cum=[0];for(let i=1;i<pts.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));m.len=m.cum[m.cum.length-1];}}catch(e){console.error(e);}};
+
 
 /* --- Королева: тропа и погоня в обход стеллажей и шкафов (через мебель — только если иначе никак) --- */
 qPathXY=function(R,x0,y0,x,y){const sx=Math.floor(x0/T),sy=Math.floor(y0/T),ex=Math.floor(x/T),ey=Math.floor(y/T);if(!qTile(R,ex,ey))return null;
   const F=furnTiles16(),W=M.w,pass=(tx,ty)=>(tx===sx&&ty===sy)||qTile(R,tx,ty);
   const gp=gridPath16(sx,sy,ex,ey,pass,(tx,ty)=>F[ty*W+tx]&&!(tx===ex&&ty===ey)?7:1,6000);if(!gp)return null;
   const out=gp.slice(1).map(p=>[(p[0]+0.5)*T,(p[1]+0.5)*T]);if(out.length)out[out.length-1]=[x,y];return out;};
-Object.assign(window.__D2D,{POP16,rushRoute16:m=>rushRoute16(m),furnTiles16:()=>furnTiles16()});
+Object.assign(window.__D2D,{POP16,rushRoute16:m=>rushRoute16(m.rooms,MP.run&&MP.all||RUN.rooms),furnTiles16:()=>furnTiles16()});
 
 /* ================= 17: ХОДЯЧИЕ МОНСТРЫ — кратчайший путь; Королева только в библиотеке и бродит, где хочет ================= */
 
@@ -26923,7 +27015,7 @@ function stNow76(c){const s=mkG(c.width,c.height);s.getContext('2d').drawImage(c
 
 /* ---------- джойстик: холст размером с сам джойстик, по экрану его двигает стиль ---------- */
 drawJoy=function(dt){
-  if(!TOUCH||state!=='play'||document.body.classList.contains('inmenu'))return;
+  if(!TOUCH||state!=='play'||N139.g||document.body.classList.contains('inmenu'))return;
   if(!jW||!jH||W!==joyViewW||H!==joyViewH||DPR!==jD)joyDims();
   const g=jg,R=joy.R,KR=R*.43,RG=R*.74,on=joy.id!==null,rest=joyRest();
   if(JS.bx<0){JS.bx=rest[0];JS.by=rest[1];}
@@ -27861,8 +27953,6 @@ function mpCap(n){let c=0;for(const k of[n-1,n]){const R=RUN.rooms[k];if(!R)cont
 {const _e=enterRoom;enterRoom=function(R){if(!MP.run)return _e(R);if(!R||MP.ghost)return;if(R.mpE)return;mpEnter(R.n,1);};
  const _m=monEnter;MP.monEnter=_m;monEnter=function(R){if(!MP.run)return _m(R);};
  const _s=monSpawn;monSpawn=function(k,R,o){if(!MP.run||MP.spawnIn)return _s(k,R,o);return spawn12(_s,k,R,o);};
- const _p=rushPath;rushPath=function(m){if(!MP.run)return _p(m);/* путь один для всех: от самого последнего до самого первого */const L=mpAlive().map(R=>R.n);if(!MP.ghost)L.push(RUN.cur);if(m.lo==null){m.lo=Math.max(RUN.a,Math.min(m.mn||99,...L)-1);m.hi=Math.min(RUN.b,Math.max(m.mn||0,...L));}const c=RUN.cur,r=roomAtP;const px=P.x,py=P.y;RUN.cur=m.hi;P.x=P.y=-1e6;try{_p(m);const ks=[];for(let q=m.lo;q<=m.hi;q++)if(RUN.rooms[q]&&q>=RUN.a)ks.push(q);const Rc=RUN.rooms[m.hi];if(Rc&&Rc.exitDoor&&doorOpen(Rc.exitDoor)>.3&&m.hi+1<=RUN.b)ks.push(m.hi+1);
-     const pts=[],R0=RUN.rooms[ks[0]];if(R0.entryDoor&&R0.entryDoor.x!=null){const a=doorC(R0.entryDoor),c0=roomC(R0),dx=a[0]-c0[0],dy=a[1]-c0[1],l=Math.hypot(dx,dy)||1;pts.push([a[0]+dx/l*T*2,a[1]+dy/l*T*2],a);}ks.forEach(q=>{const R=RUN.rooms[q];pts.push(roomC(R));if(R.exitDoor&&R.exitDoor.x!=null)pts.push(doorC(R.exitDoor));});if(pts.length>1){m.path=pts;m.cum=[0];for(let i=1;i<pts.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));m.len=m.cum[m.cum.length-1];m.rooms=ks;const lr=RUN.rooms[ks[ks.length-1]];m.end=lr&&lr.exitDoor;}}finally{RUN.cur=c;P.x=px;P.y=py;}};
  for(const nm of['shushTick','hideTick']){}
  const _a=shushTick;shushTick=function(dt){if(MP.st!=='off'&&(MP.ghost||MP.st==='lobby'))return;return _a(dt);};const _h=hideTick;hideTick=function(dt){if(MP.st!=='off'&&(MP.ghost||MP.st==='lobby'))return;return _h(dt);};}
 MP.ev['in']=(d,R)=>{const Q=MP.all&&MP.all[d.n];if(Q&&d.t&&Q.inT==null)Q.inT=d.t;if(Q&&!Q.mpE)mpEnter(d.n,0);};
@@ -30280,7 +30370,7 @@ MP.ev.mon=(d,R0)=>{if(!run12()||d.tg&&d.tg!==MP.me||MON.list.some(m=>m.id===d.id
  }
  m.t=(m.t||0)+Math.min(.3,(R0.lag||60)/2000);MON.list=MON.list.filter(q=>!BIG12.includes(q.k));MON.list.push(m);if(d.pt)go12(m,d.pt,(R0.lag||60)/2000);};
 /* начало каждого пролёта объявляет организатор: путь, направление и скорость у всех одни */
-function go12(m,q,lag){const[ox,oy]=mpGlob();m.path=q.p.map(a=>[a[0]-ox,a[1]-oy]);m.cum=[0];for(let i=1;i<m.path.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(m.path[i][0]-m.path[i-1][0],m.path[i][1]-m.path[i-1][1]));m.len=m.cum[m.cum.length-1];m.rooms=q.r;m.dir=q.d;m.spd=q.v;m.pass=q.i;m.s=q.d>0?Math.min(q.s,1):Math.max(q.s,m.len-1);m.ph='run';m.t=0;m.hit=false;m.wh=false;m.lg=Math.min(.4,lag);m.wt=0;const p=pathAt(m,m.s);m.x=p[0];m.y=p[1];m.vx=m.dir;m.vy=0;const lr=MP.all[m.rooms[m.rooms.length-1]];m.end=lr&&lr.exitDoor;}
+function go12(m,q,lag){const[ox,oy]=mpGlob();setFlight16(m,q.p.map(a=>[a[0]-ox,a[1]-oy]));m.rooms=q.r;m.dir=q.d;m.spd=q.v;m.pass=q.i;m.s=Math.max(0,Math.min(q.s,m.len));m.ph='run';m.t=0;m.hit=false;m.wh=false;m.lg=Math.min(.4,lag);m.wt=0;const p=pathAt(m,m.s);m.x=p[0];m.y=p[1];m.vx=m.dir;m.vy=0;const lr=MP.all[m.rooms[m.rooms.length-1]];m.end=lr&&(closedInner16(lr)||lr.exitDoor);}
 MP.ev.mr=(d,R)=>{const m=MON.list.find(q=>q.id===d.id);if(!m){mpTx({e:'mq',id:d.id},true,R.pid);return;}go12(m,d.p,(R.lag||60)/2000);};
 MP.ev.mq=(d,R)=>{const m=MON.list.find(q=>q.id===d.id);if(m&&mpHost())mpTx(pack12(m),true,R.pid);};
 /* раз в секунду организатор сверяет список: лишнего убираем, пропущенное просим */
@@ -30290,9 +30380,8 @@ MP.ticks.push(dt=>{if(!MP.run||MP.st!=='run')return;const h=mpHost();if(h&&run12
  /* Отражение кончилось у того, за кем шло */const s=MON.list.find(m=>m.k==='shadow'&&m.id);if(s)MP.sh9=s.id;else if(MP.sh9){const id=MP.sh9;MP.sh9=null;if(!h)mpTx({e:'mx',id});}});
 MP.ev.mx=d=>{if(MP.big12&&MP.big12.id===d.id)MP.big12=null;};
 {const _b=monBusy;monBusy=function(){return _b()||!!(MP.run&&MP.big12);};
- rushPath=(_p=>function(m){if(!MP.run||!run12()||CX.sew)return _p(m);const n=tn12(),ks=[];for(let q=Math.max(MP.lo,RUN.a,n-1);q<=Math.min(n,RUN.b);q++)if(MP.all[q])ks.push(q);const pts=[],R0=MP.all[ks[0]];if(R0.entryDoor&&R0.entryDoor.x!=null){const a=doorC(R0.entryDoor),c=roomC(R0),dx=a[0]-c[0],dy=a[1]-c[1],l=Math.hypot(dx,dy)||1;pts.push([a[0]+dx/l*T*2,a[1]+dy/l*T*2],a);}ks.forEach(q=>{const R=MP.all[q];pts.push(roomC(R));if(R.exitDoor&&R.exitDoor.x!=null)pts.push(doorC(R.exitDoor));});if(pts.length<2)return _p(m);m.path=pts;m.cum=[0];for(let i=1;i<pts.length;i++)m.cum.push(m.cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));m.len=m.cum[m.cum.length-1];m.rooms=ks;const lr=MP.all[ks[ks.length-1]];m.end=lr&&lr.exitDoor;})(rushPath);
  const _u=upRush;upRush=function(m,dt){if(!MP.run||!m.id)return _u(m,dt);if(mpHost()){const w=m.ph;_u(m,dt);if(m.ph==='run'&&w!=='run')mpTx({e:'mr',id:m.id,p:run12p(m)});return;}
-  if(m.ph==='run'&&m.lg){dt+=m.lg;m.lg=0;}if(m.ph==='warn'&&m.t+dt>=m.warn||m.ph==='gap'&&m.t+dt>=m.gap){m.wt=(m.wt||0)+dt;if(m.wt>3){m.dead=true;return;}m.t-=dt;}return _u(m,dt);};
+  if(m.ph==='run'&&m.lg){if(!fly16(m,m.dir*m.spd*m.lg)){m.ph='gone';m.t=0;}m.lg=0;}if(m.ph==='warn'&&m.t+dt>=m.warn||m.ph==='gap'&&m.t+dt>=m.gap){m.wt=(m.wt||0)+dt;if(m.wt>3){m.dead=true;return;}m.t-=dt;}return _u(m,dt);};
  const _a=rushAfter;rushAfter=function(){if(!MP.run)return _a();if(!mpHost()||!run12())return;const R=MP.all[tn12()],x=P.x,y=P.y;if(!R||R.off==null)return;const c=roomC(R);P.x=c[0];P.y=c[1];try{_a();}finally{P.x=x;P.y=y;}};
  /* Часовщик: бьёт по общим часам, поэтому смотрит на всех в один миг */
  const _c=upClock;upClock=function(m,dt){if(!MP.run||!m.du)return _c(m,dt);const t=clk12()-m.T0,D=m.du;let a=0,ph='bye',pt=0,cy=D.length;for(let i=0;i<D.length;i++){if(t<a+D[i]){ph='calm';pt=t-a;cy=i;break;}a+=D[i];if(i===D.length-1){pt=t-a;break;}if(t<a+3.05){ph='tick';pt=t-a;cy=i;break;}a+=3.05;if(t<a+2.5){ph='look';pt=t-a;cy=i;break;}a+=2.5;}
@@ -30594,12 +30683,28 @@ function tab116(){const run=MP.st==='run',q=MP.quota,E=mpEsc;let h='<h5>КТО �
 /* монстр из общей вкладки тоже не приходит туда, где негде спрятаться */
 {const _s=spawn12;spawn12=function(f,k,R,o){if(o&&o.force&&mpHost()&&(k==='rush'||k==='ambush')&&run12()&&!cap116(MP.all[tn12()])){toast('В этой комнате негде спрятаться, монстр не придёт',2000);return false;}return _s(f,k,R,o);};}
 
-/* ================= 117. ШКВАЛ И МАЯТНИК: ПРОСТО РАССТОЯНИЕ =================
-   Пролетая мимо, монстр забирает того, кто ближе пяти клеток к его пути и не спрятался. Стены не считаются.
-   Часовщика это не касается: он замечает движение где угодно в своей комнате. */
-const NEAR117=T*5;
-function catch117(m,ps,sp){if(m.hit||!m.rooms.includes(roomAtP()))return false;const by=(ps-sp)*(m.s-sp)<=0;if(P.hidden){if(by)m.hit=true;return false;}
- const q=pathAt(m,sp);if(by&&Math.hypot(q[0]-P.x,q[1]-P.y)<NEAR117||Math.hypot(m.x-P.x,m.y-P.y)<T*1.4){m.hit=true;return true;}return false;}
+/* Шквал, Маятник, Хэйл и Абандемор. Проверяем только пройденный за кадр участок,
+   включая повороты и обратный ход. Пропущенное при сетевой синхронизации не наносит урон. */
+const NEAR117=T*1.65;
+function catch117(m,ps){
+  if(m.hit||(MP.run&&MP.ghost))return false;
+  const step=Math.min(Math.abs(m.s-ps),m.spd*.05),r=NEAR117+step;
+  if(Math.abs(m.x-P.x)>r||Math.abs(m.y-P.y)>r||!m.rooms.includes(roomAtP()))return false;
+  const from=m.s-Math.sign(m.s-ps)*step,lo=Math.max(0,Math.min(m.s,from)),hi=Math.min(m.len,Math.max(m.s,from));
+  if(lo>hi)return false;
+  const C=m.cum;
+  for(let i=flightIndex16(C,lo);i<C.length&&C[i-1]<=hi;i++){
+    const a=m.path[i-1],b=m.path[i],len=C[i]-C[i-1];if(len<=0)continue;
+    const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;
+    const u=Math.max(0,lo-C[i-1],Math.min(len,hi-C[i-1],(P.x-a[0])*dx+(P.y-a[1])*dy));
+    const x=a[0]+u*dx,y=a[1]+u*dy;
+    if((x-P.x)**2+(y-P.y)**2>=NEAR117**2||!rushLine16(x,y,P.x,P.y))continue;
+    // Если за один кадр монстр уже скрылся за поворотом, игрок в безопасности.
+    if(!rushLine16(m.x,m.y,P.x,P.y))continue;
+    m.hit=true;return !P.hidden;
+  }
+  return false;
+}
 /* ---------- Клуберт: примерно раз в тридцать комнат, а не в каждой восьмой ---------- */
 const SP117={p:.011,gap:12};let spN117=-99;
 spiderTry=(_s=>function(f){const fo=MON.force.spider;if(!fo){if(mode!=='run'||RUN.cur<6)return false;if(RUN.cur<spN117)spN117=-99;if(RUN.cur-spN117<SP117.gap)return false;}const r=_s(f);if(r)spN117=RUN.cur;return r;})(spiderTry);
@@ -33204,43 +33309,81 @@ function call139(v,near){if(MP.st!=='off'){toast('Новых монстров п
 
 /* ---------- Некрозис ---------- */
 const tl139=(x,y)=>[Math.floor(x/T),Math.floor(y/T)],rm139=(x,y)=>{const q=tl139(x,y),v=M.rid&&M.rid[q[1]*M.w+q[0]];return v==null?-1:v;};
-function way139(m,tx,ty){const s=tl139(m.x,m.y),e=tl139(tx,ty),F=furnTiles16(),pass=(x,y)=>x===s[0]&&y===s[1]||x===e[0]&&y===e[1]||rushPass16(x,y);const p=gridPath16(s[0],s[1],e[0],e[1],pass,(x,y)=>F[y*M.w+x]?7:1,20000);if(!p)return[[tx,ty]];const o=p.slice(1).map(q=>[(q[0]+.5)*T,(q[1]+.5)*T]);if(o.length)o[o.length-1]=[tx,ty];else o.push([tx,ty]);return o;}
-function go139(m,dt,sp){let L=sp*dt;while(L>0&&m.way&&m.way.length){const w=m.way[0],dx=w[0]-m.x,dy=w[1]-m.y,d=Math.hypot(dx,dy);if(d<=L){m.x=w[0];m.y=w[1];L-=d;m.way.shift();}else{m.vx=dx/d;m.vy=dy/d;m.x+=m.vx*L;m.y+=m.vy*L;L=0;}}return!m.way||!m.way.length;}
+function way139(m,tx,ty){
+ const F=furnTiles16();
+ if(rushLine16(m.x,m.y,tx,ty,F))return [[tx,ty]];
+ const s=tl139(m.x,m.y),e=tl139(tx,ty);
+ const p=gridPath16(s[0],s[1],e[0],e[1],rushPass16,(x,y)=>F[y*M.w+x]?7:1,20000);
+ if(!p)return [];
+ const o=p.slice(1).map(([x,y])=>[(x+.5)*T,(y+.5)*T]);
+ if(o.length)o[o.length-1]=[tx,ty];else o.push([tx,ty]);
+ return o;
+}
+function go139(m,dt,sp){
+ let L=sp*dt;
+ while(L>0&&m.way?.length){
+  const w=m.way[0],dx=w[0]-m.x,dy=w[1]-m.y,d=Math.hypot(dx,dy);
+  if(!rushLine16(m.x,m.y,w[0],w[1])){m.way=[];return false;}
+  if(d<=L){m.x=w[0];m.y=w[1];L-=d;m.way.shift();}
+  else{m.vx=dx/d;m.vy=dy/d;m.x+=m.vx*L;m.y+=m.vy*L;L=0;}
+ }
+ return !m.way?.length;
+}
+// Достичь старой цели или потерять путь ещё не значит поймать игрока.
+function near139(m,x,y,r){return Math.hypot(m.x-x,m.y-y)<r&&rushLine16(m.x,m.y,x,y);}
 function spot139(m){m.ph='spot';m.t=0;m.seen=1;one139('spot',1.150);shake=Math.max(shake,13);MON.flick=1;N139.col={c:KIND139.necro.c,a:1};if(navigator.vibrate)try{navigator.vibrate([80,40,200]);}catch(e){}}
 function up139(m,dt){m.t+=dt;const C=KIND139.necro.c,lit=a=>{MON.flick=Math.max(MON.flick,a);N139.col={c:C,a};};
  if(m.ph==='warn'){const k=Math.min(1,m.t/m.warn);lit(.2+.8*k);rumbleAdd(.12+.35*k,85);if(m.t>=m.warn){m.ph='quiet';m.t=0;MON.flick=0;}return;}
  if(m.ph==='quiet'){MON.flick=0;if(m.t>=10){m.ph='far';m.t=0;}return;}
  if(m.ph==='far'){/* ещё за несколько комнат: слышно глухо, всё громче */if(m.t>5)lit((m.t-5)/3*.5);if(m.t>=7.5){m.ph='come';m.t=0;m.dir=1;rushStart(m);}return;}
- if(m.ph==='come'){lit(.8);m.s+=430*dt;const p=pathAt(m,m.s),dx=p[0]-m.x,dy=p[1]-m.y,l=Math.hypot(dx,dy);if(l>.01){m.vx=dx/l;m.vy=dy/l;}m.x=p[0];m.y=p[1];rumbleAdd(.6,120);const d=Math.hypot(m.x-P.x,m.y-P.y);if(d<620)shake=Math.max(shake,(1-d/620)*6);if(rm139(m.x,m.y)===roomAtP()||m.s>=m.len)spot139(m);return;}
+ if(m.ph==='come'){lit(.8);if(!fly16(m,430*dt)){spot139(m);return;}rumbleAdd(.6,120);const d=Math.hypot(m.x-P.x,m.y-P.y);if(d<620)shake=Math.max(shake,(1-d/620)*6);if(rm139(m.x,m.y)===roomAtP()||m.s>=m.len)spot139(m);return;}
  if(m.ph==='spot'){lit(1);if(m.t>=.75){m.ph='hunt';m.t=0;m.rp=0;}return;}
- if(m.ph==='hunt'){lit(1);rumbleAdd(.8,130);shake=Math.max(shake,3);const f=P.hidden,w=f&&f.k==='wardrobe';const tx=f?f.x+f.w/2:P.x,ty=f?f.y+f.h+10:P.y;m.rp-=dt;if(m.rp<=0){m.rp=.22;m.way=way139(m,tx,ty);}const at=go139(m,dt,330+m.t*22);
-  if(f&&(at||Math.hypot(m.x-tx,m.y-ty)<14)){if(w){siege139(m,f);return;}P.hidden=null;if(P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}freeNear(P.x,P.y);kill139(m);return;}
-  if(!f&&Math.hypot(m.x-P.x,m.y-P.y)<24)kill139(m);return;}
+ if(m.ph==='hunt'){lit(1);rumbleAdd(.8,130);shake=Math.max(shake,3);const f=P.hidden,w=f&&f.k==='wardrobe';const tx=f?f.x+f.w/2:P.x,ty=f?f.y+f.h+10:P.y;m.rp-=dt;if(m.rp<=0){m.rp=.22;m.way=way139(m,tx,ty);}go139(m,dt,330+m.t*22);
+  if(f&&near139(m,tx,ty,14)){if(w){siege139(m,f);return;}P.hidden=null;if(P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}freeNear(P.x,P.y);kill139(m);return;}
+  if(!f&&near139(m,P.x,P.y,24))kill139(m);
+  else if(m.t>24&&!m.way?.length){m.ph='leave';m.t=0;leave139(m);}
+  return;}
  if(m.ph==='siege'){game139(m,dt);return;}
  if(m.ph==='leave'){lit(Math.max(0,.6-m.t*.25));const e=go139(m,dt,240);if(e||m.t>7)m.dead=true;}}
 function kill139(m,wardrobe=null){m.ph='leave';m.t=0;leave139(m);kill141(wardrobe);}
-function leave139(m){const R=RUN.rooms[rm139(m.x,m.y)]||RUN.rooms[RUN.cur],d=R&&R.exitDoor;let q=null;if(d&&d.x!=null)q=doorC(d);else if(R&&R.entryDoor&&R.entryDoor.x!=null)q=doorC(R.entryDoor);m.way=q?way139(m,q[0],q[1]):[[m.x+300,m.y]];}
+function leave139(m){
+ const R=RUN.rooms[rm139(m.x,m.y)]||RUN.rooms[RUN.cur],q=R&&rushThreshold16(R,R.exitDoor,false);
+ m.way=q?way139(m,...q):[];
+}
 
 /* ---------- мини-игра: удержать круг ---------- */
 function siege139(m,f){
  // Изнутри шкафа игрок видит Некрозиса даже в полной темноте.
  if(mode==='run'&&!MP.ghost)learnCase('necro',1);
  m.ph='siege';m.t=0;m.f=f;m.x=f.x+f.w/2;m.y=f.y+f.h+12;m.vx=0;m.vy=-1;MON.flick=0;P.moving=false;joy.id=null;joy.dx=joy.dy=0;for(const k in keys)keys[k]=false;
- N139.g={m,f,t:0,x:0,y:-46,vx:0,vy:0,kx:0,ky:0,bar:1,vis:1,nx:N139.intro+.15,tw:0,mx:0,my:0,in:0,sh:0,sx:0,sy:0,sd:Math.random()*99,n:0,kick:0};document.body.classList.add('n139');mus139(m.mp?Math.max(0,clk12()-m.T):0);}
+ N139.g={m,f,t:0,x:0,y:-46,vx:0,vy:0,kx:0,ky:0,bar:1,nx:N139.intro+.15,tw:0,mx:0,my:0,in:0,sh:0,sx:0,sy:0,sd:Math.random()*99,n:0,kick:0};document.body.classList.add('n139');mus139(m.mp?Math.max(0,clk12()-m.T):0);}
 const u139=()=>Math.max(.62,Math.min(W,H)/720);
-/* Правила сняты покадрово с образца (45 с видео): удар каждые 1,4–2,4 с в долю музыки, примерно каждый пятый — двойной; удар отшвыривает круг
-   на 0,45–1,7 высоты экрана (скорость гаснет за десятые доли секунды, грести обратно можно сразу) и заново наполняет шкалу; снаружи шкала пустеет
-   за 2,2 с, внутри наполняется за четверть секунды; внутри — это когда центр круга в кружке. */
-const PN139={R:29,r:15,dr:2.200,fill:.25,out:11.500,/* G — на сколько отлетает круг от сдвига руки, D — как быстро он останавливается */G:1.410,D:2.050,hold:800,edge:1600,xl:.89,Ls:1,k:1,fl:1,un:.8,cr:0,cd:0,rp:0,as:0},
+/* Удары идут в долю музыки. Шкала общая для игроков одного шкафа. */
+const PN139={R:29,r:15,dr:2.200,fill:.4,refill:.15,out:11.500,/* G — на сколько отлетает круг от сдвига руки, D — как быстро он останавливается */G:1.410,D:2.050,hold:800,edge:1600,xl:.89,Ls:1,k:1,fl:1,cr:0,cd:0,rp:0,as:0},
 /* телефон: пальцем так далеко и точно, как мышью, не поводишь. Круг отлетает ближе, стик тянет ровно, но круг тяжёлый: разгоняется и тормозит не сразу; кружок чуть шире, шкала тает медленнее */
-PT139=Object.assign({},PN139,{D:6,hold:3300,fing:.3,dr:2.500,xl:.58,Ls:.65,k:1.350,fl:.4,un:.35,/* у центра круг цепляется: палец не успевает затормозить сам */cr:90,cd:8,/* первые удары слабее; тянешь примерно к центру — ведёт точнее */rp:.2,as:.2}),pn139=g=>TOUCH&&!(g&&g.pc)?PT139:PN139,gap139=()=>{const q=Math.random();return N139.beat*(q<.25?4:q<.45?5:q<.85?6:7);};
+PT139=Object.assign({},PN139,{D:6,hold:3300,fing:.3,dr:2.500,xl:.58,Ls:.65,k:1.350,fl:.4,/* у центра круг цепляется: палец не успевает затормозить сам */cr:90,cd:8,/* первые удары слабее; тянешь примерно к центру — ведёт точнее */rp:.2,as:.2}),pn139=g=>TOUCH&&!(g&&g.pc)?PT139:PN139,gap139=()=>{const q=Math.random();return N139.beat*(q<.25?4:q<.45?5:q<.85?6:7);};
 const lim139=(U,g)=>[Math.min(W/2-PN139.r*U,H*pn139(g).xl),H/2-PN139.r*U],in139=(g,U)=>Math.hypot(g.x,g.y)<=PN139.R*(g.k||1)*pn139(g).k*U?1:0;
 /* когда следующий удар: hit() зовётся в нужный миг, пропущенные кадры ритм не сбивают */
 /* шкала тает с первой секунды; пока идёт вступление и ударов ещё нет — вдвое медленнее, чтобы успеть взяться за управление */
 const run139=g=>g.t>.35&&g.t<N139.end,slow139=g=>g.t<N139.intro?2:1;
-function beat139(g,dt,hit){if(g.t>=g.nx){const two=Math.random()<.22;g.tw=two?N139.beat:0;g.nx+=gap139()+(two?N139.beat:0);if(g.nx<g.t+.5)g.nx=g.t+gap139();hit();}else if(g.tw>0&&(g.tw-=dt)<=0){g.vis=1;hit();}}
-/* удар наполняет шкалу заново, но если с прошлого удара до центра так и не добрался — только на 0,8 */
-const fill139=g=>{g.bar=g.vis?1:Math.min(1,g.bar+pn139(g).un);g.vis=0;};
+// За серию даём одну прибавку. Между двумя толчками не требуем возврата в центр.
+function beat139(g,hit){
+ if(g.t>=g.nx){
+  const extra=Math.random()<.22?N139.beat:0;
+  g.tw=extra?g.t+extra:0;
+  g.nx+=gap139()+extra;
+  if(g.nx<g.t+.5)g.nx=g.t+gap139();
+  g.bar=Math.min(1,g.bar+PN139.refill);
+  hit();
+ }else if(g.tw&&g.t>=g.tw){
+  g.tw=0;hit();
+ }
+}
+function meter139(g,dt,inside,drain){
+ if(!run139(g)||g.away||g.look>0)g.bar=Math.min(1,g.bar+dt);
+ else if(inside)g.bar=Math.min(1,g.bar+dt/PN139.fill);
+ else if(!g.tw)g.bar-=dt/drain/slow139(g);
+}
 // Берём материал того шкафа, на который напали, даже у наблюдателя.
 const lastKnock139=new WeakMap();
 function knock139(f,volume,index){
@@ -33252,7 +33395,7 @@ function knock139(f,volume,index){
  const bank=cx140(f)?'steel':'wood',key=bank+index;
  one139(N139.b[key]?key:N139.b[bank+'1']?bank+'1':'bang'+index,volume);
 }
-function throw139(g,an,L0){const U=u139(),a=an==null?Math.random()*6.283:an,L=U*pn139(g).Ls*(1-pn139(g).rp*Math.max(0,1-Math.max(0,g.t-5.500)/14))*(330+870*(L0==null?Math.random():L0))*PN139.out;g.kx=Math.cos(a)*L;g.ky=Math.sin(a)*L;g.vx*=.25;g.vy*=.25;fill139(g);g.sh=1;g.kick=1;g.n++;knock139(g.f,1.12);shake=Math.max(shake,16);if(navigator.vibrate)try{navigator.vibrate(70);}catch(e){}}
+function throw139(g,an,L0){const U=u139(),a=an==null?Math.random()*6.283:an,L=U*pn139(g).Ls*(1-pn139(g).rp*Math.max(0,1-Math.max(0,g.t-5.500)/14))*(330+870*(L0==null?Math.random():L0))*PN139.out;g.kx=Math.cos(a)*L;g.ky=Math.sin(a)*L;g.vx*=.25;g.vy*=.25;g.sh=1;g.kick=1;g.n++;knock139(g.f,1.12);shake=Math.max(shake,16);if(navigator.vibrate)try{navigator.vibrate(70);}catch(e){}}
 /* круг тяжёлый и скользкий; ox, oy — дополнительная тяга (верёвка к другу) */
 function phys139(g,dt,U,ox,oy){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;/* мышь и палец — одно и то же: сдвиг руки толкает круг, он тяжёлый и скользит. Джойстик, отведённый и удержанный, — будто рука всё ещё ведёт мышь туда же */const V9=pn139(g),D9=V9.D,G9=V9.G*D9*U,F9=150*U*V9.fl;g.vx+=g.mx*G9;g.vy+=g.my*G9;g.mx=g.my=0;
   let ax=g.ex||0,ay=g.ey||0,A9=V9.edge;const J=g.j;if(J){ax=J.x;ay=J.y;A9=V9.hold;}{const l=Math.hypot(ax,ay);if(l<.12)ax=ay=0;else if(l>1){ax/=l;ay/=l;}const m=Math.hypot(ax,ay),d=Math.hypot(g.x,g.y);if(V9.as&&m>0&&d>1&&-(ax*g.x+ay*g.y)>.5*m*d){ax+=(-g.x/d*m-ax)*V9.as;ay+=(-g.y/d*m-ay)*V9.as;}}
@@ -33261,10 +33404,10 @@ function phys139(g,dt,U,ox,oy){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;/* 
 function game139(m,dt){const g=N139.g;if(!g||g.m!==m){m.ph='leave';m.t=0;leave139(m);return;}P.hidden=g.f;P.moving=false;P.face='down';g.t+=dt;/* время ведёт музыка: если кадры провалились, догоняем её */{const U1=N139.mus;if(U1){const q=U1.o+U1.a.currentTime-U1.t;if(q-g.t>.12&&q<N139.len)g.t=q;}}const U=u139(),main=g.t>=N139.intro&&g.t<N139.end;MON.flick=0;N139.col={c:KIND139.necro.c,a:.35};
  if(g.t>=N139.len||g.t>N139.end+3.4){done139(true);return;}
  /* толчки: с паузами, иногда два подряд, всегда в долю музыки */
- if(main)beat139(g,dt,()=>throw139(g));
+ if(main)beat139(g,()=>throw139(g));
  g.sh=Math.max(main?.3:.1,g.sh-dt*1.9);g.kick=Math.max(0,g.kick-dt*4);
  phys139(g,dt,U);
- g.in=in139(g,U);if(g.in)g.vis=1;if(run139(g)){g.bar=g.in?Math.min(1,g.bar+dt/PN139.fill):g.bar-dt/pn139(g).dr/slow139(g);}else g.bar=Math.min(1,g.bar+dt);
+ g.in=in139(g,U);meter139(g,dt,g.in,pn139(g).dr);
  if(g.bar<=0){if(ADM.god){hurt(1,'necro');g.bar=1;toast('Не удержался. Бессмертие спасло, продолжаем',1500);return;}done139(false);}}
 function done139(win){const g=N139.g;if(!g)return;const m=g.m;off139(win?1.2:.12);if(!win){P.hidden=null;P.x=g.f.x+g.f.w/2;P.y=g.f.y+g.f.h+16;freeNear(P.x,P.y);kill139(m,g.f);return;}m.ph='leave';m.t=0;leave139(m);N139.h={w:-1};}
 function off139(sec){N139.g=null;document.body.classList.remove('n139');mus139(null,sec);}
@@ -33285,15 +33428,46 @@ function drawStick139(c,g,t,a){const R=JR139(),J=g.j,b=J?[J.bx,J.by]:JB139(),K=R
  const _d=doAction;doAction=function(){if(N139.g)return;return _d.apply(this,arguments);};const _t=target;target=function(){return N139.g?null:_t.apply(this,arguments);};}
 
 /* ---------- вид из шкафа ---------- */
-/* в щели видно только середину пасти: готовим этот кусок один раз под размер экрана и двигаем готовым */
-function slit139(c,f,t,kick,gw){const D=N139.D.necro,q=Math.min(1.400,f*DPR*.7),hw=Math.min(440,gw*1.250/(f*.5)),top=434,ht=1000,key=q.toFixed(3)+'|'+hw.toFixed(0);let S=N139.slit;if(!S||S.key!==key){const mk=L=>{const B=mkC(Math.ceil(hw*2*q),Math.ceil(ht*q)),z=B.getContext('2d');z.setTransform(q,0,0,q,hw*q,top*q);z.imageSmoothingQuality='high';for(const n of L){const d=D[n];z.drawImage(N139.img['necro_'+n],d[0],d[1],d[2],d[3]);}return B;};const n=D.E.length,w=D.R*2,E=mkC(Math.ceil(n*w*q),Math.ceil(w*q)),y=E.getContext('2d');y.scale(q,q);y.imageSmoothingQuality='high';D.E.forEach((e,i)=>{y.save();y.beginPath();y.rect(i*w,0,w,w);y.clip();y.globalCompositeOperation='lighter';y.globalAlpha=1;y.drawImage(N139.img.necro_eyes,i*w,0,w,w,i*w,0,w,w);y.restore();});S=N139.slit={key,b:mk(['thr']),m:mk(['teeth2']),t:mk(['teeth','head']),E,q,w};}
+function wardShade139(kind='shade'){
+ // Маски меняют только прозрачность. Перестраиваем их при смене пропорций экрана.
+ const w=192,h=Math.max(1,Math.round(w*H/W)),masks=N139.masks||(N139.masks={});
+ if(masks[kind]?.height===h)return masks[kind];
+ const canvas=mkC(w,h),c=canvas.getContext('2d');
+ const grad=(inner,outer)=>c.createRadialGradient(w/2,h/2,inner,w/2,h/2,Math.max(w,h)*outer);
+ let v;
+ if(kind==='pulse'){v=grad(Math.min(w,h)*.3,.7);v.addColorStop(0,'rgba(60,0,0,0)');v.addColorStop(1,'#3c0000');}
+ else if(kind==='watch'){v=grad(h*.2,.6);v.addColorStop(0,'rgba(10,3,24,0)');v.addColorStop(1,'rgba(4,1,12,.75)');}
+ else{v=grad(Math.min(w,h)*.12,.62);v.addColorStop(0,'rgba(8,3,22,.55)');v.addColorStop(.35,'rgba(10,4,26,.42)');v.addColorStop(1,'rgba(4,1,12,.9)');}
+ c.fillStyle=v;c.fillRect(0,0,w,h);
+ return masks[kind]=canvas;
+}
+const slitScale139=gw=>Math.max(gw*2*.94/235,H*.78/883);
+function slit139(c,f,t,kick,gw){
+ // Размер слоёв зависит от экрана. Взмах и приближение меняют только масштаб готовых слоёв.
+ const D=N139.D.necro,base=slitScale139(gw),q=Math.min(1.4,base*DPR*.7),hw=Math.min(440,gw*2.5/base),top=434,ht=1000;
+ let S=N139.slit;
+ if(!S||S.q!==q||S.hw!==hw){
+  const layer=parts=>{
+   const canvas=mkC(Math.ceil(hw*2*q),Math.ceil(ht*q)),z=canvas.getContext('2d');
+   z.setTransform(q,0,0,q,hw*q,top*q);z.imageSmoothingQuality='high';
+   for(const name of parts){
+    const d=D[name];
+    z.drawImage(N139.img['necro_'+name],d[0],d[1],d[2],d[3]);
+   }
+   return canvas;
+  };
+  const n=D.E.length,w=D.R*2,E=mkC(Math.ceil(n*w*q),Math.ceil(w*q)),y=E.getContext('2d');
+  y.scale(q,q);y.imageSmoothingQuality='high';
+  y.drawImage(N139.img.necro_eyes,0,0,n*w,w,0,0,n*w,w);
+  S=N139.slit={hw,b:layer(['thr']),m:layer(['teeth2']),t:layer(['teeth','head']),E,q,w};
+ }
  const mo=.25+.18*Math.sin(t*5.300)+.8*kick,sy=1+.05*mo,im=(B,x,y,s)=>c.drawImage(B,-hw*s+x,-top*sy*s+y,hw*2*s,ht*sy*s);c.scale(f,f);c.translate(0,-20*mo);im(S.b,0,0,1+.02*Math.sin(t*7));D.E.forEach((e,i)=>{const jx=Math.sin(t*(151+i*13)+i*5)*1.800,jy=Math.cos(t*(163+i*11)+i*3)*1.800,p=1+.06*Math.sin(t*3+i)+.14*kick,w=S.w*p;c.drawImage(S.E,i*S.w*S.q,0,S.w*S.q,S.E.height,e[0]+jx-w/2,e[1]*sy+jy-w/2,w,w);});im(S.m,Math.sin(t*13)*1.500,Math.cos(t*11)*2,1);im(S.t,0,0,1);}
 {const _h=drawHideOverlay;drawHideOverlay=function(t){const g=N139.g;if(!g)return _h(t);if(!N139.ok){_h(t);ui139(ctx,g,t,u139());return;}const c=ctx,am=prefs.camMotion?1:.25,s=g.sh*am,U=u139(),jx=(Math.sin(t*61)+Math.sin(t*37.3))*15*U*s,jy=(Math.cos(t*53)+Math.sin(t*41.7))*13*U*s,main=g.t>=N139.intro&&g.t<N139.end,out=Math.max(0,g.t-N139.end),aw=(g.aw||0)*(g.aw||0);
   c.save();c.fillStyle='#020105';c.fillRect(0,0,W,H);c.translate(W/2+jx,H/2+jy);c.rotate(Math.sin(t*47)*.012*s);c.scale(1.1,1.1);c.translate(-W/2,-H/2);
-  /* пасть с глазами закрывает щель целиком */const gw=Math.max(64,W*.15),e=easeOB(Math.min(1,g.t/.9)),f=Math.max(gw*2*.94/235,H*.78/883)*(.5+.5*Math.min(1,e))*(1+.09*g.kick);c.save();c.beginPath();c.rect(W/2-gw-2,0,gw*2+4,H);c.clip();const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0a0418');bg.addColorStop(1,'#05020c');c.fillStyle=bg;c.fillRect(W/2-gw-2,0,gw*2+4,H);
-  c.globalAlpha=(1-Math.min(1,out/2.6))*(1-aw);c.translate(W/2+out*out*-60+aw*gw*2.600,H/2-86*f+Math.sin(t*2.2)*5);slit139(c,f,t,g.kick,gw);c.restore();
+  /* пасть с глазами закрывает щель целиком */const gw=Math.max(64,W*.15),e=easeOB(Math.min(1,g.t/.9)),f=slitScale139(gw)*(.5+.5*Math.min(1,e))*(1+.09*g.kick);c.save();c.beginPath();c.rect(W/2-gw-2,0,gw*2+4,H);c.clip();const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0a0418');bg.addColorStop(1,'#05020c');c.fillStyle=bg;c.fillRect(W/2-gw-2,0,gw*2+4,H);
+  c.globalAlpha=(1-Math.min(1,out/2.6))*(1-aw);c.translate(W/2+out*out*-60+aw*gw*2.600,H/2-86*f+Math.sin(t*2.2)*5);if(c.globalAlpha>.001)slit139(c,f,t,g.kick,gw);c.restore();
   _h(t);c.restore();
-  c.save();const v=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.12,W/2,H/2,Math.max(W,H)*.62);v.addColorStop(0,'rgba(8,3,22,.55)');v.addColorStop(.35,'rgba(10,4,26,.42)');v.addColorStop(1,'rgba(4,1,12,.9)');c.fillStyle=v;c.fillRect(0,0,W,H);if(g.kick>0){c.globalCompositeOperation='lighter';c.fillStyle='rgba(150,60,255,'+.13*g.kick+')';c.fillRect(0,0,W,H);}c.restore();ui139(c,g,t,U);};}
+  c.save();c.drawImage(wardShade139(),0,0,W,H);if(g.kick>0){c.globalCompositeOperation='lighter';c.fillStyle='rgba(150,60,255,'+.13*g.kick+')';c.fillRect(0,0,W,H);}c.restore();ui139(c,g,t,U);};}
 /* сама игра не трясётся */
 function ui139(c,g,t,U){const a=Math.min(1,Math.max(0,(g.t-.9)/1))*(1-Math.min(1,Math.max(0,g.t-N139.end-.3)/1.2));if(a<=0)return;c.save();c.globalAlpha=a;c.translate(W/2,H/2);c.lineCap='round';c.textAlign='center';c.textBaseline='middle';
  const fs=Math.min(23*U,W*.05);c.font='700 '+fs+'px "Courier New",ui-monospace,monospace';const tx=g.away?'ОН ГОНИТСЯ ЗА: '+String(nm141(g.awP)).toUpperCase():g.ps&&g.ps.length>1?'ДЕРЖИТЕСЬ ЛЮБОЙ ЦЕНОЙ':'ДЕРЖИСЬ ЛЮБОЙ ЦЕНОЙ',tw=c.measureText(tx).width,ty=-132*U;c.fillStyle='rgba(3,1,8,.6)';c.fillRect(-tw/2-16*U,ty-fs*.95,tw+32*U,fs*1.9);c.fillStyle='#f1e8ff';c.shadowColor='rgba(170,80,255,.9)';c.shadowBlur=9*U;c.fillText(tx,Math.sin(t*39)*.7*U,ty+Math.cos(t*33)*.7*U);c.shadowBlur=0;c.strokeStyle='rgba(241,232,255,.75)';c.lineWidth=1.5*U;c.beginPath();c.moveTo(-tw/2-14*U,ty+fs*.95);c.lineTo(tw/2+14*U,ty+fs*.95);c.stroke();
@@ -33302,7 +33476,7 @@ function ui139(c,g,t,U){const a=Math.min(1,Math.max(0,(g.t-.9)/1))*(1-Math.min(1
  if(g.mp)mate141(c,g,t,U);
  /* круг */const x=g.x+Math.sin(t*31+1)*1.4*U,y=g.y+Math.cos(t*27)*1.4*U,r=PN139.r*U,dx=g.vx+g.kx,dy=g.vy+g.ky,sp=Math.hypot(dx,dy);if(sp>300*U){const l=sp||1,k=Math.min(170*U,sp*.07);const q=c.createLinearGradient(x,y,x-dx/l*k,y-dy/l*k);q.addColorStop(0,'rgba(220,190,255,.6)');q.addColorStop(1,'rgba(220,190,255,0)');c.strokeStyle=q;c.lineWidth=r*1.6;c.beginPath();c.moveTo(x,y);c.lineTo(x-dx/l*k,y-dy/l*k);c.stroke();}
  c.shadowColor='rgba(190,120,255,1)';c.shadowBlur=16*U;c.fillStyle=g.ice>0?'#cdf2ff':'#fff';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.shadowBlur=0;
- if(g.t<N139.intro){c.globalAlpha=a*Math.min(1,(N139.intro-g.t)/.5);c.font='600 '+13*U+'px system-ui,sans-serif';c.fillStyle='rgba(232,218,255,.85)';c.fillText(TOUCH?'Джойстиком верни круг в центр и держи':'Мышкой верни круг в центр и держи',0,by+36*U);}c.restore();if(TOUCH&&!g.away)drawStick139(c,g,t,a);}
+ c.restore();if(TOUCH&&!g.away)drawStick139(c,g,t,a);}
 
 /* ---------- после: сердце ---------- */
 /* вышел из шкафа: сначала напряжение (звон, дыхание, всё глухо), потом прихватывает сердце, потом отпускает */
@@ -33380,7 +33554,10 @@ function voice139(){let m=null;const live=mode==='run'&&(state==='play'||state==
  const _k=killBy;killBy=function(k){return _k(N139.cur&&k==='rush'?N139.cur:k);};
  const _d=drawRush;drawRush=function(g,m,t){if(!m.v||!N139.ok)return _d(g,m,t);world139(g,m,t);};
  const _o=monOver;monOver=function(g,t){_o(g,t);for(const m of MON.list)if(m.k==='necro'&&(['come','spot','hunt','leave','maul'].includes(m.ph)||m.ph==='siege'&&!N139.g)){g.save();if(m.ph==='leave')g.globalAlpha=1;if(N139.ok)world139(g,m,t);else if(m.x>-1e8)_d(g,m,t);g.restore();}};
- const _s=monShift;monShift=function(dx,dy){_s(dx,dy);dy=dy||0;for(const p of N139.puffs){p.x-=dx;p.y-=dy;p.x0-=dx;p.y0-=dy;}for(const m of MON.list)if(m.way)for(const p of m.way){p[0]-=dx;p[1]-=dy;}};
+ const _s=monShift;monShift=function(dx,dy){_s(dx,dy);dy=dy||0;for(const p of N139.puffs){p.x-=dx;p.y-=dy;p.x0-=dx;p.y0-=dy;}for(const m of MON.list){
+   if(m.k==='necro'&&m.q){m.q[0]-=dx;m.q[1]-=dy;}
+   if(m.way)for(const p of m.way){p[0]-=dx;p[1]-=dy;}
+ }};
  const _q=monReset;monReset=function(){_q();N139.puffs=[];N139.bl=0;N139.h=null;N139.hs=1;N139.col=null;if(N139.g)off139(.1);};
  const _t=die;die=function(){N139.h=null;N139.hs=1;N139.bl=0;if(N139.g)off139(.1);return _t.apply(this,arguments);};
  const _w=drawWorldOver;drawWorldOver=function(t){_w(t);if(mode!=='run'||!M)return;const g=g0,hw=W/ZOOM/2+100,hh=H/ZOOM/2+100;
@@ -33552,9 +33729,13 @@ function on141(m,ph){if(ph==='spot'){one139('spot',1.1);shake=Math.max(shake,13)
 MP.ev.n1s=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m||m.ph===d.ph)return;m.ph=d.ph;m.t=0;on141(m,d.ph);};
 MP.ev.n1p=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m)return;const[ox,oy]=mpGlob(),x=d.x-ox,y=d.y-oy;m.q=[x,y];if(Math.hypot(x-m.x,y-m.y)>T*8){m.x=x;m.y=y;}m.vx=d.vx;m.vy=d.vy;};
 {const _u=up139;up139=function(m,dt){if(!m.mp)return _u(m,dt);if(!run141()){m.dead=true;return;}m.t+=dt;const C=KIND139.necro.c,lit=a=>{MON.flick=Math.max(MON.flick,a);N139.col={c:C,a};},H1=mpHost(),u=clk12()-m.T0;
- if(m.ph==='warn'||m.ph==='quiet'||m.ph==='far'){if(u<9.5){m.ph='warn';const k=Math.max(0,u/9.5);lit(.2+.8*k);rumbleAdd(.12+.35*k,85);return;}if(u<19.5){m.ph='quiet';MON.flick=0;return;}m.ph='far';m.t=Math.min(7.5,u-19.5);if(m.t>5)lit((m.t-5)/3*.5);if(u>=27&&H1){m.dir=1;rushStart(m);ph141(m,'come');}return;}
- /* позиция: у организатора настоящая, у остальных догоняет присланную */const send=()=>{if((m.sn=(m.sn||0)-dt)<=0){m.sn=.09;const g=glob141(m.x,m.y);mpTx({e:'n1p',id:m.id,x:g[0],y:g[1],vx:+m.vx.toFixed(2),vy:+m.vy.toFixed(2)},false);}},pup=()=>{if(m.q){const k=Math.min(1,dt*13);m.x+=(m.q[0]-m.x)*k;m.y+=(m.q[1]-m.y)*k;}};
- if(m.ph==='come'){lit(.8);rumbleAdd(.6,120);if(H1&&m.path){m.s+=430*dt;const p=pathAt(m,m.s),dx=p[0]-m.x,dy=p[1]-m.y,l=Math.hypot(dx,dy);if(l>.01){m.vx=dx/l;m.vy=dy/l;}m.x=p[0];m.y=p[1];send();const r=rm139(m.x,m.y);if(crew12().some(q=>q.n===r)||m.s>=m.len)ph141(m,'spot');}else{pup();if(H1&&!m.path)ph141(m,'spot');}const d=Math.hypot(m.x-P.x,m.y-P.y);if(d<620)shake=Math.max(shake,(1-d/620)*6);return;}
+ if(m.ph==='warn'||m.ph==='quiet'||m.ph==='far'){if(u<9.5){m.ph='warn';const k=Math.max(0,u/9.5);lit(.2+.8*k);rumbleAdd(.12+.35*k,85);return;}if(u<19.5){m.ph='quiet';MON.flick=0;return;}m.ph='far';m.t=Math.min(7.5,u-19.5);if(m.t>5)lit((m.t-5)/3*.5);if(u>=27&&H1){m.dir=1;rushStart(m);if(!m.dead)ph141(m,'come');}return;}
+ /* позиция: у организатора настоящая, у остальных догоняет присланную */const send=()=>{if((m.sn=(m.sn||0)-dt)<=0){m.sn=.09;const g=glob141(m.x,m.y);mpTx({e:'n1p',id:m.id,x:g[0],y:g[1],vx:+m.vx.toFixed(2),vy:+m.vy.toFixed(2)},false);}},pup=()=>{if(m.q){
+   const [x,y]=m.q,k=Math.min(1,dt*13);
+   if(rushLine16(m.x,m.y,x,y)){m.x+=(x-m.x)*k;m.y+=(y-m.y)*k;}
+   else if(rushPass16(Math.floor(x/T),Math.floor(y/T))){m.x=x;m.y=y;}
+  }};
+ if(m.ph==='come'){lit(.8);rumbleAdd(.6,120);if(H1&&m.path){if(!fly16(m,430*dt)){ph141(m,'spot');return;}send();const r=rm139(m.x,m.y);if(crew12().some(q=>q.n===r)||m.s>=m.len)ph141(m,'spot');}else{pup();if(H1&&!m.path)ph141(m,'spot');}const d=Math.hypot(m.x-P.x,m.y-P.y);if(d<620)shake=Math.max(shake,(1-d/620)*6);return;}
  if(m.ph==='spot'){lit(1);if(H1){send();if(m.t>=.75)ph141(m,'hunt');}else pup();return;}
  if(m.ph==='hunt'){lit(1);rumbleAdd(.8,130);shake=Math.max(shake,3);if(H1)hunt141(m,dt,send);else pup();if(m.ph!=='hunt')return;
   got141(m,H1);return;}
@@ -33562,7 +33743,7 @@ MP.ev.n1p=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m)return;const[ox,oy]=mp
  if(m.ph==='maul'){maul141(m,dt,lit);if(H1&&m.t>=3.3)ph141(m,'leave');else if(m.t>6)on141(m,m.ph='leave');return;}
  if(m.ph==='leave'){lit(Math.max(0,.6-m.t*.25));if(!m.way)leave139(m);const e=go139(m,dt,240);if(e||m.t>7)m.dead=true;}};}
 /* попался ли я, решает мой экран: так честнее при задержке */
-function got141(m,H1){if(eats142()||MP.ghost||state!=='play'||ward141(P.hidden)||N139.g||Math.hypot(m.x-P.x,m.y-P.y)>=(P.hidden?46:26)||tNow<=(m.gc||0))return;m.gc=tNow+4;if(P.hidden){P.hidden=null;if(P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}freeNear(P.x,P.y);}mpTx({e:'n1g',id:m.id,p:MP.me});if(H1){(m.got||(m.got=[])).push(MP.me);eat142(m,MP.me);}kill141();}
+function got141(m,H1){if(eats142()||MP.ghost||state!=='play'||ward141(P.hidden)||N139.g||tNow<=(m.gc||0)||!near139(m,P.x,P.y,P.hidden?46:26)||(!H1&&m.q&&!rushLine16(m.q[0],m.q[1],P.x,P.y)))return;m.gc=tNow+4;if(P.hidden){P.hidden=null;if(P.hideFrom){P.x=P.hideFrom[0];P.y=P.hideFrom[1];}freeNear(P.x,P.y);}mpTx({e:'n1g',id:m.id,p:MP.me});if(H1){(m.got||(m.got=[])).push(MP.me);eat142(m,MP.me);}kill141();}
 /* ---------- кто-то вышел из шкафа посреди осады: Некрозис бросает друзей и гонится за ним (решает организатор) ---------- */
 function lure141(m,dt,send){const f=m.f,g=m.got||[];if(!f||!f.room||clk12()-m.T<1.500)return;const n=f.room.n,L=crew12(),ps=m.ps||[];
  if(!m.aw){const q=L.find(q=>!ps.includes(q.pid)&&!g.includes(q.pid)&&q.n===n&&!ward141(hid141(q))&&Math.hypot(q.x-m.x,q.y-m.y)<T*14);m.ex=q?(m.ex||0)+dt:0;if(!q||m.ex<.3)return;m.ex=0;const c=(m.lc||(m.lc={}))[q.pid]=((m.lc||{})[q.pid]||0)+1,o={e:'n1a',id:m.id,p:q.pid,on:1};m.aw={p:q.pid,ph:'turn',t:0,c,d:[1.350,.8,.35][Math.min(2,c-1)]};mpTx(o);MP.ev.n1a(o);return;}
@@ -33570,7 +33751,7 @@ function lure141(m,dt,send){const f=m.f,g=m.got||[];if(!f||!f.room||clk12()-m.T<
  if(m.eat>0){m.eat-=dt;roam142(m,dt);send();if(m.eat<=0){m.way=null;m.ro=null;back();A.w=.05;}return;}
  if(A.ph==='turn'){send();if(A.t>=A.d){A.ph='run';A.t=0;A.rp=0;}return;}
  if(A.ph==='run'){if(!q||Math.abs(q.n-n)>1||A.t>13||ward141(hid141(q))){back();return;}if((A.rp-=dt)<=0){A.rp=.2;m.way=way139(m,q.x,q.y);}go139(m,dt,285+A.c*30+A.t*20);send();return;}
- /* потерял из виду: постоит и вернётся */if((A.w-=dt)>0){send();return;}const x=f.x+f.w/2,y=f.y+f.h+12;if((A.rp-=dt)<=0){A.rp=.3;m.way=way139(m,x,y);}const e=go139(m,dt,430);send();if(e||Math.hypot(m.x-x,m.y-y)<14||A.t>9){m.x=x;m.y=y;const o={e:'n1a',id:m.id,p:A.p,on:0};mpTx(o);MP.ev.n1a(o);}}
+ /* потерял из виду: постоит и вернётся */if((A.w-=dt)>0){send();return;}const x=f.x+f.w/2,y=f.y+f.h+12;if((A.rp-=dt)<=0){A.rp=.3;m.way=way139(m,x,y);}go139(m,dt,430);send();if(near139(m,x,y,14)){m.x=x;m.y=y;const o={e:'n1a',id:m.id,p:A.p,on:0};mpTx(o);MP.ev.n1a(o);}}
 MP.ev.n1a=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m||m.ph!=='siege')return;const g=N139.g&&N139.g.m===m?N139.g:null,w=N141.w&&N141.w.m===m?N141.w:null,me=d.p===MP.me;
  if(d.on){if(!m.aw)m.aw={p:d.p};m.q=null;one139('spot',.8);shake=Math.max(shake,8);if(g){g.away=1;g.awP=d.p;g.tw=0;toast(nm141(d.p)+' уводит Некрозиса! Сидите тихо',2400);}if(w){w.away=1;w.awP=d.p;}if(me)toast('Он тебя заметил! Прячься в шкаф',2400);}
  else{m.aw=null;m.q=null;if(g){g.away=0;g.nx=Math.max(g.nx,g.t+1.700);g.kick=1;g.sh=1;}if(w){w.away=0;w.kick=1;}if(g||w||MP.ghost||me){knock139(m.f,g?1.1:.6,2);shake=Math.max(shake,g?12:5);}}};
@@ -33590,7 +33771,7 @@ function kill141(wardrobe=null){
 MP.ev.n1g=d=>{const m=MON.list.find(m=>m.id===d.id);if(m){(m.got||(m.got=[])).push(d.p);eat142(m,d.p);}};
 function hunt141(m,dt,send){/* жуёт на бегу: никого не хватает, но и не стоит */if(m.eat>0){m.eat-=dt;m.t=Math.max(0,m.t-dt);roam142(m,dt);send();if(m.eat<=0){m.way=null;m.rp=0;m.ro=null;}return;}const got=m.got||[],r=rm139(m.x,m.y),L=crew12().filter(q=>!got.includes(q.pid)&&Math.abs(q.n-(r>0?r:q.n))<=1),ex=[],W=new Map();for(const q of L){const f=hid141(q);if(ward141(f)){if(!W.has(f))W.set(f,[]);W.get(f).push(q.pid);}else ex.push(q);}
  let tx,ty,f=null;if(ex.length){ex.sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y));tx=ex[0].x;ty=ex[0].y;}else if(W.size){/* к тем, кого больше; поровну — к ближним */const B=[...W.entries()].sort((a,b)=>b[1].length-a[1].length||Math.hypot(a[0].x-m.x,a[0].y-m.y)-Math.hypot(b[0].x-m.x,b[0].y-m.y))[0];f=B[0];tx=f.x+f.w/2;ty=f.y+f.h+10;}else{ph141(m,'leave');return;}
- if(m.t>24){ph141(m,'leave');return;}m.rp=(m.rp||0)-dt;if(m.rp<=0||m.tf!==f){m.rp=.22;m.tf=f;m.way=way139(m,tx,ty);}const at=go139(m,dt,330+m.t*20);send();if(f&&(at||Math.hypot(m.x-tx,m.y-ty)<14)){const o={e:'n1w',track:pickTrack139(m),id:m.id,n:f.room.n,f:f.mi,ps:W.get(f).slice(0,2),T:clk12()+.05};mpTx(o);MP.ev.n1w(o);}}
+ if(m.t>24){ph141(m,'leave');return;}m.rp=(m.rp||0)-dt;if(m.rp<=0||m.tf!==f){m.rp=.22;m.tf=f;m.way=way139(m,tx,ty);}go139(m,dt,330+m.t*20);send();if(f&&near139(m,tx,ty,14)){const o={e:'n1w',track:pickTrack139(m),id:m.id,n:f.room.n,f:f.mi,ps:W.get(f).slice(0,2),T:clk12()+.05};mpTx(o);MP.ev.n1w(o);}}
 /* ---------- осада началась ---------- */
 MP.ev.n1w=d=>{const m=MON.list.find(m=>m.id===d.id);if(!m||m.ph==='siege')return;m.track=d.track??m.track;const Q=MP.all[d.n],f=Q&&mpBy9(Q.furn,d.f);m.ph='siege';m.t=0;m.f=f;m.ps=d.ps;m.T=d.T;m.aw=null;MP.duos=[];N141.kn=0;N141.cd=0;
  if(d.ps.includes(MP.me)&&!MP.ghost&&f){P.hidden=f;N139.mv=null;siege139(m,f);Object.assign(N139.g,{mp:1,ps:d.ps,T:d.T,pr:{},k:d.ps.length>1?1.35:1,out:0,sn:0,sb:0,look:0,away:0,aw:0});N139.g.x=(d.ps.indexOf(MP.me)?1:-1)*(d.ps.length>1?34:0);}
@@ -33600,16 +33781,16 @@ const lead141=ps=>ps.filter(alive141).sort()[0];
 function game141(m,dt){const w=N141.w;if(w&&w.m===m){spect141(w,dt);return;}const g=N139.g;if(!g||g.m!==m)return;P.hidden=g.f;P.moving=false;P.face='down';/* время общее у всех, кто в шкафу */g.t=Math.max(0,clk12()-g.T);const U=u139(),main=g.t>=N139.intro&&g.t<N139.end,ps=g.ps.filter(alive141),L=lead141(g.ps)===MP.me,two=ps.length>1;MON.flick=0;N139.col={c:KIND139.necro.c,a:.35};
  if(L&&(g.t>=N139.len||g.t>N139.end+3.4)){end141(m,1);return;}
  g.aw+=((g.away?1:0)-g.aw)*Math.min(1,dt*(g.away?5:12));
- if(L&&main&&!g.away){const hit=()=>{const a={},all=!two||Math.random()<.7,one=ps[Math.random()*ps.length|0];for(const p of ps)if(all||p===one)a[p]=+(Math.random()*6.283).toFixed(2);const o={e:'n1h',id:m.id,a};mpTx(o);MP.ev.n1h(o);};beat139(g,dt,hit);}
+ if(L&&main&&!g.away){const hit=()=>{const a={},all=!two||Math.random()<.7,one=ps[Math.random()*ps.length|0];for(const p of ps)if(all||p===one)a[p]=+(Math.random()*6.283).toFixed(2);const o={e:'n1h',id:m.id,a};mpTx(o);MP.ev.n1h(o);};beat139(g,hit);}
  g.sh=Math.max(main?.3:.1,g.sh-dt*1.9);g.kick=Math.max(0,g.kick-dt*4);g.look=Math.max(0,g.look-dt);
  {/* верёвка: дальше вытянутой руки друг тянет за собой */let ox=0,oy=0;for(const p of ps){const q=g.pr[p];if(p===MP.me||!q)continue;const dx=q.x*U-g.x,dy=q.y*U-g.y,d=Math.hypot(dx,dy);if(d>90*U){const k=1.9*(d-90*U)/d;ox+=dx*k;oy+=dy*k;}}phys139(g,dt,U,ox,oy);}
  for(const p in g.pr){const q=g.pr[p];const k=Math.min(1,dt*14);q.x+=(q.X-q.x)*k;q.y+=(q.Y-q.y)*k;}
  g.in=in139(g,U);if(main&&!g.in&&!g.away)g.out+=dt;
  if((g.sn-=dt)<=0){g.sn=.08;mpTx({e:'n1c',id:m.id,x:+(g.x/U).toFixed(1),y:+(g.y/U).toFixed(1),i:g.in,o:+g.out.toFixed(1)},false);}
- if(L){let c=0;for(const p of ps)if(p===MP.me?g.in:g.pr[p]&&g.pr[p].i)c++;if(c)g.vis=1;if(run139(g)&&!g.away&&!(g.look>0))g.bar=c>=ps.length?Math.min(1,g.bar+dt/PN139.fill):g.bar-dt/(c&&ps.length>1?4:PT139.dr)/slow139(g);else g.bar=Math.min(1,g.bar+dt);if((g.sb-=dt)<=0){g.sb=.15;mpTx({e:'n1b',id:m.id,b:+Math.max(0,g.bar).toFixed(3)},false);}if(g.bar<=0){end141(m,0);return;}}
+ if(L){let c=0;for(const p of ps)if(p===MP.me?g.in:g.pr[p]&&g.pr[p].i)c++;meter139(g,dt,c===ps.length,c&&two?4:PT139.dr);if((g.sb-=dt)<=0){g.sb=.15;mpTx({e:'n1b',id:m.id,b:+Math.max(0,g.bar).toFixed(3)},false);}if(g.bar<=0){end141(m,0);return;}}
  else if(g.br!=null)g.bar+=(g.br-g.bar)*Math.min(1,dt*10);
  g.all=(()=>{for(const p of ps)if(!(p===MP.me?g.in:g.pr[p]&&g.pr[p].i))return 0;return 1;})();}
-MP.ev.n1h=d=>{const g=N139.g;if(g&&g.m.id===d.id&&g.mp){const a=d.a[MP.me];if(a!=null)throw139(g,a);else{fill139(g);g.sh=1;g.kick=1;knock139(g.f,1);shake=Math.max(shake,10);}}else if(N141.w&&N141.w.m.id===d.id){const w=N141.w;w.kick=1;const f=w.f,d1=f?Math.hypot(f.x+f.w/2-P.x,f.y+f.h-P.y):999;knock139(f,d1<T*12?.55:.25);if(d1<T*12)shake=Math.max(shake,5);if(f)for(let i=0;i<9;i++)MON.fx.push({k:'chunk',x:f.x+Math.random()*f.w,y:f.y+f.h-T*1.5*Math.random(),vx:(Math.random()-.5)*120,vy:-20-Math.random()*60,g:520,t:0,life:.6,r:1+Math.random()*1.6,c:cx140(f)?'150,180,170':'120,80,46'});}};
+MP.ev.n1h=d=>{const g=N139.g;if(g&&g.m.id===d.id&&g.mp){const a=d.a[MP.me];if(a!=null)throw139(g,a);else{g.sh=1;g.kick=1;knock139(g.f,1);shake=Math.max(shake,10);}}else if(N141.w&&N141.w.m.id===d.id){const w=N141.w;w.kick=1;const f=w.f,d1=f?Math.hypot(f.x+f.w/2-P.x,f.y+f.h-P.y):999;knock139(f,d1<T*12?.55:.25);if(d1<T*12)shake=Math.max(shake,5);if(f)for(let i=0;i<9;i++)MON.fx.push({k:'chunk',x:f.x+Math.random()*f.w,y:f.y+f.h-T*1.5*Math.random(),vx:(Math.random()-.5)*120,vy:-20-Math.random()*60,g:520,t:0,life:.6,r:1+Math.random()*1.6,c:cx140(f)?'150,180,170':'120,80,46'});}};
 MP.ev.n1c=(d,R)=>{const g=N139.g;if(g&&g.mp&&g.m.id===d.id){const q=g.pr[R.pid]||(g.pr[R.pid]={x:d.x,y:d.y});q.X=d.x;q.Y=d.y;q.i=d.i;q.o=d.o;}else if(N141.w&&N141.w.m.id===d.id){const q=N141.w.b[R.pid]||(N141.w.b[R.pid]={x:d.x,y:d.y});q.X=d.x;q.Y=d.y;q.i=d.i;}};
 MP.ev.n1b=d=>{const g=N139.g;if(g&&g.mp&&g.m.id===d.id)g.br=d.b;else if(N141.w&&N141.w.m.id===d.id)N141.w.br=d.b;};
 function end141(m,w){const o={e:'n1e',id:m.id,w};mpTx(o);MP.ev.n1e(o);}
@@ -33628,19 +33809,19 @@ function spect141(w,dt){MON.flick=0;N139.col={c:KIND139.necro.c,a:.3+.5*w.kick};
  /* связь пропала или все в шкафу погибли */if(!w.ps.some(alive141)||clk12()-w.T>62){N141.w=null;mus139(null,.6);N139.mv=null;w.m.ph='leave';w.m.t=0;w.m.aw=null;leave139(w.m);}}
 const can141=()=>{const w=N141.w;return w&&!w.end&&!w.away&&run141()&&!MP.ghost&&clk12()-w.T>=N139.intro&&P.hidden&&N141.kn<3?'knock':null;};
 function help141(){const w=N141.w;if(!can141()||N141.cd>0)return;ac();N141.cd=8;N141.kn++;w.look=1.6;const o={e:'n1d',id:w.m.id,p:MP.me};mpTx(o);for(let i=0;i<3;i++)gameLater(()=>{if(N141.w===w)knock139(w.f,.54,1+i);},i*150);shake=Math.max(shake,5);}
-MP.ev.n1d=d=>{const g=N139.g;if(g&&g.mp&&g.m.id===d.id){g.look=1.8;g.lkP=d.p;g.nx=Math.max(g.nx,g.t+2.8);g.tw=0;g.vis=1;if(lead141(g.ps)===MP.me)g.bar=1;knock139(g.f,.35,1);}else if(N141.w&&N141.w.m.id===d.id){knock139(N141.w.f,.4,1);toast(nm141(d.p)+' стучит и отвлекает Некрозиса',1800);}};
+MP.ev.n1d=d=>{const g=N139.g;if(g&&g.mp&&g.m.id===d.id){g.look=1.8;g.lkP=d.p;g.nx=Math.max(g.nx,g.t+2.8);g.tw=0;if(lead141(g.ps)===MP.me)g.bar=1;knock139(g.f,.35,1);}else if(N141.w&&N141.w.m.id===d.id){knock139(N141.w.f,.4,1);toast(nm141(d.p)+' стучит и отвлекает Некрозиса',1800);}};
 {const b=document.createElement('button');b.id='n141';b.type='button';$('stage').appendChild(b);N141.btn=b;const st=document.createElement('style');st.textContent='#n141{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:9;display:none;padding:11px 20px;border-radius:12px;border:2px solid #c79a4a;background:linear-gradient(180deg,#3a2412,#1a0e06);color:#ffe6b4;font:700 15px Georgia,serif;letter-spacing:.3px;box-shadow:0 4px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,230,170,.25);cursor:pointer;white-space:nowrap}#n141.on{display:block}#n141.wait{opacity:.5}@media(max-height:460px){#n141{bottom:92px;padding:6px 13px;font-size:12.5px}}#n141 small{font:600 11px system-ui;opacity:.75;margin-left:8px}';document.head.append(st);
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();help141();});addEventListener('keydown',e=>{if(e.repeat||!can141()||P.hidden&&N141.cd>0)return;const k=e.key.toLowerCase();if((k==='f'||k==='а')&&state==='play'){help141();}},true);
  MP.ticks.push(()=>{const k=can141(),on=k?k:'';if(N141.st!==on+'|'+Math.ceil(N141.cd)+'|'+N141.kn){N141.st=on+'|'+Math.ceil(N141.cd)+'|'+N141.kn;b.className=(k?'on ':'')+(N141.cd>0?'wait':'');if(k)b.innerHTML='✊ Постучать и отвлечь'+'<small>'+(N141.cd>0?Math.ceil(N141.cd)+' с':(TOUCH?'':'F · ')+'ещё '+(3-N141.kn))+'</small>';}});}
 /* третий, спрятавшийся рядом: в щели виден соседний шкаф и то, что его ломает */
 {const _h=drawHideOverlay;drawHideOverlay=function(t){const w=N141.w;if(!w||!w.f||!N139.ok||N139.g||w.away&&w.awP===MP.me)return _h(t);const c=ctx,U=u139(),gw=Math.max(64,W*.15),k=w.kick,f=w.f,m=w.m;c.save();
-  if(w.look>0){/* он услышал стук и посмотрел сюда */const e=Math.min(1,(1.600-w.look)/.18)*Math.min(1,w.look/.3);c.fillStyle='#020105';c.fillRect(0,0,W,H);c.save();c.beginPath();c.rect(W/2-gw,0,gw*2,H);c.clip();c.globalAlpha=e;const q=Math.max(gw*2*.94/235,H*.78/883);c.translate(W/2,H/2-86*q);slit139(c,q*(.8+.2*e),t,.2,gw);c.restore();}
+  if(w.look>0){/* он услышал стук и посмотрел сюда */const e=Math.min(1,(1.600-w.look)/.18)*Math.min(1,w.look/.3);c.fillStyle='#020105';c.fillRect(0,0,W,H);c.save();c.beginPath();c.rect(W/2-gw,0,gw*2,H);c.clip();c.globalAlpha=e;const q=slitScale139(gw);c.translate(W/2,H/2-86*q);slit139(c,q*(.8+.2*e),t,.2,gw);c.restore();}
   else{c.save();c.beginPath();c.rect(W/2-gw,0,gw*2,H);c.clip();const fy=H*.66,b=c.createLinearGradient(0,0,0,H);b.addColorStop(0,'#07040f');b.addColorStop(.62,'#150c26');b.addColorStop(.66,'#1d1230');b.addColorStop(1,'#06030c');c.fillStyle=b;c.fillRect(W/2-gw,0,gw*2,H);c.globalCompositeOperation='lighter';mGlow(c,W/2,H*.5,gw*1.500,'176,84,255',.16+.4*k);c.globalCompositeOperation='source-over';
    const z=gw*1.080/f.w;c.save();c.translate(W/2-gw*.3+Math.sin(t*63)*7*k*U,fy+6*U);c.rotate(Math.sin(t*47)*.03*k);c.scale(z,z);c.translate(-(f.x+f.w/2),-(f.y+f.h));drawFurnLit(c,f,t,.38-.2*k);c.restore();
    /* сам Некрозис стоит к нам спиной и бьётся пастью в створки */if(m.ph==='maul'||w.end!==2){const u=m.ph==='maul'?m.t:0,go=w.end===1?E118(w.et,0,1.100):w.aw,wind=u>0?E118(u,0,.22)*(1-E118(u,.26,.4)):0,inn=u>0?E118(u,.28,.42)*(1-E118(u,2.750,3.200)):0,ln=Math.max(Math.sin(Math.min(1,k*1.200)*Math.PI),inn),q=gw*1.020/910*(1-.13*inn+.1*wind),jt=inn*(1+.8*Math.abs(Math.sin(u*8.700)));c.save();c.translate(W/2-gw*.3+go*gw*3+Math.sin(t*2.100)*gw*.02+Math.sin(t*57)*5*U*jt,fy-gw*.52-ln*gw*.1+gw*.12*wind+Math.sin(t*3.100)*3*U+Math.cos(t*49)*4*U*jt);c.rotate(Math.sin(t*1.700)*.03+.05*Math.sin(t*23)*jt+go*.2);c.globalAlpha=.985;back139(c,q,t,{k:ln,cl:.4+.6*ln});c.restore();
     if(inn>.05)for(let i=0;i<12;i++){const a=h10(i,31)*6.283,p=(t*2.300+h10(i,32))%1,x=W/2-gw*.3+Math.cos(a)*gw*(.35+.6*p),y=fy-gw*.5+Math.sin(a)*gw*.3+gw*.9*p*p-gw*.25*p;c.save();c.translate(x,y);c.rotate(a+t*6);c.globalAlpha=(1-p)*inn;c.fillStyle=i%3?'#e9dfc8':'#6b4424';rrp(c,-5*U,-1.600*U,10*U,3.200*U,1.500*U);c.fill();c.restore();}}
    c.restore();}
-  _h(t);const v=c.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,Math.max(W,H)*.6);v.addColorStop(0,'rgba(10,3,24,0)');v.addColorStop(1,'rgba(4,1,12,.75)');c.fillStyle=v;c.fillRect(0,0,W,H);
+  _h(t);c.drawImage(wardShade139('watch'),0,0,W,H);
   const bad=w.look>0||w.end===2,s=w.end===1?'ОН УХОДИТ':w.end===2?(w.et<3.300?'ОН ВЛОМИЛСЯ К НИМ':'ТИШИНА'):w.away?'ОН ГОНИТСЯ ЗА: '+nm141(w.awP).toUpperCase():w.look>0?'ОН СМОТРИТ НА ТЕБЯ':'ОН ЛОМИТСЯ К ДРУЗЬЯМ',fs=Math.min(19*U,W*.042);c.font='700 '+fs+'px "Courier New",ui-monospace,monospace';c.textAlign='center';c.textBaseline='middle';const tw=c.measureText(s).width;c.fillStyle='rgba(3,1,8,.7)';c.fillRect(W/2-tw/2-14*U,H*.2-fs*.9,tw+28*U,fs*1.800);c.fillStyle=bad?'#ff9d8c':'#efe4ff';c.fillText(s,W/2,H*.2);if(!w.end){panel141(c,w,W/2,H*.2+58*U,U,t);}c.restore();};}
 /* маленькая копия мини-игры: круги друзей, кружок и шкала */
 function panel141(c,w,x,y,U,t){const s=U,wd=150*s,ht=66*s;c.save();c.translate(x,y);c.fillStyle='rgba(6,3,14,.84)';rrp(c,-wd/2,-ht/2,wd,ht,8*s);c.fill();c.strokeStyle='rgba(176,110,255,.75)';c.lineWidth=1.500*s;c.stroke();const two=w.ps.length>1,R=9*s*(two?1.250:1);c.strokeStyle='#f0e6ff';c.lineWidth=1.500*s;c.beginPath();c.arc(0,-8*s,R,0,7);c.stroke();let all=1;for(const p of w.ps){const q=w.b[p];if(!q||!alive141(p))continue;if(!q.i)all=0;const X=Math.max(-wd/2+8*s,Math.min(wd/2-8*s,q.x*.17*s)),Y=Math.max(-ht/2+8*s,Math.min(ht/2-20*s,-8*s+q.y*.1*s));c.fillStyle=mpClr(p)||'#fff';c.beginPath();c.arc(X,Y,5*s,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=1*s;c.stroke();}
