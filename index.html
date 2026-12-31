@@ -12112,17 +12112,20 @@ fNew('fish_55',function(c,d,n,P,E,sil){const T=n/1000,F=function(bx,by,l,h,a,k,c
  ctx.save();ctx.globalAlpha*=.75;P([.8,.12,.5,.34,.1,.32,-.35,.3,-.6,.04,-.1,.14,.2,.12,.5,.12,.8,.12],'#ffd35c');ctx.restore();
  ctx.save();ctx.globalAlpha*=.6;for(let j=0;j<2;j++)for(let i=0;i<4-j;i++)P([.32-i*.2-j*.1,-.16+j*.16,.18-i*.2-j*.1,-.06+j*.16,.32-i*.2-j*.1,.04+j*.16],0,d,.035);ctx.restore();
  P([.5,-.36,.42,-.62+Math.sin(T*6)*.04,.26,-.7,.34,-.5,.26,-.38],'#ffc93c',d,.045);F(.26,.1,.42,.13,-.5+Math.sin(T*4)*.2,3,'#ff7a2f','#ffe45c');fEye(E,.66,-.08,.08);});
-/* Ктулху: голова-осьминог, борода из щупалец, перепончатые крылышки */
-fNew('fish_56',function(c,d,n,P,E,sil){const T=n/1000,lt=shadeColor(c,55),md=shadeColor(c,-24),
+/* Кракен: огромный спрут. Острая мантия, хмурые глаза с поперечным зрачком, восемь щупалец, в одном — кораблик */
+fNew('fish_56',function(c,d,n,P,E,sil){const T=n/1000,lt='#ffc4b4',md=shadeColor(c,-30),dp=shadeColor(c,-52),
  tent=function(x,y,l,a,w,ph,col){fTent(x,y,l,a,w,ph,col,d,lt,.045,T);};
- const fl=Math.sin(T*2.4);if(!sil){const r=ctx.createRadialGradient(0,-.1,.1,0,-.1,1.35);r.addColorStop(0,'rgba(90,255,170,.3)');r.addColorStop(1,'rgba(60,200,140,0)');E(0,-.1,1.35,1.35,r);}
- [-1,1].forEach(function(q){ctx.save();ctx.translate(q*.34,.0);ctx.scale(q,1);ctx.rotate(-.12-fl*.17);P([0,.12,.3,-.42,.86,-.66,.82,-.4,1.02,-.24,.78,-.16,.78,.06,.56,.02,.5,.22,.3,.1,0,.24],md,d);ctx.save();ctx.globalAlpha*=.7;P([.04,.14,.36,-.24,.86,-.64],0,d,.035);P([.04,.16,.4,-.1,.98,-.24],0,d,.035);P([.04,.18,.36,.02,.76,.05],0,d,.035);ctx.restore();ctx.restore();});
- [[-.3,.3,.78,2.2,1],[.3,.3,.78,.95,2],[-.14,.36,.95,1.85,3],[.14,.36,.95,1.3,4]].forEach(function(q){tent(q[0],q[1],q[2],q[3],.1,q[4],md);});
- P([0,-.92,.46,-.92,.54,-.42,.58,-.1,.42,.16,.24,.42,0,.42,-.24,.42,-.42,.16,-.58,-.1,-.54,-.42,-.46,-.92,0,-.92],c,d);
- ctx.save();ctx.globalAlpha*=.5;[[-.18,-.7,.07],[.08,-.78,.05],[.24,-.62,.06],[-.32,-.52,.045],[0,-.58,.04]].forEach(function(q){E(q[0],q[1],q[2],q[2]*.8,md);});ctx.restore();
- P([-.42,-.3,-.24,-.42,-.06,-.22],0,d,.075);P([.42,-.3,.24,-.42,.06,-.22],0,d,.075);
- const g=.75+.25*Math.sin(T*2.2);[-1,1].forEach(function(q){if(!sil){const r=ctx.createRadialGradient(q*.23,-.14,0,q*.23,-.14,.26);r.addColorStop(0,'rgba(255,226,90,'+.8*g+')');r.addColorStop(1,'rgba(255,200,60,0)');E(q*.23,-.14,.26,.26,r);}E(q*.23,-.14,.125,.105,'#ffe45c',q*.2,d);E(q*.23+Math.sin(T*.8)*.025,-.14,.032,.09,'#0a0a0a');});
- [[-.27,.12,.6,2.0,5],[.27,.12,.6,1.14,6],[-.13,.17,.74,1.75,7],[.13,.17,.74,1.4,8],[0,.18,.66,1.57,9]].forEach(function(q){tent(q[0],q[1],q[2],q[3],.085,q[4],c);});});
+ /* задние щупальца расходятся в стороны */[[-.3,.3,1.05,2.75,1],[.3,.3,1.05,.4,2],[-.22,.36,.98,2.25,3],[.22,.36,.98,.9,4]].forEach(function(q){tent(q[0],q[1],q[2],q[3]+Math.sin(T*1.3+q[4])*.07,.105,q[4],dp);});
+ /* два поднятых щупальца: дуга вверх, одно держит кораблик */[-1,1].forEach(function(q){const s=Math.sin(T*1.5+q)*.05,X=q*.98,Y=-.5+s,A=[[q*.34,.22],[q*.78,.36],[q*1.18,.02+s],[X,Y]],L=[],R=[];for(let i=0;i<=12;i++){const u=i/12,v=1-u,B=function(k){return v*v*v*A[0][k]+3*v*v*u*A[1][k]+3*v*u*u*A[2][k]+u*u*u*A[3][k];},D=function(k){return 3*v*v*(A[1][k]-A[0][k])+6*v*u*(A[2][k]-A[1][k])+3*u*u*(A[3][k]-A[2][k]);},dx=D(0),dy=D(1),m=Math.hypot(dx,dy)||1,w=.115*(1-u*.72);L.push([B(0)-dy/m*w,B(1)+dx/m*w]);R.unshift([B(0)+dy/m*w,B(1)-dx/m*w]);}ctx.beginPath();L.concat(R).forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.closePath();ctx.fillStyle=md;ctx.fill();ctx.strokeStyle=d;ctx.lineWidth=.05;ctx.stroke();for(let i=2;i<12;i++){const a=q>0?L[i]:R[12-i],b=q>0?R[12-i]:L[i],r=.034*(1-i/16);E(a[0]+(b[0]-a[0])*.76,a[1]+(b[1]-a[1])*.76,r,r,lt);}
+  if(q>0){/* кораблик */ctx.save();ctx.translate(X+.02,Y-.1);ctx.rotate(.22+Math.sin(T*2.3)*.12);P([-.27,-.02,0,.06,.27,-.04,.2,.17,.02,.17,-.18,.16,-.27,-.02],'#a8703a','#4a2c10',.04);P([0,0,0,-.3,.01,-.42],0,'#4a2c10',.04);P([.03,-.38,.26,-.24,.22,-.07,.1,-.09,.03,-.07],'#fff6e2','#4a2c10',.03);P([-.03,-.32,-.2,-.2,-.17,-.07,-.1,-.08,-.03,-.07],'#f3dfc0','#4a2c10',.03);ctx.restore();P([X-.12,Y+.12,X+.02,Y-.02,X+.16,Y+.07],0,d,.13);P([X-.12,Y+.12,X+.02,Y-.02,X+.16,Y+.07],0,md,.075);}
+  else{/* завиток */const X1=X,Y1=Y;ctx.beginPath();ctx.arc(X1+.09,Y1,.09,3.14,7.6);ctx.strokeStyle=d;ctx.lineWidth=.11;ctx.stroke();ctx.strokeStyle=md;ctx.lineWidth=.055;ctx.stroke();}});
+ /* мантия с плавниками, как у кальмара */const br=1+.025*Math.sin(T*2.2);ctx.save();ctx.scale(br,2-br);[-1,1].forEach(function(q){P([q*.1,-1.18,q*.5,-1.12,q*.64,-.72,q*.46,-.7,q*.34,-.6],dp,d,.05);P([q*.2,-1.02,q*.42,-.94,q*.52,-.76],0,d,.025);});
+ P([0,-1.28,.2,-1.16,.36,-.8,.5,-.46,.46,-.14,.44,.14,.3,.34,0,.46,-.3,.34,-.44,.14,-.46,-.14,-.5,-.46,-.36,-.8,-.2,-1.16,0,-1.28],c,d);
+ ctx.save();ctx.globalAlpha*=.55;[[-.12,-.92,.06],[.1,-.78,.075],[-.2,-.62,.055],[.24,-.56,.05],[0,-.56,.04],[.04,-1.04,.04]].forEach(function(q){E(q[0],q[1],q[2],q[2]*.85,md);});ctx.restore();
+ /* старый шрам */P([-.3,-.5,-.2,-.58,-.12,-.46],0,shadeColor(c,45),.035);P([-.25,-.6,-.21,-.54,-.19,-.46],0,shadeColor(c,45),.025);ctx.restore();
+ /* глаза */[-1,1].forEach(function(q){E(q*.24,-.12,.165,.15,'#ffd84a',0,d);if(!sil){const r=ctx.createRadialGradient(q*.24,-.12,.02,q*.24,-.12,.16);r.addColorStop(0,'rgba(255,250,190,.9)');r.addColorStop(1,'rgba(240,120,30,.55)');E(q*.24,-.12,.145,.13,r);}const lx=Math.sin(T*.8)*.03;E(q*.24+lx,-.11,.095,.042,'#0a0a0a');E(q*.24+lx-.05,-.165,.03,.025,'#fff');/* тяжёлое веко */P([q*.03,-.13,q*.1,-.24,q*.44,-.35,q*.46,-.24,q*.42,-.16,q*.24,-.24,q*.03,-.13],dp,d,.045);});
+ /* клюв */P([-.09,.16,0,.1,.09,.16,.05,.24,0,.31,-.05,.24,-.09,.16],'#3a1420',d,.035);
+ /* передние щупальца */[[-.27,.2,.82,2.0,5],[.27,.2,.82,1.14,6],[-.12,.32,.86,1.75,7],[.12,.32,.86,1.4,8]].forEach(function(q){tent(q[0],q[1],q[2],q[3],.115,q[4],c);});});
 return {draw(c,x,y,s,color,key,tier,dir,alpha){ctx=c;drawFishCustom(x,y,s,color,fishShapeIndex(key),dir,alpha,key,tier);}};})();
 /* ===== фон Лавки «Глубина»: по воде проплывают рыбы из Быбалки ===== */
 window.FISHBG=(function(){
