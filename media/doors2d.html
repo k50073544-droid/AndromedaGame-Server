@@ -7310,7 +7310,14 @@ function pathAt(m,s){const Q=m.path,C=m.cum;if(s<=0)return Q[0];if(s>=m.len)retu
 function pathProj(m,x,y){let best=0,bd=1e18;for(let i=1;i<m.path.length;i++){const a=m.path[i-1],b=m.path[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1;let u=((x-a[0])*dx+(y-a[1])*dy)/l2;u=Math.max(0,Math.min(1,u));const px=a[0]+dx*u,py=a[1]+dy*u,d=(px-x)*(px-x)+(py-y)*(py-y);if(d<bd){bd=d;best=m.cum[i-1]+u*Math.sqrt(l2);}}return best;}
 function rushStart(m){if(!rushPath(m)){m.dead=true;m.ph='gone';return;}m.s=m.dir>0?0:m.len;const p=pathAt(m,m.s);m.x=p[0];m.y=p[1];m.vx=m.dir;m.vy=0;m.hit=false;m.wh=false;}
 function upRush(m,dt){m.t+=dt;const amb=m.k==='ambush';
-  if(m.ph==='wait'){if(m.t>=m.delay){m.ph='warn';m.t=0;hintOnce(m.k);SND.rushWarn&&SND.rushWarn(amb);}return;}
+  if(m.ph==='wait'){
+    if(m.t>=m.delay){
+      // Хэйл даёт на укрытие на 60% больше времени. При go5 оно уже пришло от ведущего.
+      if(m.v==='dart'&&!m.go5)m.warn*=1.6;
+      m.ph='warn';m.t=0;hintOnce(m.k);SND.rushWarn&&SND.rushWarn(amb);
+    }
+    return;
+  }
   if(m.ph==='warn'){const k=Math.min(1,m.t/m.warn);MON.flick=Math.max(MON.flick,0.2+k*0.8);if(amb)MON.green=Math.max(MON.green,0.3+k*0.7);
     rumbleAdd(0.15+k*0.55,amb?260:150);if(Math.random()<dt*2.5*k)shake=Math.max(shake,1.5+k*2);
     if(m.t>=m.warn){m.ph='run';m.t=0;m.dir=1;rushStart(m);}return;}
