@@ -12262,6 +12262,11 @@ addEventListener('message',async e=>{
   const fr=$('pg-frame');if(!fr||e.source!==fr.contentWindow)return;
   if(d.type==='andra-ach'&&d.key==='bb100'&&typeof currentUser!=='undefined'&&currentUser){
     try{const v=await rpc('ach_claim',{p_key:'bb100'});if(v&&v.list){S.cache[currentUser.id]={t:Date.now(),v};announce(v);}}catch(err){}}
+  /* Отель: вышел живым из зала Звонаря. Сервер сам проверяет забег; если связь моргнула — повторяем */
+  if(d.type==='andra-ach'&&d.key==='hotel_bell'&&typeof currentUser!=='undefined'&&currentUser){
+    for(let i=0;i<4;i++){try{const v=await rpc('ach_hotel_bell',{p_run:typeof d.run==='string'?d.run:null,p_coop:!!d.coop});
+      if(v&&v.list){S.cache[currentUser.id]={t:Date.now(),v};if((v.new||[]).includes('hotel_bell')){const a=defsOf(v).find(x=>x.key==='hotel_bell');try{fr.contentWindow.postMessage({type:'andra-ach-got',title:a&&a.title,reward:a&&a.reward?'фон «'+a.reward.name+'»':''},'*');}catch(x){}}}
+      break;}catch(err){await new Promise(q=>setTimeout(q,2500));}}}
   if(d.type==='andra-fish-claim'){clearTimeout(S.ft);S.ft=setTimeout(checkSelf,2500);}
 });
 
